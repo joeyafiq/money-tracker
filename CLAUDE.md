@@ -18,7 +18,7 @@ state = {
   current: {
     startAmt, startDate, endDate, numDays, carriedIn, manualExtra,
     extraIncome: [{note, amt, date}],
-    categoryTargets: {cat: amt}, savingsTarget,
+    categoryTargets: {cat: amt}, savingsTarget, savingsCarried,
     days: [{date: 'YYYY-MM-DD', entries: [{cat, masa, item, amt}]}]
   },
   templates: [{cat, masa, item, amt}],
@@ -40,13 +40,15 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - **Inputs must be 16px** or iOS Safari zooms on focus.
 - **`render()` rebuilds everything** on each change. Open weeks, open add-forms, the "More stats" toggle, the limits toggle and scroll position are saved and restored explicitly. Anything new that the user opens/expands must be preserved the same way.
 - **`const` before use:** a `const` referenced inside the startup `normalize()` IIFE must be declared above it (TDZ broke the whole page once).
-- Budget per day = (available − savingsTarget) ÷ days. Unspent/overspent rolls into the next day as a carry chip.
+- Budget per day = (available − `reserved(m)`) ÷ days, where `reserved` = savingsTarget + savingsCarried. Unspent/overspent rolls into the next day as a carry chip.
+- Savings accumulate: on a new cycle, what was actually kept of last cycle's reserve (`min(leftover, reserved(prev))`) becomes the new `savingsCarried`, so it never turns into daily budget.
+- The first `render()` is wrapped in try/catch so the loading skeleton always goes away; `normalize()` backfills `history`, `monthNum`, `days` for partial restore files.
 - Debt instalment due dates clamp day 29–31 to the month's last day.
 - Old Malay category/time labels are migrated to English by `migrateLabels()` on load.
 
 ## How to verify a change
 
-There are no tests. Render it in a phone-sized headless browser (393×860, dark and light), seed `localStorage` with sample state, click through the flow, and check `pageerror` is empty. Look at screenshots, not just the code.
+Open `test.html` over http next to `index.html`: it loads the app in an iframe and checks the pure money/date/CSV functions (no data written). Add a case there when you touch that logic. For UI changes, render it in a phone-sized headless browser (393×860, dark and light), seed `localStorage` with sample state, click through the flow, and check `pageerror` is empty. Look at screenshots, not just the code.
 
 ## Open ideas (not built)
 

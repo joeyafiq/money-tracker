@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Money Tracker tests</title>
+<style>
+  body{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; margin:16px; background:#fff; color:#111;}
+  .pass{color:#2f6b4f;} .fail{color:#b4542a; font-weight:700;}
+  iframe{display:none;}
+</style>
+</head>
+<body>
+<h1>Money Tracker tests</h1>
+<p>Open next to <code>index.html</code> (same folder, served over http). Only pure functions are
+called; no test data is written, so your saved entries are left alone.</p>
+<ul id="out"></ul>
+<iframe id="app" src="index.html"></iframe>
+<script>
+document.getElementById('app').addEventListener('load', ()=>{
+  const w = document.getElementById('app').contentWindow;
+  const out = document.getElementById('out');
+  let failed = 0;
+  function eq(name, got, want){
+    const ok = JSON.stringify(got) === JSON.stringify(want);
+    if(!ok) failed++;
+    const li = document.createElement('li');
+    li.className = ok ? 'pass' : 'fail';
+    li.textContent = (ok ? '✓ ' : '✗ ') + name + (ok ? '' : ' — got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want));
+    out.appendChild(li);
+  }
+
+  // dates stay local: toISOString() once shifted every date back a day in UTC+8
+  eq('addDaysStr crosses month end', w.addDaysStr('2026-01-31', 1), '2026-02-01');
+  eq('daysBetweenInclusive counts both ends', w.daysBetweenInclusive('2026-11-15', '2026-11-30'), 16);
+  eq('daysBetweenInclusive end before start is 0', w.daysBetweenInclusive('2026-11-30', '2026-11-15'), 0);
+
+  // instalments due on day 31 clamp to the month's last day
+  const debt = { date:'2026-01-10', dueDay:31, amt:300, n:3, payments:[] };
+  eq('debt due day 31 in January', w.debtDueDate(debt, 0), '2026-01-31');
+  eq('debt due day 31 clamps to 28 Feb', w.debtDueDate(debt, 1), '2026-02-28');
+  eq('debt due day 31 in March', w.debtDueDate(debt, 2), '2026-03-31');
+  eq('part-payment does not count as a month paid', w.debtPaidCount({ ...debt, payments:[{date:'x', amt:150}] }), 1);
+
+  // savings reserved = this cycle's target + savings carried from past cycles
+  eq('reserved adds target and carried', w.reserved({ savingsTarget:200, savingsCarried:400 }), 600);
+  eq('reserved with nothing set is 0', w.reserved({}), 0);
+
+  // CSV cells: quotes doubled, formulas neutralised
+  eq('csvCell quotes commas and quotes', w.csvCell('Nasi, "special"'), '"Nasi, ""special"""');
+  eq('csvCell stops a formula', w.csvCell('=1+1'), "'=1+1");
+  eq('csvCell leaves plain text', w.csvCell('Teh tarik'), 'Teh tarik');
+
+  const h = document.createElement('h2');
+  h.className = failed ? 'fail' : 'pass';
+  h.textContent = failed ? failed + ' failed' : 'All passed';
+  document.body.insertBefore(h, out);
+});
+</script>
+</body>
+</html>

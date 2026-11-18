@@ -47,7 +47,6 @@
     background:var(--surface); border:1px solid var(--line); border-radius:13px;
     padding:14px; margin-bottom:10px; box-shadow:var(--shadow);
   }
-  .setup-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;}
   label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px;}
   input[type=number], input[type=date]{
     width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px;
@@ -60,7 +59,7 @@
   button:active{transform:scale(.96); opacity:.85;}
   .btn-primary{background:var(--accent); color:var(--accent-ink); width:100%;}
   .btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--line);}
-  .btn-sm{padding:6px 10px; font-size:12.5px;}
+  .btn-sm{padding:10px 12px; font-size:13px;}
   .stat-row{display:flex; justify-content:space-between; align-items:baseline; padding:5px 0; border-bottom:1px solid var(--line);}
   .stat-row:last-child{border-bottom:none;}
   .stat-label{font-size:13px; color:var(--muted);}
@@ -75,29 +74,29 @@
   .carry-chip.pos{color:var(--good);}
   .carry-chip.neg{color:var(--warn);}
   .day-badge.over{color:var(--warn); border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--bg)); font-weight:700;}
-  .entry-grid{display:grid; grid-template-columns:1fr 90px; gap:8px; margin-bottom:8px;}
+  .entry-grid{display:grid; grid-template-columns:1fr 110px; gap:8px; margin-bottom:8px;}
   .entry-grid input[type=text], .entry-grid select{
     padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-size:14px; width:100%;
   }
   .entry-list{margin-bottom:8px;}
-  .entry-item{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; font-size:13.5px; padding:7px 0; border-bottom:1px solid var(--line); color:var(--ink);}
+  .entry-item{display:flex; justify-content:space-between; align-items:center; gap:10px; font-size:13.5px; padding:7px 0; border-bottom:1px solid var(--line); color:var(--ink);}
   .entry-item:last-child{border-bottom:none;}
-  .entry-item .ename{flex:1; min-width:0;}
-  .entry-item .eright{flex-shrink:0; display:flex; align-items:center; gap:6px; white-space:nowrap;}
+  .entry-item .ename{flex:1; min-width:0; cursor:pointer; border-radius:8px; padding:4px 4px 4px 0;}
+  .entry-item .eright{flex-shrink:0; display:flex; align-items:center; gap:2px; white-space:nowrap;}
   .entry-item span.rm{color:var(--muted);}
-  .del{background:none; border:none; color:var(--muted); cursor:pointer; font-size:12px; padding:0 4px;}
+  /* finger-sized targets */
+  .del{background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px; padding:0 4px; min-width:36px; min-height:36px; border-radius:50%;}
   .del-x{
     background:none; border:none; color:var(--muted); cursor:pointer; font-size:15px;
-    width:22px; height:22px; line-height:22px; text-align:center; padding:0; border-radius:50%;
+    width:34px; height:34px; line-height:34px; text-align:center; padding:0; border-radius:50%;
   }
   .del-x:active{background:var(--line);}
-  .day-total{display:flex; justify-content:space-between; font-size:13.5px; font-weight:600; padding-top:6px; border-top:1px dashed var(--line);}
   #days{display:flex; flex-direction:column; gap:10px;}
   .empty{color:var(--muted); font-size:13.5px; text-align:center; padding:20px 0; line-height:1.6;}
   .toprow{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;}
   .toprow-actions{display:flex; gap:6px; flex-shrink:0;}
   .icon-btn{
-    width:34px; height:34px; padding:0; border-radius:50%; font-size:15px; line-height:1;
+    width:40px; height:40px; padding:0; border-radius:50%; font-size:16px; line-height:1;
     background:var(--surface); border:1px solid var(--line); color:var(--accent);
     display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow);
   }
@@ -105,7 +104,7 @@
   .week-block:first-child{margin-top:0;}
   .week-block > summary{
     list-style:none; cursor:pointer; font-size:12px; font-weight:700; color:var(--muted);
-    text-transform:uppercase; letter-spacing:.04em; padding:7px 10px; background:var(--surface);
+    text-transform:uppercase; letter-spacing:.04em; padding:11px 12px; background:var(--surface);
     border:1px solid var(--line); border-radius:10px; display:flex; justify-content:space-between; align-items:center;
   }
   .week-block > summary::-webkit-details-marker{display:none;}
@@ -120,7 +119,7 @@
   .top-section{margin-top:10px;}
   .top-section > summary{
     font-size:14.5px; font-weight:700; color:var(--ink); text-transform:none; letter-spacing:-0.01em;
-    padding:12px 14px; border-radius:13px; box-shadow:var(--shadow);
+    padding:14px; border-radius:13px; box-shadow:var(--shadow);
   }
   .top-section > summary .arrow{color:var(--accent); font-size:12px; margin-left:auto;}
   .top-section[open] > summary{border-radius:13px 13px 0 0; border-bottom:none;}
@@ -137,8 +136,8 @@
   #monthAccordion > summary::before{content:"📅"; display:inline-block; width:1.15em; font-size:15px; margin-right:5px; text-align:center; line-height:1;}
   /* one shape for every "add to this section" control */
   .hdr-btn{
-    width:26px; height:26px; padding:0; margin-left:auto; border-radius:50%;
-    font-size:16px; font-weight:600; line-height:1; display:flex;
+    width:34px; height:34px; padding:0; margin-left:auto; border-radius:50%;
+    font-size:18px; font-weight:600; line-height:1; display:flex;
     align-items:center; justify-content:center; background:var(--bg);
     border:1px solid var(--line); color:var(--accent); box-shadow:none;
   }
@@ -169,7 +168,7 @@
   .pill-row{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;}
   .pill{
     background:var(--bg); color:var(--muted); border:1px solid var(--line); border-radius:20px;
-    padding:8px 13px; min-height:34px; font-size:12px; font-weight:600; cursor:pointer;
+    padding:8px 13px; min-height:38px; font-size:12px; font-weight:600; cursor:pointer;
     display:inline-flex; align-items:center;
   }
   .pill.active{background:var(--accent); color:var(--accent-ink); border-color:var(--accent);}
@@ -190,7 +189,7 @@
     position:fixed; right:14px;
     bottom:calc(16px + env(safe-area-inset-bottom,0px));
     background:var(--accent); color:var(--accent-ink); border:none; border-radius:30px;
-    padding:9px 14px; font-size:12px; font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,.25);
+    padding:13px 18px; font-size:14px; font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,.25);
     display:none; align-items:center; gap:6px; z-index:50; cursor:pointer;
   }
   .fab.show{display:flex;}
@@ -212,7 +211,7 @@
   #summaryCard{
     background:linear-gradient(160deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface) 55%);
   }
-  .del, .del-x, .paybtn{min-width:30px; min-height:30px;}
+  .del-x, .paybtn{min-width:30px; min-height:30px;}
   .ring-wrap{position:relative; width:46px; height:46px; flex-shrink:0;}
   /* pace bar: how much is spent vs how far through the cycle we are */
   .pace{margin-top:12px;}
@@ -225,7 +224,7 @@
   .ring-wrap svg{transform:rotate(-90deg);}
   .more-stats > summary{
     list-style:none; cursor:pointer; font-size:12px; font-weight:600; color:var(--muted);
-    padding:8px 0 2px; display:flex; align-items:center; justify-content:space-between;
+    padding:12px 0 6px; display:flex; align-items:center; justify-content:space-between;
   }
   .more-stats > summary::-webkit-details-marker{display:none;}
   .more-stats > summary .arrow{font-size:10px; transition:transform .15s; color:var(--line);}
@@ -233,20 +232,7 @@
   /* 16px stops iOS Safari zooming the page whenever a field is focused */
   input, select, textarea{font-size:16px !important; font-family:inherit;}
   select{width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink);}
-  /* finger-sized targets */
-  .del{font-size:14px; min-width:36px; min-height:36px; border-radius:50%;}
   .del:active, .ename:active{background:var(--line);}
-  .del-x{width:34px; height:34px; line-height:34px;}
-  .hdr-btn{width:34px; height:34px; font-size:18px;}
-  .icon-btn{width:40px; height:40px; font-size:16px;}
-  .pill{min-height:38px;}
-  .btn-sm{padding:10px 12px; font-size:13px;}
-  .week-block > summary{padding:11px 12px;}
-  .top-section > summary{padding:14px;}
-  .more-stats > summary{padding:12px 0 6px;}
-  .entry-item{align-items:center;}
-  .entry-item .ename{cursor:pointer; border-radius:8px; padding:4px 4px 4px 0;}
-  .entry-item .eright{gap:2px;}
   .eamt{font-weight:600; margin-right:4px;}
   .entry-item.fresh{animation:fadeInEntry .3s ease;}
   .hero{display:flex; justify-content:space-between; align-items:flex-end; gap:12px;}
@@ -255,9 +241,7 @@
   .ended{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; font-weight:600;
     background:color-mix(in srgb, var(--warn) 12%, var(--surface)); border:1px solid color-mix(in srgb, var(--warn) 30%, var(--line));
     border-radius:10px; padding:10px 12px; margin-bottom:12px;}
-  .fab{padding:13px 18px; font-size:14px;}
   .entry-form{margin-top:10px;}
-  .entry-grid{grid-template-columns:1fr 110px;}
   .qamt{padding:8px 2px; min-width:0;}
   #toast{position:fixed; left:50%; transform:translate(-50%, 20px); bottom:calc(76px + env(safe-area-inset-bottom,0px));
     background:var(--ink); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:13.5px; font-weight:600;
@@ -518,8 +502,8 @@ function daysBetweenInclusive(startStr, endStr){
   return diff > 0 ? diff : 0;
 }
 const CATEGORIES = ['Food & Drink','Transport','Bills','Essentials','Fun','Investment','Other'];
-const CAT_ICON = {'Food & Drink':'🍜','Transport':'🚗','Bills':'📱','Essentials':'🧴','Fun':'🎮','Investment':'📈','Other':'📦',
-  'Makanan & Minuman':'🍜','Pengangkutan':'🚗','Komitmen':'📱','Keperluan Harian':'🧴','Hiburan':'🎮','Pelaburan':'📈','Lain-lain':'📦'};
+// old Malay labels are renamed by migrateLabels() on load, so only English keys are needed
+const CAT_ICON = {'Food & Drink':'🍜','Transport':'🚗','Bills':'📱','Essentials':'🧴','Fun':'🎮','Investment':'📈','Other':'📦'};
 function catIcon(c){ return CAT_ICON[c] || '📦'; }
 // one colour per category, reused for its bar and for the dot on each entry
 const CAT_COLOR = {'Food & Drink':'#e0915a','Transport':'#5b9bd5','Bills':'#9b7fd1','Essentials':'#4fb3a9',
@@ -561,6 +545,7 @@ function freshMonth(startAmt, startDate, endDate, carriedIn){
     extraIncome: [],
     categoryTargets: {},
     savingsTarget: 0,
+    savingsCarried: 0,
     days: n ? makeDays(n, startDate) : []
   };
 }
@@ -596,7 +581,11 @@ function loadState(){
   // first run: nothing assumed — the user fills in their own amount and dates
   return { history: [], current: freshMonth(0, todayStr(), '', 0), monthNum: 1, templates: [] };
 }
-function saveState(){ try{ localStorage.setItem(DATA_KEY, JSON.stringify(state)); }catch(e){} }
+// a failed write (storage full, private mode) would otherwise lose entries silently on reload
+function saveState(){
+  try{ localStorage.setItem(DATA_KEY, JSON.stringify(state)); }
+  catch(e){ toast('Not saved on this device. Back up now.'); }
+}
 
 let state = loadState();
 if(state._migrated){ state.current.days = state._migrated; delete state._migrated; }
@@ -616,8 +605,14 @@ const LEGACY_CAT = {'Makanan & Minuman':'Food & Drink','Pengangkutan':'Transport
 const LEGACY_MASA = {'Pagi':'Morning','Tengahari':'Noon','Malam':'Night'};
 
 (function normalize(){
+  // a restored file may be partial or from an older version; fill the
+  // top-level fields render() relies on so it never crashes on load
+  if(!Array.isArray(state.history)) state.history = [];
+  if(!state.monthNum) state.monthNum = 1;
   const m = cur();
+  if(!Array.isArray(m.days)) m.days = [];
   if(!m.extraIncome) m.extraIncome = [];
+  if(m.savingsCarried == null) m.savingsCarried = 0;
   if(!m.categoryTargets) m.categoryTargets = {};
   if(m.savingsTarget == null) m.savingsTarget = 0;
   if(!state.templates) state.templates = [];
@@ -643,6 +638,8 @@ function extraIncomeSum(m){ return (m.extraIncome||[]).reduce((s,e)=>s+e.amt,0);
 function totalAvailable(m){ return (m.startAmt||0) + (m.carriedIn||0) + extraIncomeSum(m); }
 function monthSpent(m){ return m.days.reduce((s,d)=> s + d.entries.reduce((s2,e)=>s2+e.amt,0), 0); }
 function monthBalance(m){ return totalAvailable(m) - monthSpent(m); }
+// money kept out of the daily budget: this cycle's target plus savings carried in
+function reserved(m){ return (m.savingsTarget||0) + (m.savingsCarried||0); }
 
 // init inputs
 $('#startAmt').value = cur().startAmt;
@@ -715,8 +712,20 @@ function applyRecurring(month, dateStr){
   return (state.recurring||[]).length;
 }
 function addRecurringNow(){
+  const day = dayById(todayStr());
+  // outside the cycle applyRecurring would fall back to day 1, which is never what "today" means
+  if(!day){ toast('Today is not in this cycle'); return; }
+  const before = day.entries.length;
   const n = applyRecurring(cur(), todayStr());
-  if(n) { saveState(); render(); }
+  if(!n) return;
+  saveState(); render();
+  // a second tap would add every bill again, so make the add undoable
+  toast('Added ' + n + ' bill' + (n===1?'':'s') + ' to today', 'Undo', ()=>{
+    const d2 = dayById(todayStr());
+    if(!d2) return;
+    d2.entries.splice(before, n);
+    saveState(); render();
+  });
 }
 
 document.getElementById('tplCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
@@ -985,6 +994,9 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   // limits and the savings target are standing choices, so they follow into the new cycle
   state.current.categoryTargets = Object.assign({}, prev.categoryTargets || {});
   state.current.savingsTarget = prev.savingsTarget || 0;
+  // what was actually kept aside last cycle stays reserved, so savings build up
+  // instead of turning into next cycle's daily budget
+  state.current.savingsCarried = Math.min(Math.max(leftover, 0), reserved(prev));
   openWeeks = {}; openForms = {}; editingEntry = null;
   // recurring bills land on the first day of the new cycle automatically
   applyRecurring(state.current, nmDate);
@@ -1131,7 +1143,7 @@ function render(){
   const visibleFuture = future.slice(0, manualExtra);
   const visibleDays = withinCutoff.concat(visibleFuture);
 
-  const availForTarget = totalAvailable(m) - (m.savingsTarget||0);
+  const availForTarget = totalAvailable(m) - reserved(m);
   const idealPerDayTarget = m.numDays > 0 ? availForTarget / m.numDays : 0;
   let carryAllowance = 0; // rolls forward: saved yesterday = more today, overspent yesterday = less today
   let todayLeft = null;   // today's budget (base + carry) minus what's logged today
@@ -1344,7 +1356,7 @@ function render(){
 
   const avail = totalAvailable(m);
   const balance = avail - totalSpent;
-  const spendableBalance = balance - (m.savingsTarget||0);
+  const spendableBalance = balance - reserved(m);
   const daysLogged = m.startDate ? withinCutoff.length : m.days.length;
   const daysLeft = Math.max(m.numDays - daysLogged, 0);
   const avgPerDayLeft = daysLeft > 0 ? spendableBalance / daysLeft : spendableBalance;
@@ -1500,7 +1512,7 @@ function render(){
     : '';
 
   // compare what's spent with what an even pace would have spent by today
-  const spendable = Math.max(avail - (m.savingsTarget||0), 0);
+  const spendable = Math.max(avail - reserved(m), 0);
   const spentPct = spendable>0 ? Math.min(totalSpent/spendable*100, 100) : 0;
   const timePct = m.numDays>0 ? Math.min(daysLogged/m.numDays*100, 100) : 0;
   const paceDiff = spendable*timePct/100 - totalSpent;
@@ -1521,7 +1533,7 @@ function render(){
   const endedHtml = ended ? `
     <div class="ended"><span>Cycle ended ${formatDateMY(m.endDate)}</span>
       <button class="btn-primary btn-sm" id="startNextBtn" style="width:auto; white-space:nowrap;">Start new cycle</button></div>` : '';
-  const reserve = m.savingsTarget || 0;
+  const reserve = reserved(m);
   const cycleSub = reserve > 0 ? ('+ ' + fmt(reserve) + ' set aside') : ('of ' + fmt(avail));
   const hero = todayLeft !== null ? `
     <div class="hero">
@@ -1561,6 +1573,7 @@ function render(){
         <summary>More stats<span class="arrow">▶</span></summary>
         <div>
       ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">🎯 Savings target (reserved)</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
+      ${m.savingsCarried>0 ? `<div class="stat-row"><span class="stat-label">🏦 Saved from past cycles</span><span class="stat-val pos">${fmt(m.savingsCarried)}</span></div>` : ''}
       <div class="stat-row"><span class="stat-label">Base budget / day</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
       ${streak>0 ? `<div class="stat-row"><span class="stat-label">🔥 Days under budget</span><span class="stat-val pos">${streak} days</span></div>` : ''}
       ${mostDay ? `<div class="stat-row"><span class="stat-label">📈 Biggest day</span><span class="stat-val">${formatDateMY(mostDay.date)} · ${fmt(mostDay.total)}</span></div>` : ''}
@@ -1836,7 +1849,9 @@ document.addEventListener('toggle', (e)=>{
   wd.classList.add('anim-in');
 }, true);
 
-render();
+// if the first render fails, still drop the loading screen so Backup,
+// Restore and Undo stay reachable instead of a grey page forever
+try{ render(); }catch(e){ console.error(e); toast('Could not show your data. Try Restore or Undo.'); }
 
 setTimeout(()=>{
   const sk = document.getElementById('skeleton');
@@ -1846,14 +1861,16 @@ setTimeout(()=>{
 // after first render: open the current week + month, scroll to today's card.
 // if opened via the #log shortcut (e.g. a second Home Screen icon pointing to
 // this page's URL + "#log"), also focus the amount field for instant logging.
+// open every collapsed section around el so it is actually on screen
+function openParents(el){
+  for(; el && el !== document.body; el = el.parentElement){
+    if(el.tagName === 'DETAILS') el.setAttribute('open','');
+  }
+}
 function goToToday(){
   const todayCard = document.getElementById('todayCard');
   if(!todayCard) return;
-  let el = todayCard;
-  while(el && el !== document.body){
-    if(el.tagName === 'DETAILS') el.setAttribute('open','');
-    el = el.parentElement;
-  }
+  openParents(todayCard);
   todayCard.scrollIntoView({ behavior:'smooth', block:'center' });
 }
 // the floating button is the one-tap way to log: it opens today's form with the
@@ -1873,11 +1890,7 @@ document.getElementById('fabToday').addEventListener('click', ()=>{
   render();
   const tc = document.getElementById('todayCard');
   if(!tc) return;
-  let el = tc;
-  while(el && el !== document.body){
-    if(el.tagName === 'DETAILS') el.setAttribute('open','');
-    el = el.parentElement;
-  }
+  openParents(tc);
   // focus inside the tap itself, or iOS will not raise the keyboard
   const amt = document.getElementById('amt_' + t);
   if(amt) amt.focus({ preventScroll:true });
