@@ -51,4 +51,5 @@ There are no tests. Render it in a phone-sized headless browser (393×860, dark 
 ## Open ideas (not built)
 
 - Cloud sync via Supabase (anon key + RLS + magic-link auth); needs GitHub Pages first.
-- Export to CSV.
+
+CSV export is built (More & History → Export): current cycle's entries only, since `history` keeps totals, not entries. File saving for both backup and CSV goes through `saveFile()`.
