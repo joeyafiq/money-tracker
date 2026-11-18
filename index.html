@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -207,7 +207,6 @@
   .skel-box{background:var(--line); border-radius:12px; animation:pulseSkel 1.1s ease-in-out infinite;}
   #todayCard{border:1.5px solid var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);}
   @keyframes fadeInEntry{ from{opacity:0; transform:translateY(-4px);} to{opacity:1; transform:translateY(0);} }
-  .entry-item{animation:fadeInEntry .25s ease;}
   .big{text-shadow:0 1px 0 color-mix(in srgb, var(--accent) 20%, transparent);}
   /* the balance is the one number people open the app for — give it its own field */
   #summaryCard{
@@ -215,6 +214,14 @@
   }
   .del, .del-x, .paybtn{min-width:30px; min-height:30px;}
   .ring-wrap{position:relative; width:46px; height:46px; flex-shrink:0;}
+  /* pace bar: how much is spent vs how far through the cycle we are */
+  .pace{margin-top:12px;}
+  .pace-track{position:relative; height:8px; border-radius:6px; background:var(--line);}
+  .pace-fill{height:100%; border-radius:6px; background:var(--accent); transition:width .3s;}
+  .pace-fill.behind{background:var(--warn);}
+  .pace-mark{position:absolute; top:-4px; width:2px; height:16px; border-radius:1px; background:var(--ink); opacity:.55;}
+  .pace-note{display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--muted); margin-top:6px;}
+  .cat-dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:7px; vertical-align:middle; position:relative; top:-1px;}
   .ring-wrap svg{transform:rotate(-90deg);}
   .more-stats > summary{
     list-style:none; cursor:pointer; font-size:12px; font-weight:600; color:var(--muted);
@@ -223,6 +230,41 @@
   .more-stats > summary::-webkit-details-marker{display:none;}
   .more-stats > summary .arrow{font-size:10px; transition:transform .15s; color:var(--line);}
   .more-stats[open] > summary .arrow{transform:rotate(90deg);}
+  /* 16px stops iOS Safari zooming the page whenever a field is focused */
+  input, select, textarea{font-size:16px !important; font-family:inherit;}
+  select{width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink);}
+  /* finger-sized targets */
+  .del{font-size:14px; min-width:36px; min-height:36px; border-radius:50%;}
+  .del:active, .ename:active{background:var(--line);}
+  .del-x{width:34px; height:34px; line-height:34px;}
+  .hdr-btn{width:34px; height:34px; font-size:18px;}
+  .icon-btn{width:40px; height:40px; font-size:16px;}
+  .pill{min-height:38px;}
+  .btn-sm{padding:10px 12px; font-size:13px;}
+  .week-block > summary{padding:11px 12px;}
+  .top-section > summary{padding:14px;}
+  .more-stats > summary{padding:12px 0 6px;}
+  .entry-item{align-items:center;}
+  .entry-item .ename{cursor:pointer; border-radius:8px; padding:4px 4px 4px 0;}
+  .entry-item .eright{gap:2px;}
+  .eamt{font-weight:600; margin-right:4px;}
+  .entry-item.fresh{animation:fadeInEntry .3s ease;}
+  .hero{display:flex; justify-content:space-between; align-items:flex-end; gap:12px;}
+  .hero-side{text-align:right;}
+  .big2{font-size:19px; font-weight:700; letter-spacing:-0.01em; line-height:1.2;}
+  .ended{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; font-weight:600;
+    background:color-mix(in srgb, var(--warn) 12%, var(--surface)); border:1px solid color-mix(in srgb, var(--warn) 30%, var(--line));
+    border-radius:10px; padding:10px 12px; margin-bottom:12px;}
+  .fab{padding:13px 18px; font-size:14px;}
+  .entry-form{margin-top:10px;}
+  .entry-grid{grid-template-columns:1fr 110px;}
+  .qamt{padding:8px 2px; min-width:0;}
+  #toast{position:fixed; left:50%; transform:translate(-50%, 20px); bottom:calc(76px + env(safe-area-inset-bottom,0px));
+    background:var(--ink); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:13.5px; font-weight:600;
+    display:flex; align-items:center; gap:12px; max-width:calc(100% - 28px); box-shadow:0 6px 20px rgba(0,0,0,.3);
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:150;}
+  #toast.show{opacity:1; transform:translate(-50%, 0); pointer-events:auto;}
+  #toastAct{background:none; color:var(--accent); padding:4px 6px; font-size:13.5px; font-weight:800; filter:brightness(1.35);}
   .ring-wrap .ring-label{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--ink);}
 </style>
 </head>
@@ -404,6 +446,12 @@
         <div id="historyList"></div>
       </div>
 
+      <div class="card">
+        <div class="month-title" style="font-size:14.5px; margin-bottom:6px;"><span class="sec-ico">📄</span>Export</div>
+        <p class="sub" style="margin-bottom:10px;">Every entry in this cycle as a CSV file for Excel or Google Sheets.</p>
+        <button class="btn-ghost" id="csvBtn" style="width:100%;">Export this cycle to CSV</button>
+      </div>
+
     </div>
   </details>
 
@@ -413,7 +461,8 @@
   </details>
 </div>
 
-<button class="fab" id="fabToday">📍 Today</button>
+<button class="fab" id="fabToday">＋ Add expense</button>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" style="display:none;"></button></div>
 
 <div class="modal-overlay" id="confirmModal" style="display:none;">
   <div class="modal-box">
@@ -433,8 +482,26 @@ const AUTOBACKUP_KEY = 'duit_tracker_autobackup';
 
 // whole amounts lose the trailing .00; only show cents when there are cents
 function fmt(n){
-  const v = Math.round(n*100)/100;
-  return 'RM' + (Math.abs(v % 1) < 0.005 ? v.toFixed(0) : v.toFixed(2));
+  const v = Math.round(n*100)/100, a = Math.abs(v);
+  return (v < 0 ? '−' : '') + 'RM' + (a % 1 < 0.005 ? a.toFixed(0) : a.toFixed(2));
+}
+// anything the user typed goes through this before it lands in innerHTML
+function esc(s){
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function validAmt(v){ return isFinite(v) && v > 0; }
+// alert()/confirm() are blocked where this page is hosted, so messages are drawn in-page
+let toastTimer = null;
+function toast(msg, actionLabel, onAction){
+  const t = document.getElementById('toast'), b = document.getElementById('toastAct');
+  document.getElementById('toastMsg').textContent = msg;
+  if(actionLabel){
+    b.textContent = actionLabel; b.style.display = '';
+    b.onclick = ()=>{ t.classList.remove('show'); onAction(); };
+  } else { b.style.display = 'none'; b.onclick = null; }
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), actionLabel ? 6000 : 2800);
 }
 function todayStr(){
   const d = new Date();
@@ -454,6 +521,10 @@ const CATEGORIES = ['Food & Drink','Transport','Bills','Essentials','Fun','Inves
 const CAT_ICON = {'Food & Drink':'🍜','Transport':'🚗','Bills':'📱','Essentials':'🧴','Fun':'🎮','Investment':'📈','Other':'📦',
   'Makanan & Minuman':'🍜','Pengangkutan':'🚗','Komitmen':'📱','Keperluan Harian':'🧴','Hiburan':'🎮','Pelaburan':'📈','Lain-lain':'📦'};
 function catIcon(c){ return CAT_ICON[c] || '📦'; }
+// one colour per category, reused for its bar and for the dot on each entry
+const CAT_COLOR = {'Food & Drink':'#e0915a','Transport':'#5b9bd5','Bills':'#9b7fd1','Essentials':'#4fb3a9',
+  'Fun':'#d9739a','Investment':'#6ba586','Other':'#9a9a8f'};
+function catColor(c){ return CAT_COLOR[c] || '#9a9a8f'; }
 const MASA = ['Morning','Noon','Night','-'];
 function ymd(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -576,7 +647,7 @@ function monthBalance(m){ return totalAvailable(m) - monthSpent(m); }
 // init inputs
 $('#startAmt').value = cur().startAmt;
 $('#startDate').value = cur().startDate;
-$('#endDate').value = cur().endDate || addDaysStr(cur().startDate, (cur().numDays||1)-1);
+$('#endDate').value = cur().endDate || '';
 $('#savingsTarget').value = cur().savingsTarget || '';
 $('#savingsTarget').addEventListener('input', e=>{
   cur().savingsTarget = parseFloat(e.target.value) || 0;
@@ -587,18 +658,26 @@ $('#monthAccLabel').textContent = 'Cycle ' + state.monthNum;
 $('#nmDate').value = todayStr();
 
 $('#startAmt').addEventListener('input', e=>{ cur().startAmt = parseFloat(e.target.value)||0; saveState(); render(); });
-$('#startDate').addEventListener('input', e=>{
-  cur().startDate = e.target.value;
-  cur().numDays = daysBetweenInclusive(cur().startDate, cur().endDate);
-  resizeDays(cur());
+// moving the cycle dates drops the days that fall outside the new range, so ask
+// first whenever that would throw away logged entries
+async function changeDate(field, input){
+  const m = cur();
+  const ns = field === 'startDate' ? input.value : m.startDate;
+  const ne = field === 'endDate' ? input.value : m.endDate;
+  const lost = (m.days||[]).filter(d => d.entries.length && (!ns || !ne || d.date < ns || d.date > ne));
+  if(lost.length){
+    const n = lost.reduce((s,d)=>s+d.entries.length, 0);
+    const ok = await showConfirm('These dates leave out ' + lost.length + ' day' + (lost.length===1?'':'s') + ' with ' + n + ' logged entr' + (n===1?'y':'ies') + '. They will be removed.', 'Change dates');
+    if(!ok){ input.value = m[field] || ''; return; }
+  }
+  m[field] = input.value;
+  m.numDays = daysBetweenInclusive(m.startDate, m.endDate);
+  if(m.startDate && m.endDate && m.numDays === 0) toast('The next pay date is before the start date');
+  resizeDays(m);
   saveState(); render();
-});
-$('#endDate').addEventListener('input', e=>{
-  cur().endDate = e.target.value;
-  cur().numDays = daysBetweenInclusive(cur().startDate, cur().endDate);
-  resizeDays(cur());
-  saveState(); render();
-});
+}
+$('#startDate').addEventListener('change', e=> changeDate('startDate', e.target));
+$('#endDate').addEventListener('change', e=> changeDate('endDate', e.target));
 
 $('#toggleNewMonth').addEventListener('click', ()=>{
   $('#newMonthForm').classList.toggle('show');
@@ -609,7 +688,8 @@ $('#toggleRecur').addEventListener('click', ()=>{ $('#recurForm').classList.togg
 $('#confirmRecur').addEventListener('click', ()=>{
   const item = document.getElementById('recurItem').value.trim();
   const amt = parseFloat(document.getElementById('recurAmt').value);
-  if(!item || (!amt && amt !== 0)) return;
+  if(!item){ toast('Give it a name'); return; }
+  if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   state.recurring = state.recurring || [];
   state.recurring.push({ id: Date.now(), cat: document.getElementById('recurCat').value, item, amt });
   document.getElementById('recurItem').value = '';
@@ -620,7 +700,7 @@ $('#confirmRecur').addEventListener('click', ()=>{
 async function delRecur(id){
   const r = (state.recurring||[]).find(x=>x.id===id);
   if(!r) return;
-  const ok = await showConfirm('Stop the recurring "' + r.item + '"?');
+  const ok = await showConfirm('Stop the recurring "' + r.item + '"?', 'Stop');
   if(!ok) return;
   state.recurring = state.recurring.filter(x=>x.id!==id);
   saveState(); render();
@@ -650,7 +730,8 @@ $('#confirmTemplate').addEventListener('click', ()=>{
   const masa = document.getElementById('tplMasa').value;
   const item = document.getElementById('tplItem').value.trim();
   const amt = parseFloat(document.getElementById('tplAmt').value);
-  if(!item || (!amt && amt!==0)) return;
+  if(!item){ toast('Give it a name'); return; }
+  if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   state.templates = state.templates || [];
   state.templates.push({ cat, masa, item, amt });
   document.getElementById('tplItem').value = '';
@@ -671,6 +752,7 @@ function quickAdd(dateStr, idx){
   const day = dayById(dateStr);
   if(!t || !day) return;
   day.entries.push({ cat:t.cat, masa:t.masa, item:t.item, amt:t.amt });
+  freshKey = dateStr + '_' + (day.entries.length-1);
   saveState(); render();
 }
 
@@ -680,7 +762,7 @@ $('#toggleTopup').addEventListener('click', ()=>{
 $('#confirmTopup').addEventListener('click', ()=>{
   const note = document.getElementById('topupNote').value.trim() || 'Extra income';
   const amt = parseFloat(document.getElementById('topupAmt').value);
-  if(!amt && amt !== 0) return;
+  if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   cur().extraIncome = cur().extraIncome || [];
   cur().extraIncome.push({ note, amt, date: todayStr() });
   document.getElementById('topupNote').value = '';
@@ -815,7 +897,8 @@ $('#confirmDebt').addEventListener('click', ()=>{
   const name = document.getElementById('debtName').value.trim();
   const amt = parseFloat(document.getElementById('debtAmt').value);
   const note = document.getElementById('debtNote').value.trim();
-  if(!name || (!amt && amt !== 0)) return;
+  if(!name){ toast('Give it a name'); return; }
+  if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   state.debts = state.debts || [];
   const rec = { id: Date.now(), dir: debtDir, name, amt, note, date: todayStr(), paid: false, paidDate: null };
   if(debtMode === 'instal'){
@@ -880,8 +963,9 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   const nmAmt = parseFloat(document.getElementById('nmAmt').value);
   const nmDate = document.getElementById('nmDate').value || todayStr();
   const nmEndDate = document.getElementById('nmEndDate').value;
-  if(!nmAmt && nmAmt !== 0){ alert('Enter the amount for the new cycle first.'); return; }
-  if(!nmEndDate){ alert('Enter the next pay date.'); return; }
+  if(!validAmt(nmAmt)){ toast('Enter the amount for the new cycle'); return; }
+  if(!nmEndDate){ toast('Enter the next pay date'); return; }
+  if(nmEndDate < nmDate){ toast('The next pay date is before the start date'); return; }
 
   const leftover = monthBalance(cur());
   // archive current month
@@ -896,7 +980,12 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   });
 
   state.monthNum += 1;
+  const prev = cur();
   state.current = freshMonth(nmAmt, nmDate, nmEndDate, leftover);
+  // limits and the savings target are standing choices, so they follow into the new cycle
+  state.current.categoryTargets = Object.assign({}, prev.categoryTargets || {});
+  state.current.savingsTarget = prev.savingsTarget || 0;
+  openWeeks = {}; openForms = {}; editingEntry = null;
   // recurring bills land on the first day of the new cycle automatically
   applyRecurring(state.current, nmDate);
   saveState();
@@ -911,25 +1000,30 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   document.getElementById('nmAmt').value = '';
   document.getElementById('nmEndDate').value = '';
   render();
+  toast('Cycle ' + state.monthNum + ' started');
 });
 
-function showConfirm(msg){
+function showConfirm(msg, okLabel){
   return new Promise(resolve=>{
     const modal = document.getElementById('confirmModal');
     document.getElementById('confirmMsg').textContent = msg;
     modal.style.display = 'flex';
     const okBtn = document.getElementById('confirmOk');
     const cancelBtn = document.getElementById('confirmCancel');
+    okBtn.textContent = okLabel || 'Delete';
     function cleanup(result){
       modal.style.display = 'none';
       okBtn.removeEventListener('click', onOk);
       cancelBtn.removeEventListener('click', onCancel);
+      modal.removeEventListener('click', onBackdrop);
       resolve(result);
     }
     function onOk(){ cleanup(true); }
     function onCancel(){ cleanup(false); }
+    function onBackdrop(e){ if(e.target === modal) cleanup(false); } // tap outside = cancel
     okBtn.addEventListener('click', onOk);
     cancelBtn.addEventListener('click', onCancel);
+    modal.addEventListener('click', onBackdrop);
   });
 }
 function dayById(dateStr){ return cur().days.find(d=>d.date===dateStr); }
@@ -938,14 +1032,15 @@ function addEntry(dateStr){
   const masaGroup = document.querySelector('[data-pillgroup="masa_'+dateStr+'"]');
   const itemEl = document.getElementById('item_'+dateStr);
   const amtEl = document.getElementById('amt_'+dateStr);
-  const cat = (catGroup && catGroup.dataset.selected) || state.lastCat || 'Lain-lain';
+  const cat = (catGroup && catGroup.dataset.selected) || state.lastCat || 'Other';
   const masa = (masaGroup && masaGroup.dataset.selected) || state.lastMasa || '-';
   const item = itemEl.value.trim();
   const amt = parseFloat(amtEl.value);
-  if(!amt && amt !== 0) return;
+  if(!validAmt(amt)){ toast('Enter an amount above 0'); amtEl.focus(); return; }
   const day = dayById(dateStr);
   if(!day) return;
   day.entries.push({ cat, masa, item, amt });
+  freshKey = dateStr + '_' + (day.entries.length-1);
   state.lastCat = cat; state.lastMasa = masa;
   itemEl.value = ''; amtEl.value = '';
   saveState(); render();
@@ -953,37 +1048,49 @@ function addEntry(dateStr){
 function addEntryQuick(dateStr, amt){
   const catGroup = document.querySelector('[data-pillgroup="cat_'+dateStr+'"]');
   const masaGroup = document.querySelector('[data-pillgroup="masa_'+dateStr+'"]');
-  const cat = (catGroup && catGroup.dataset.selected) || state.lastCat || 'Lain-lain';
+  const cat = (catGroup && catGroup.dataset.selected) || state.lastCat || 'Other';
   const masa = (masaGroup && masaGroup.dataset.selected) || state.lastMasa || '-';
   const day = dayById(dateStr);
   if(!day) return;
   day.entries.push({ cat, masa, item:'', amt });
+  freshKey = dateStr + '_' + (day.entries.length-1);
   state.lastCat = cat; state.lastMasa = masa;
   saveState(); render();
 }
+// deleting is instant but undoable, which is quicker than confirming every time
 function delEntry(dateStr, entryIdx){
   const day = dayById(dateStr);
-  if(!day) return;
-  day.entries.splice(entryIdx,1);
+  if(!day || !day.entries[entryIdx]) return;
+  const gone = day.entries.splice(entryIdx,1)[0];
+  editingEntry = null; // indexes shifted, so an open editor would point at the wrong row
   saveState(); render();
+  toast('Deleted ' + (gone.item || gone.cat || 'entry') + ' · ' + fmt(gone.amt), 'Undo', ()=>{
+    const d2 = dayById(dateStr);
+    if(!d2) return;
+    d2.entries.splice(Math.min(entryIdx, d2.entries.length), 0, gone);
+    saveState(); render();
+  });
 }
+// the last future day shown early via "+": the only one that can be hidden again
+function lastRevealedFuture(m){
+  const t = todayStr();
+  const fut = m.days.filter(d=>d.date > t).sort((a,b)=> a.date < b.date ? -1 : 1).slice(0, m.manualExtra||0);
+  return fut.length ? fut[fut.length-1].date : null;
+}
+// a day belongs to the cycle's calendar, so it is cleared rather than removed
 async function delWholeDay(dateStr){
   const m = cur();
   const day = dayById(dateStr);
-  const n = day ? day.entries.length : 0;
-  const msg = n > 0
-    ? ('Delete ' + formatDateMY(dateStr) + '? Its ' + n + ' entries go too.')
-    : ('Delete ' + formatDateMY(dateStr) + '?');
-  const ok = await showConfirm(msg);
-  if(!ok) return;
-  if(dateStr > todayStr()){
-    // a manually-revealed future day: un-reveal it instead of deleting the slot,
-    // otherwise the next future day silently fills the gap on the next render
-    if(day) day.entries = [];
-    m.manualExtra = Math.max((m.manualExtra||0) - 1, 0);
-  } else {
-    m.days = m.days.filter(d=>d.date!==dateStr);
+  if(!day) return;
+  const n = day.entries.length;
+  if(n > 0){
+    const ok = await showConfirm('Clear all ' + n + ' entr' + (n===1?'y':'ies') + ' on ' + formatDateMY(dateStr) + '?', 'Clear');
+    if(!ok) return;
   }
+  const hide = dateStr === lastRevealedFuture(m);
+  day.entries = [];
+  if(hide) m.manualExtra = Math.max((m.manualExtra||0) - 1, 0);
+  editingEntry = null;
   saveState(); render();
 }
 
@@ -993,6 +1100,8 @@ let openWeeks = {};
 let openForms = {};
 // "<date>_<index>" of the entry currently being edited in place, if any
 let editingEntry = null;
+// key of the entry that was just added, so only it animates in
+let freshKey = null;
 let moreStatsOpen = false;
 let limitsOpen = false;
 function captureOpenWeeks(){
@@ -1025,6 +1134,8 @@ function render(){
   const availForTarget = totalAvailable(m) - (m.savingsTarget||0);
   const idealPerDayTarget = m.numDays > 0 ? availForTarget / m.numDays : 0;
   let carryAllowance = 0; // rolls forward: saved yesterday = more today, overspent yesterday = less today
+  let todayLeft = null;   // today's budget (base + carry) minus what's logged today
+  const lastFuture = visibleFuture.length ? visibleFuture[visibleFuture.length-1].date : null;
 
   visibleDays.forEach(day=>{
     const dayTotal = day.entries.reduce((s,e)=>s+e.amt,0);
@@ -1041,6 +1152,10 @@ function render(){
     const dateLabel = dateStr ? formatDateMY(dateStr) : 'Day';
 
     const isToday = dateStr === todayS;
+    if(isToday) todayLeft = dayBudget - dayTotal;
+    const canHide = dateStr === lastFuture;
+    const dayX = (canHide || day.entries.length)
+      ? `<button class="del-x" data-delwholeday="${dateStr}" title="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}" aria-label="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}">✕</button>` : '';
     const dow = dateStr ? new Date(dateStr+'T00:00:00').getDay() : -1;
     const isCuti = dow === 0 || dow === 6; // Saturday & Sunday
     const cardHtml = `
@@ -1049,42 +1164,42 @@ function render(){
           <span class="day-title">${dateLabel}</span>
           <span style="display:flex;align-items:center;gap:8px;">
             <span class="day-badge${isOver ? ' over' : ''}">${fmt(dayTotal)} / ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? `<span class="carry-chip ${carryIn>0?'pos':'neg'}">${carryIn>0?'+':'−'}${fmt(Math.abs(carryIn)).replace('RM','')}</span>` : ''}</span>
-            <button class="del-x" data-delwholeday="${dateStr}">✕</button>
+            ${dayX}
           </span>
         </div>
         <div class="entry-list">
           ${day.entries.map((e,j)=>{
-            const tag = [e.cat ? (catIcon(e.cat)+' '+e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
+            const tag = [e.cat ? (catIcon(e.cat)+' '+esc(e.cat)) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
             const key = dateStr+'_'+j;
             if(editingEntry === key){
               return `
             <div class="entry-item" style="display:block;">
               <div class="entry-grid" style="grid-template-columns:1fr 1fr; margin-bottom:6px;">
-                <select id="ecat_${key}">${CATEGORIES.concat(e.cat && !CATEGORIES.includes(e.cat) ? [e.cat] : []).map(c=>`<option value="${c}"${c===e.cat?' selected':''}>${catIcon(c)} ${c}</option>`).join('')}</select>
+                <select id="ecat_${key}">${CATEGORIES.concat(e.cat && !CATEGORIES.includes(e.cat) ? [e.cat] : []).map(c=>`<option value="${esc(c)}"${c===e.cat?' selected':''}>${catIcon(c)} ${esc(c)}</option>`).join('')}</select>
                 <select id="emasa_${key}">${MASA.map(c=>`<option value="${c}"${c===e.masa?' selected':''}>${c}</option>`).join('')}</select>
               </div>
               <div class="entry-grid">
-                <input type="text" id="eitem_${key}" value="${(e.item||'').replace(/"/g,'&quot;')}" placeholder="note (optional)">
-                <input type="number" id="eamt_${key}" value="${e.amt}" step="0.01" inputmode="decimal">
+                <input type="text" id="eitem_${key}" value="${esc(e.item)}" placeholder="note (optional)" data-editenter="${key}">
+                <input type="number" id="eamt_${key}" value="${e.amt}" step="0.01" inputmode="decimal" data-editenter="${key}">
               </div>
               <div style="display:flex; gap:6px; margin-top:6px;">
-                <button class="pill" data-saveedit="${key}" style="flex:1; justify-content:center;">Save</button>
-                <button class="pill" data-canceledit="1" style="justify-content:center;">✕</button>
+                <button class="pill active" data-saveedit="${key}" style="flex:1; justify-content:center;">Save</button>
+                <button class="pill" data-canceledit="1" style="justify-content:center;">Cancel</button>
               </div>
             </div>`;
             }
             return `
-            <div class="entry-item">
-              <span class="ename">
-                <div style="font-weight:600;">${e.item ? e.item : (e.cat || e.name || 'Expense')}</div>
+            <div class="entry-item${key === freshKey ? ' fresh' : ''}">
+              <span class="ename" data-editidx="${key}" role="button" title="Tap to edit">
+                <div style="font-weight:600;"><span class="cat-dot" style="background:${catColor(e.cat)}"></span>${e.item ? esc(e.item) : esc(e.cat || e.name || 'Expense')}</div>
                 ${(e.item && tag) ? `<div class="rm" style="font-size:11px; margin-top:2px;">${tag}</div>` : ''}
               </span>
-              <span class="eright"><span class="rm">${fmt(e.amt)}</span> <button class="del" data-editidx="${key}" title="Edit">✎</button> <button class="del" data-delidx="${key}">✕</button></span>
+              <span class="eright"><span class="eamt">${fmt(e.amt)}</span><button class="del" data-editidx="${key}" title="Edit" aria-label="Edit">✎</button><button class="del" data-delidx="${key}" title="Delete" aria-label="Delete">✕</button></span>
             </div>
           `;}).join('') || '<div class="empty" style="padding:14px 0;"><div style="font-size:26px; margin-bottom:4px; opacity:.5;">🧾</div>Nothing logged yet</div>'}
         </div>
         ${(state.templates&&state.templates.length) ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-          ${state.templates.map((t,ti)=>`<button class="btn-ghost btn-sm" data-quickadd="${dateStr}|${ti}">${catIcon(t.cat)} ${t.item} ${fmt(t.amt)}</button>`).join('')}
+          ${state.templates.map((t,ti)=>`<button class="btn-ghost btn-sm" data-quickadd="${dateStr}|${ti}">${catIcon(t.cat)} ${esc(t.item)} ${fmt(t.amt)}</button>`).join('')}
         </div>` : ''}
         <button class="btn-ghost btn-sm" data-toggleform="${dateStr}" style="width:100%;">${openForms[dateStr] ? '✕ Close' : '+ Add expense'}</button>
         <div class="entry-form" data-form="${dateStr}"${openForms[dateStr] ? '' : ' hidden'}>
@@ -1095,13 +1210,13 @@ function render(){
             ${MASA.map(c=>`<button type="button" class="pill${c===state.lastMasa?' active':''}" data-pillval="${c}">${c}</button>`).join('')}
           </div>
           <div style="display:flex; gap:6px; margin-bottom:8px;">
-            ${[2,5,10,15,20].map(v=>`<button type="button" class="pill" data-quickamt="${dateStr}|${v}" style="flex:1; justify-content:center;">RM${v}</button>`).join('')}
+            ${[2,5,10,15,20].map(v=>`<button type="button" class="pill qamt" data-quickamt="${dateStr}|${v}" style="flex:1; justify-content:center;">RM${v}</button>`).join('')}
           </div>
           <div class="entry-grid">
             <input type="text" id="item_${dateStr}" placeholder="note (optional)" data-jumpto="amt_${dateStr}">
             <input type="number" id="amt_${dateStr}" placeholder="RM" step="0.01" inputmode="decimal" data-enterid="${dateStr}">
           </div>
-          <button class="btn-primary btn-sm" data-addidx="${dateStr}" style="width:100%; margin-top:8px;">Save</button>
+          <button class="btn-primary" data-addidx="${dateStr}" style="margin-top:8px;">Save expense</button>
         </div>
       </div>
     `;
@@ -1137,6 +1252,14 @@ function render(){
   daysEl.querySelectorAll('[data-editidx]').forEach(b=>{
     b.addEventListener('click', ()=>{ editingEntry = b.dataset.editidx; render(); });
   });
+  daysEl.querySelectorAll('[data-editenter]').forEach(inp=>{
+    inp.addEventListener('keydown', (e)=>{
+      if(e.key !== 'Enter') return;
+      e.preventDefault();
+      const btn = daysEl.querySelector('[data-saveedit="' + inp.dataset.editenter + '"]');
+      if(btn) btn.click();
+    });
+  });
   daysEl.querySelectorAll('[data-canceledit]').forEach(b=>{
     b.addEventListener('click', ()=>{ editingEntry = null; render(); });
   });
@@ -1149,7 +1272,7 @@ function render(){
       const entry = day && day.entries[j];
       if(!entry) return;
       const amt = parseFloat(document.getElementById('eamt_'+key).value);
-      if(!amt && amt !== 0) return;
+      if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
       entry.cat = document.getElementById('ecat_'+key).value;
       entry.masa = document.getElementById('emasa_'+key).value;
       entry.item = document.getElementById('eitem_'+key).value.trim();
@@ -1165,6 +1288,7 @@ function render(){
       const form = daysEl.querySelector('[data-form="'+ds+'"]');
       if(form) form.hidden = !openForms[ds];
       b.textContent = openForms[ds] ? '✕ Close' : '+ Add expense';
+      updateFab();
     });
   });
   daysEl.querySelectorAll('[data-addidx]').forEach(b=>{
@@ -1232,7 +1356,7 @@ function render(){
     ? '<div class="empty" style="padding:10px 0;">💸 No extra income yet</div>'
     : income.map((t,idx)=>`
         <div class="entry-item">
-          <span>${t.note} <span class="rm">(${formatDateMY(t.date)})</span></span>
+          <span>${esc(t.note)} <span class="rm">(${formatDateMY(t.date)})</span></span>
           <span><span class="rm">${fmt(t.amt)}</span> <button class="del" data-deltopup="${idx}">✕</button></span>
         </div>
       `).join('');
@@ -1268,7 +1392,7 @@ function render(){
     ? '<div class="empty" style="padding:10px 0;">🔁 No recurring bills</div>'
     : recurs.map(r=>`
         <div class="entry-item">
-          <span class="ename">${catIcon(r.cat)} ${r.item} <span class="rm" style="font-size:11px;">${r.cat}</span></span>
+          <span class="ename" style="cursor:default;">${catIcon(r.cat)} ${esc(r.item)} <span class="rm" style="font-size:11px;">${esc(r.cat)}</span></span>
           <span class="eright"><span class="rm">${fmt(r.amt)}</span> <button class="del" data-delrecur="${r.id}">✕</button></span>
         </div>`).join('')
       + `<div class="debt-sum-row" style="border-top:1px solid var(--line); margin-top:6px; padding-top:8px;">
@@ -1286,7 +1410,7 @@ function render(){
     ? '<div class="empty" style="padding:10px 0;">⚡ No shortcuts yet</div>'
     : tpls.map((t,idx)=>`
         <div class="entry-item">
-          <span>${catIcon(t.cat)} ${t.item} <span class="rm">(${t.cat}${t.masa&&t.masa!=='-' ? ' · '+t.masa : ''})</span></span>
+          <span>${catIcon(t.cat)} ${esc(t.item)} <span class="rm">(${esc(t.cat)}${t.masa&&t.masa!=='-' ? ' · '+esc(t.masa) : ''})</span></span>
           <span><span class="rm">${fmt(t.amt)}</span> <button class="del" data-deltpl="${idx}">✕</button></span>
         </div>
       `).join('');
@@ -1298,7 +1422,7 @@ function render(){
   const catTotals = {};
   let catGrand = 0;
   m.days.forEach(d=> d.entries.forEach(e=>{
-    const c = e.cat || e.name || 'Lain-lain';
+    const c = e.cat || e.name || 'Other';
     catTotals[c] = (catTotals[c]||0) + e.amt;
     catGrand += e.amt;
   }));
@@ -1310,10 +1434,10 @@ function render(){
         const pct = catGrand>0 ? Math.round(amt/catGrand*100) : 0;
         return `<div style="margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
-            <span>${catIcon(c)} ${c}</span><span class="stat-val" style="font-size:13px;">${fmt(amt)} · ${pct}%</span>
+            <span>${catIcon(c)} ${esc(c)}</span><span class="stat-val" style="font-size:13px;">${fmt(amt)} · ${pct}%</span>
           </div>
           <div style="background:var(--line); border-radius:6px; height:7px; overflow:hidden;">
-            <div style="background:var(--accent); width:${pct}%; height:100%;"></div>
+            <div style="background:${catColor(c)}; width:${pct}%; height:100%;"></div>
           </div>
         </div>`;
       }).join('');
@@ -1341,9 +1465,9 @@ function render(){
         <input type="number" class="tgt-input" data-tgtcat="${c}" value="${target||''}" placeholder="—" step="1" style="width:72px; padding:5px 8px; border:1px solid var(--line); border-radius:6px; background:var(--bg); color:var(--ink); font-size:12.5px; text-align:right;">
       </div>
       ${target>0 ? `<div style="background:var(--line); border-radius:6px; height:7px; overflow:hidden;">
-        <div style="background:${over?'var(--warn)':'var(--accent)'}; width:${pct}%; height:100%;"></div>
+        <div style="background:${over?'var(--warn)':catColor(c)}; width:${pct}%; height:100%;"></div>
       </div>
-      <div style="font-size:11.5px; color:${over?'var(--warn)':'var(--muted)'}; margin-top:3px;">${fmt(used)} / ${fmt(target)}${over?' — lebih bajet!':''}</div>` : ''}
+      <div style="font-size:11.5px; color:${over?'var(--warn)':'var(--muted)'}; margin-top:3px;">${fmt(used)} / ${fmt(target)}${over?' — over limit':''}</div>` : ''}
     </div>`;
   };
   const setCats = CATEGORIES.filter(hasLimit), unsetCats = CATEGORIES.filter(c=>!hasLimit(c));
@@ -1375,9 +1499,46 @@ function render(){
     ? ('Available this cycle: ' + fmt(avail) + ' (' + parts.join(' + ') + ')')
     : '';
 
+  // compare what's spent with what an even pace would have spent by today
+  const spendable = Math.max(avail - (m.savingsTarget||0), 0);
+  const spentPct = spendable>0 ? Math.min(totalSpent/spendable*100, 100) : 0;
+  const timePct = m.numDays>0 ? Math.min(daysLogged/m.numDays*100, 100) : 0;
+  const paceDiff = spendable*timePct/100 - totalSpent;
+  const pace = (spendable>0 && m.numDays>0) ? `
+    <div class="pace">
+      <div class="pace-track">
+        <div class="pace-fill${paceDiff<0?' behind':''}" style="width:${spentPct}%"></div>
+        <div class="pace-mark" style="left:calc(${timePct}% - 1px)" title="Even pace for today"></div>
+      </div>
+      <div class="pace-note">
+        <span>${Math.round(spentPct)}% spent · ${Math.round(timePct)}% of cycle</span>
+        <span style="color:${paceDiff<0?'var(--warn)':'var(--good)'}; font-weight:600;">${paceDiff<0 ? fmt(-paceDiff)+' over pace' : fmt(paceDiff)+' under pace'}</span>
+      </div>
+    </div>` : '';
+
+  // the cycle is over once the next pay date has passed: point at the next step
+  const ended = !!(m.endDate && todayS > m.endDate);
+  const endedHtml = ended ? `
+    <div class="ended"><span>Cycle ended ${formatDateMY(m.endDate)}</span>
+      <button class="btn-primary btn-sm" id="startNextBtn" style="width:auto; white-space:nowrap;">Start new cycle</button></div>` : '';
+  const reserve = m.savingsTarget || 0;
+  const cycleSub = reserve > 0 ? ('+ ' + fmt(reserve) + ' set aside') : ('of ' + fmt(avail));
+  const hero = todayLeft !== null ? `
+    <div class="hero">
+      <div><div class="big-label">${todayLeft >= 0 ? 'Left today' : 'Over today'}</div>
+        <div class="big ${todayLeft>=0?'pos':'neg'}">${fmt(Math.abs(todayLeft))}</div></div>
+      <div class="hero-side"><div class="big-label">Left this cycle</div>
+        <div class="big2 ${spendableBalance>=0?'pos':'neg'}">${fmt(spendableBalance)}</div>
+        <div class="big-label">${cycleSub}</div></div>
+    </div>` : `
+    <div class="big-label">Left this cycle</div>
+    <div class="big ${spendableBalance>=0?'pos':'neg'}">${fmt(spendableBalance)}</div>
+    <div class="big-label">${cycleSub}</div>`;
+
   $('#summaryCard').innerHTML = `
-    <div class="big-label">Left to spend (of ${fmt(avail)})</div>
-    <div class="big ${balance>=0?'pos':'neg'}">${fmt(balance)}</div>
+    ${endedHtml}
+    ${hero}
+    ${pace}
     <div style="margin-top:14px;">
       <div class="stat-row"><span class="stat-label">Spent so far</span><span class="stat-val">${fmt(totalSpent)}</span></div>
       <div class="stat-row"><span class="stat-label">Days in / total days</span>
@@ -1394,7 +1555,7 @@ function render(){
           </span>
         </span>
       </div>
-      <div class="stat-row"><span class="stat-label">Can spend / day (days left)</span><span class="stat-val ${avgPerDayLeft>=0?'':'neg'}">${daysLeft>0 ? fmt(avgPerDayLeft) : '—'}</span></div>
+      <div class="stat-row"><span class="stat-label">Per day after today</span><span class="stat-val ${avgPerDayLeft>=0?'':'neg'}">${daysLeft>0 ? fmt(avgPerDayLeft) : '—'}</span></div>
       </div>
       <details class="more-stats"${moreStatsOpen ? ' open' : ''}>
         <summary>More stats<span class="arrow">▶</span></summary>
@@ -1407,6 +1568,15 @@ function render(){
         </div>
       </details>
   `;
+
+  const snb = document.getElementById('startNextBtn');
+  if(snb) snb.addEventListener('click', ()=>{
+    const setup = document.getElementById('setupAccordion');
+    setup.open = true;
+    $('#newMonthForm').classList.add('show');
+    document.getElementById('nmDate').value = todayStr();
+    $('#newMonthForm').scrollIntoView({ behavior:'smooth', block:'center' });
+  });
 
   const debts = state.debts || [];
   const owePending = debts.filter(d=>d.dir==='owe').reduce((s,d)=>s+debtBaki(d),0);
@@ -1431,8 +1601,8 @@ function render(){
         return `
       <div class="debt-item${done?' paid':''}">
         <span style="flex:1; min-width:0;">
-          <div class="debt-name">${d.dir==='owe'?'↗️':'↘️'} ${d.name}</div>
-          <div class="debt-meta">${d.dir==='owe'?'I owe them':'they owe me'} · ${formatDateMY(d.date)}${d.note?' · '+d.note:''}${done?' · ✅ settled '+formatDateMY(d.paidDate):''}</div>
+          <div class="debt-name">${d.dir==='owe'?'↗️':'↘️'} ${esc(d.name)}</div>
+          <div class="debt-meta">${d.dir==='owe'?'I owe them':'they owe me'} · ${formatDateMY(d.date)}${d.note?' · '+esc(d.note):''}${done?' · ✅ settled '+formatDateMY(d.paidDate):''}</div>
         </span>
         <span class="debt-right">
           <span class="debt-amt ${side}">${fmt(d.amt)}</span>
@@ -1449,8 +1619,8 @@ function render(){
       <div class="debt-item${done?' paid':''}" style="display:block;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
           <span style="flex:1; min-width:0;">
-            <div class="debt-name">${d.dir==='owe'?'↗️':'↘️'} ${d.name}</div>
-            <div class="debt-meta">${k}/${n} paid · ${fmt(debtPer(d))}/month · ${fmt(debtPaidAmt(d))} so far${d.note?' · '+d.note:''}</div>
+            <div class="debt-name">${d.dir==='owe'?'↗️':'↘️'} ${esc(d.name)}</div>
+            <div class="debt-meta">${k}/${n} paid · ${fmt(debtPer(d))}/month · ${fmt(debtPaidAmt(d))} so far${d.note?' · '+esc(d.note):''}</div>
             <div class="debt-meta" style="${late?'color:var(--warn); font-weight:700;':''}">${done ? '✅ cleared '+formatDateMY(d.paidDate) : (late?'⚠️ overdue — was due ':'due ')+formatDateMY(nextDue)}</div>
           </span>
           <span class="debt-right">
@@ -1465,7 +1635,7 @@ function render(){
           ${done?'':`
             <input type="number" id="payamt_${d.id}" value="${(Math.round(Math.min(debtPer(d), baki)*100)/100)}" step="0.01" inputmode="decimal"
               style="width:86px; padding:7px 9px; border:1px solid var(--line); border-radius:20px; background:var(--bg); color:var(--ink); font-size:12.5px; text-align:center;">
-            <button class="pill" data-payinstal="${d.id}" style="flex:1; justify-content:center;">Pay</button>`}
+            <button class="pill active" data-payinstal="${d.id}" style="flex:1; justify-content:center;">Pay</button>`}
           ${k>0?`<button class="pill" data-undoinstal="${d.id}" style="justify-content:center;">↩︎</button>`:''}
         </div>
       </div>`;
@@ -1515,7 +1685,7 @@ function render(){
       const pct = Math.round(x.spent/maxSpent*100);
       return `<div style="margin-bottom:10px;">
         <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
-          <span>${x.label}</span><span class="stat-val" style="font-size:13px;">${fmt(x.spent)}</span>
+          <span>${esc(x.label)}</span><span class="stat-val" style="font-size:13px;">${fmt(x.spent)}</span>
         </div>
         <div style="background:var(--line); border-radius:6px; height:7px; overflow:hidden;">
           <div style="background:var(--accent); width:${pct}%; height:100%;"></div>
@@ -1527,7 +1697,8 @@ function render(){
   }
 
   // rebuilding the day list resets scroll; put the user back where they were
-  requestAnimationFrame(()=> window.scrollTo(0, scrollY));
+  requestAnimationFrame(()=>{ window.scrollTo(0, scrollY); updateFab(); });
+  freshKey = null;
 
   const histCard = $('#historyCard');
   const histList = $('#historyList');
@@ -1536,7 +1707,7 @@ function render(){
     histList.innerHTML = state.history.map(h => `
       <div class="hist-item">
         <div class="hist-top">
-          <span>${h.label}</span>
+          <span>${esc(h.label)}</span>
           <span class="${h.endingBalance>=0?'pos':'neg'}">${fmt(h.endingBalance)}</span>
         </div>
         <div class="hist-sub">${h.startDate} · ${h.numDays} days · pay ${fmt(h.income)}${h.carriedIn>0 ? ' + carried ' + fmt(h.carriedIn) : ''} · spent ${fmt(h.spent)}</div>
@@ -1547,17 +1718,66 @@ function render(){
   }
 }
 
+// hands a file to the user: the artifact host's downloads capability when the
+// page runs on claude.ai, otherwise an ordinary <a download> (e.g. GitHub Pages).
+// Returns false when saving is not available in this view.
+async function saveFile(filename, data, mime){
+  if(window.claude && window.claude.use){
+    const downloads = await window.claude.use('downloads');
+    if(!downloads) return false;
+    await downloads.save({ filename, data });
+  } else {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], { type: mime }));
+    a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=> URL.revokeObjectURL(a.href), 2000);
+  }
+  return true;
+}
+
 // backup / restore
 $('#exportBtn').addEventListener('click', async ()=>{
   try{
-    if(!window.claude){ alert('Backup is not available in this view.'); return; }
-    const downloads = await window.claude.use('downloads');
-    if(!downloads){ alert('Backup is not available in this view.'); return; }
     const json = JSON.stringify(state, null, 2);
-    await downloads.save({ filename: 'money-tracker-backup.json', data: json });
+    if(!await saveFile('money-tracker-backup.json', json, 'application/json')){
+      toast('Backup is not available in this view'); return;
+    }
     state.lastBackupDate = todayStr();
     saveState(); render();
-  }catch(e){ alert('Backup failed, try again.'); }
+    toast('Backup saved');
+  }catch(e){ toast('Backup was not saved'); }
+});
+
+// CSV of the current cycle's entries. Past cycles keep only totals, so they
+// have no rows to export.
+function csvCell(v){
+  let s = String(v == null ? '' : v);
+  // a cell starting with = + - @ runs as a formula in Excel/Sheets
+  if(/^[=+\-@]/.test(s)) s = "'" + s;
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function cycleCsv(){
+  const m = cur();
+  const rows = [['Date','Day','Category','Time','Item','Amount (RM)','Recurring']];
+  (m.days||[]).forEach(d=>{
+    const dow = DOW[new Date(d.date+'T00:00:00').getDay()];
+    (d.entries||[]).forEach(e=>{
+      rows.push([d.date, dow, e.cat || '', e.masa && e.masa !== '-' ? e.masa : '',
+        e.item || '', (Math.round(e.amt*100)/100).toFixed(2), e.recur ? 'Yes' : '']);
+    });
+  });
+  // BOM so Excel reads the file as UTF-8 instead of mangling emoji and accents
+  return { csv: '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n', count: rows.length - 1 };
+}
+$('#csvBtn').addEventListener('click', async ()=>{
+  const { csv, count } = cycleCsv();
+  if(!count){ toast('No entries in this cycle yet'); return; }
+  try{
+    const name = 'money-tracker-cycle-' + state.monthNum + '-' + (cur().startDate || todayStr()) + '.csv';
+    if(!await saveFile(name, csv, 'text/csv')){ toast('Export is not available in this view'); return; }
+    toast('Exported ' + count + ' entr' + (count===1?'y':'ies'));
+  }catch(e){ toast('Export failed'); }
 });
 document.getElementById('backupBannerBtn').addEventListener('click', ()=> $('#exportBtn').click());
 $('#importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
@@ -1574,7 +1794,7 @@ document.getElementById('importFile').addEventListener('change', (e)=>{
       state = parsed;
       saveState(); location.reload();
     }catch(err){
-      alert('That backup file is invalid or corrupted.');
+      toast('That file is not a valid backup');
     }
   };
   reader.readAsText(file);
@@ -1582,27 +1802,29 @@ document.getElementById('importFile').addEventListener('change', (e)=>{
 });
 if(hasAutobackup()) document.getElementById('undoBtn').style.display = '';
 document.getElementById('undoBtn').addEventListener('click', async ()=>{
-  const ok = await showConfirm('Restore the data from before the last import?');
+  const ok = await showConfirm('Restore the data from before the last import?', 'Restore');
   if(!ok) return;
   try{
     const raw = localStorage.getItem(AUTOBACKUP_KEY);
-    if(!raw){ alert('No automatic backup found.'); return; }
+    if(!raw){ toast('No automatic backup found'); return; }
     state = JSON.parse(raw);
     localStorage.removeItem(AUTOBACKUP_KEY);
     saveState(); location.reload();
-  }catch(err){ alert('Undo failed.'); }
+  }catch(err){ toast('Undo failed'); }
 });
 
 // theme toggle
-let theme = localStorage.getItem(THEME_KEY) || 'auto';
+let theme = 'auto';
+try{ theme = localStorage.getItem(THEME_KEY) || 'auto'; }catch(e){}
 function applyTheme(){
   document.documentElement.setAttribute('data-theme', theme === 'auto' ? '' : theme);
 }
 applyTheme();
 $('#themeBtn').addEventListener('click', ()=>{
   theme = theme === 'dark' ? 'light' : theme === 'light' ? 'auto' : 'dark';
-  localStorage.setItem(THEME_KEY, theme);
+  try{ localStorage.setItem(THEME_KEY, theme); }catch(e){}
   applyTheme();
+  toast('Theme: ' + (theme === 'auto' ? 'follow phone' : theme));
 });
 
 document.addEventListener('toggle', (e)=>{
@@ -1634,7 +1856,34 @@ function goToToday(){
   }
   todayCard.scrollIntoView({ behavior:'smooth', block:'center' });
 }
-document.getElementById('fabToday').addEventListener('click', goToToday);
+// the floating button is the one-tap way to log: it opens today's form with the
+// amount field focused. It steps aside only while that form is already on screen.
+function updateFab(){
+  const fab = document.getElementById('fabToday');
+  if(!fab) return;
+  const tc = document.getElementById('todayCard');
+  if(!tc){ fab.classList.remove('show'); return; }
+  const r = tc.getBoundingClientRect();
+  const onScreen = r.height > 0 && r.top < window.innerHeight - 8 && r.bottom > 8;
+  fab.classList.toggle('show', !(openForms[todayStr()] && onScreen));
+}
+document.getElementById('fabToday').addEventListener('click', ()=>{
+  const t = todayStr();
+  openForms[t] = true;
+  render();
+  const tc = document.getElementById('todayCard');
+  if(!tc) return;
+  let el = tc;
+  while(el && el !== document.body){
+    if(el.tagName === 'DETAILS') el.setAttribute('open','');
+    el = el.parentElement;
+  }
+  // focus inside the tap itself, or iOS will not raise the keyboard
+  const amt = document.getElementById('amt_' + t);
+  if(amt) amt.focus({ preventScroll:true });
+  tc.scrollIntoView({ behavior:'smooth', block:'center' });
+  updateFab();
+});
 
 // the pill is fixed over the page, so get it out of the way while typing
 document.addEventListener('focusin', (e)=>{
@@ -1656,30 +1905,24 @@ let fabTicking = false;
 window.addEventListener('scroll', ()=>{
   if(fabTicking) return;
   fabTicking = true;
-  requestAnimationFrame(()=>{
-    const todayCard = document.getElementById('todayCard');
-    const fab = document.getElementById('fabToday');
-    if(todayCard && fab){
-      const r = todayCard.getBoundingClientRect();
-      // any part of today's card on screen counts, so the pill never sits on top of it
-      const onScreen = r.top < window.innerHeight - 8 && r.bottom > 8;
-      const nearBottom = (window.innerHeight + window.scrollY) >= document.documentElement.scrollHeight - 100;
-      fab.classList.toggle('show', !onScreen && !nearBottom);
-    }
-    fabTicking = false;
-  });
+  requestAnimationFrame(()=>{ updateFab(); fabTicking = false; });
 });
 
 // a cycle without an end date isn't set up yet, so open Settings for them
 if(!cur().endDate) document.getElementById('setupAccordion').open = true;
 
 setTimeout(()=>{
-  goToToday();
   if(location.hash === '#log'){
-    const todayCard = document.getElementById('todayCard');
-    const amt = todayCard && todayCard.querySelector('input[type=number]');
+    // shortcut link: land on today's form ready to type
+    openForms[todayStr()] = true;
+    render();
+    goToToday();
+    const amt = document.getElementById('amt_' + todayStr());
     if(amt) setTimeout(()=> amt.focus(), 400);
+  } else {
+    goToToday();
   }
+  updateFab();
 }, 50);
 </script>
 </body>
