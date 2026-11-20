@@ -38,6 +38,7 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - **A cycle's calendar days are never deleted.** The ✕ on a day clears its entries. The only day that can be hidden is the last future day revealed early with "+" (`manualExtra`).
 - **Escape user text** with `esc()` before putting it in `innerHTML`.
 - **Inputs must be 16px** or iOS Safari zooms on focus.
+- **Money fields are bank-style:** `type="text" inputmode="numeric" data-money`. A capture-phase `input` listener runs `centsFormat()`, so 1030 shows 10.30 (no dot typed). Prefill them with `moneyStr(n)`, not the raw number. New RM fields need `data-money` too.
 - **`render()` rebuilds everything** on each change. Open weeks, open add-forms, the "More stats" toggle, the limits toggle and scroll position are saved and restored explicitly. Anything new that the user opens/expands must be preserved the same way.
 - **`const` before use:** a `const` referenced inside the startup `normalize()` IIFE must be declared above it (TDZ broke the whole page once).
 - Budget per day = (available − `reserved(m)`) ÷ days, where `reserved` = savingsTarget + savingsCarried. Unspent/overspent rolls into the next day as a carry chip.

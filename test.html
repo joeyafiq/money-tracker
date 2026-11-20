@@ -51,6 +51,14 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('csvCell stops a formula', w.csvCell('=1+1'), "'=1+1");
   eq('csvCell leaves plain text', w.csvCell('Teh tarik'), 'Teh tarik');
 
+  // bank-style amount fields: digits fill in from the right
+  eq('centsFormat 1 is 0.01', w.centsFormat('1'), '0.01');
+  eq('centsFormat 103 is 1.03', w.centsFormat('103'), '1.03');
+  eq('centsFormat 1030 is 10.30', w.centsFormat('1030'), '10.30');
+  eq('centsFormat backspace on 10.30 gives 1.03', w.centsFormat('10.3'), '1.03');
+  eq('centsFormat empty and zeros stay empty', [w.centsFormat(''), w.centsFormat('000')], ['', '']);
+  eq('moneyStr shows 2 decimals, blank for 0', [w.moneyStr(1500), w.moneyStr(8.5), w.moneyStr(0)], ['1500.00', '8.50', '']);
+
   const h = document.createElement('h2');
   h.className = failed ? 'fail' : 'pass';
   h.textContent = failed ? failed + ' failed' : 'All passed';
