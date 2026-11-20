@@ -382,6 +382,7 @@
     <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5-6z"/><path d="m12 10 4 4M16 10l-4 4"/></symbol>
     <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8.5C13 9 12 10 10.5 10.5 10 8 10.5 5.5 12 3c-4 2-7 6.5-7 11a7 7 0 0 0 7 7z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18.5z"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
   </defs>
 </svg>
@@ -583,6 +584,7 @@
     </div>
 
     <div class="card list-card">
+      <div class="list-row"><svg class="i"><use href="#i-cloud"/></svg><span>Sync<span class="sub" id="cloudLine">On this device only</span></span></div>
       <button class="list-row" id="exportBtn"><svg class="i"><use href="#i-down"/></svg><span>Back up<span class="sub" id="lastBackupLine"></span></span></button>
       <button class="list-row" id="importBtn"><svg class="i"><use href="#i-up"/></svg><span>Restore from a backup</span></button>
       <button class="list-row" id="undoBtn" style="display:none;"><svg class="i"><use href="#i-undo"/></svg><span>Undo last restore</span></button>
@@ -784,9 +786,114 @@ function loadState(){
   return { history: [], current: freshMonth(0, todayStr(), '', 0), monthNum: 1, templates: [] };
 }
 // a failed write (storage full, private mode) would otherwise lose entries silently on reload
-function saveState(){
+function saveLocal(){
   try{ localStorage.setItem(DATA_KEY, JSON.stringify(state)); }
   catch(e){ toast('Not saved on this device. Back up now.'); }
+}
+// every real change: stamp it so the newest copy wins across devices, keep it here, send it to the account
+function saveState(){
+  state.savedAt = Date.now();
+  saveLocal();
+  cloudQueue();
+}
+
+// ---- cloud save: a copy of everything in the viewer's private claude.ai storage (the artifact's
+// `db`, under data/users/<id>/, which only that person can read), so no manual Backup/Restore.
+// This phone keeps its own copy too and works offline; the newest copy (savedAt) wins.
+// shortcut: last write wins, edits made on two devices in the same few seconds are not merged; fine for one person
+var cloud = { on:false, main:null, cycles:null, busy:false, dirty:false, sent:new Set(), status:'local', timer:0 };
+var DEVICE = Math.random().toString(36).slice(2);
+// past cycles live in their own documents (one each) so the main one stays well under 256 KB
+function cycleKey(h){ return 'c' + (String(h.label || '').replace(/\D/g, '') || h.startDate); }
+function cloudBody(){
+  const s = JSON.parse(JSON.stringify(state));
+  s.history = (s.history || []).map(h => { const c = Object.assign({}, h); delete c.days; return c; });
+  return { savedAt: state.savedAt || 0, device: DEVICE, state: s };
+}
+function setCloudStatus(st){
+  cloud.status = st;
+  const el = document.getElementById('cloudLine');
+  if(el) el.textContent = {
+    local: 'On this device only',
+    loading: 'Connecting to your account…',
+    saving: 'Saving…',
+    saved: 'Every change saves to your claude.ai account',
+    offline: "Can't reach your account. Saved on this device, syncs later"
+  }[st];
+}
+function cloudQueue(){
+  if(!cloud.on) return;
+  cloud.dirty = true;
+  clearTimeout(cloud.timer);
+  cloud.timer = setTimeout(cloudFlush, 1200); // one write per pause, not per tap
+}
+async function cloudFlush(){
+  if(!cloud.on || cloud.busy || !cloud.dirty) return;
+  cloud.busy = true; cloud.dirty = false; setCloudStatus('saving');
+  let failed = false;
+  try{
+    for(const h of state.history){
+      const k = cycleKey(h);
+      if(h.days && !cloud.sent.has(k)){ await cloud.cycles.doc(k).set({ days: h.days }); cloud.sent.add(k); }
+    }
+    await cloud.main.set(cloudBody());
+    setCloudStatus('saved');
+  }catch(e){
+    failed = true; cloud.dirty = true; setCloudStatus('offline');
+    if(e && e.code === 'quota_exceeded') toast('Your account storage is full. Use Back up to keep a copy.');
+    else setTimeout(cloudFlush, 20000);
+  }finally{
+    cloud.busy = false;
+    if(cloud.dirty && !failed) cloudFlush(); // a change arrived while this write was out
+  }
+}
+// take the account's newer copy, putting each past cycle's entries back from its own document
+async function adoptRemote(body){
+  const snap = await cloud.cycles.get();
+  const byKey = {};
+  snap.docs.forEach(d => { byKey[d.id] = d.data().days; cloud.sent.add(d.id); });
+  const s = JSON.parse(JSON.stringify(body.state));
+  (s.history || []).forEach(h => { const days = byKey[cycleKey(h)]; if(days) h.days = JSON.parse(JSON.stringify(days)); });
+  s.savedAt = body.savedAt;
+  // keep this device's copy one step back, so Settings > Undo last restore can bring it back
+  try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(e){}
+  document.getElementById('undoBtn').style.display = '';
+  state = s; editingEntry = null;
+  saveLocal(); syncInputs(); render();
+}
+async function cloudStart(){
+  if(!(window.claude && window.claude.use)) return; // e.g. GitHub Pages: this device only
+  setCloudStatus('loading');
+  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+  const uid = user ? await user.id() : null;
+  if(!db || !uid){ setCloudStatus('local'); return; }
+  cloud.main = db.doc('data/users/' + uid + '/state');
+  cloud.cycles = cloud.main.collection('cycles');
+  let snap;
+  try{
+    snap = await Promise.race([cloud.main.get(), new Promise((_, no) => setTimeout(()=> no({ code:'timeout' }), 10000))]);
+  }catch(e){
+    // never write before reading: this device might be older than the account's copy
+    setCloudStatus('offline'); setTimeout(cloudStart, 30000); return;
+  }
+  cloud.on = true;
+  const remote = snap.exists ? snap.data() : null;
+  // a device that has never saved since this update has no stamp: the account's copy wins over it
+  if(remote && (!state.savedAt || (remote.savedAt || 0) > state.savedAt)){
+    await adoptRemote(remote);
+    setCloudStatus('saved');
+    toast("Loaded your saved data. Settings > Undo last restore brings back what this device had");
+  } else {
+    if(!state.savedAt){ state.savedAt = Date.now(); saveLocal(); }
+    cloud.dirty = true; await cloudFlush(); // first time on this account, or this device has the newest changes
+  }
+  render(); // drops the backup reminder now that saving is automatic
+  // the app open on another device saving while this one is open
+  cloud.main.onSnapshot(s => {
+    const b = s.exists && s.data();
+    if(!b || b.device === DEVICE || s.metadata.hasPendingWrites || (b.savedAt || 0) <= (state.savedAt || 0)) return;
+    adoptRemote(b).then(()=> toast('Updated from your other device'));
+  }, ()=>{});
 }
 
 let state = loadState();
@@ -833,7 +940,7 @@ const LEGACY_MASA = {'Pagi':'Morning','Tengahari':'Noon','Malam':'Night'};
   }
   if(m.numDays) resizeDays(m);
   migrateLabels();
-  saveState();
+  saveLocal(); // tidying old data is not a change worth syncing over a newer copy
 })();
 
 function extraIncomeSum(m){ return (m.extraIncome||[]).reduce((s,e)=>s+e.amt,0); }
@@ -845,22 +952,25 @@ function reserved(m){ return (m.savingsTarget||0) + (m.savingsCarried||0); }
 // what a new cycle keeps reserved: last cycle's reserve, minus anything spent out of it
 function carriedSavings(leftover, prev){ return Math.min(Math.max(leftover, 0), reserved(prev)); }
 
-// init inputs
-$('#startAmt').value = moneyStr(cur().startAmt);
-$('#startDate').value = cur().startDate;
-$('#endDate').value = cur().endDate || '';
-$('#savingsTarget').value = moneyStr(cur().savingsTarget);
+// the Settings fields show the current cycle; refreshed after a new cycle or a newer copy from the account
+function syncInputs(){
+  $('#startAmt').value = moneyStr(cur().startAmt);
+  $('#startDate').value = cur().startDate;
+  $('#endDate').value = cur().endDate || '';
+  $('#savingsTarget').value = moneyStr(cur().savingsTarget);
+  $('#savingsCarried').value = moneyStr(cur().savingsCarried);
+  $('#monthLabel').textContent = 'Cycle ' + state.monthNum;
+  $('#monthAccLabel').textContent = 'Cycle ' + state.monthNum;
+}
+syncInputs();
 $('#savingsTarget').addEventListener('input', e=>{
   cur().savingsTarget = parseFloat(e.target.value) || 0;
   saveState(); render();
 });
-$('#savingsCarried').value = moneyStr(cur().savingsCarried);
 $('#savingsCarried').addEventListener('input', e=>{
   cur().savingsCarried = parseFloat(e.target.value) || 0;
   saveState(); render();
 });
-$('#monthLabel').textContent = 'Cycle ' + state.monthNum;
-$('#monthAccLabel').textContent = 'Cycle ' + state.monthNum;
 $('#nmDate').value = todayStr();
 
 $('#startAmt').addEventListener('input', e=>{ cur().startAmt = parseFloat(e.target.value)||0; saveState(); render(); });
@@ -1023,7 +1133,7 @@ function migrateLabels(){
   (state.recurring||[]).forEach(fixEntry);
   if(LEGACY_CAT[state.lastCat]){ state.lastCat = LEGACY_CAT[state.lastCat]; changed = true; }
   if(LEGACY_MASA[state.lastMasa]){ state.lastMasa = LEGACY_MASA[state.lastMasa]; changed = true; }
-  if(changed) saveState();
+  if(changed) saveLocal();
 }
 function debtCount(d){ return (d.n && d.n > 1) ? d.n : 1; }
 function debtPaidAmt(d){ return (d.payments||[]).reduce((s,p)=>s+p.amt, 0); }
@@ -1214,13 +1324,7 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   applyRecurring(state.current, nmDate);
   saveState();
 
-  $('#startAmt').value = moneyStr(cur().startAmt);
-  $('#startDate').value = cur().startDate;
-  $('#endDate').value = cur().endDate;
-  $('#savingsTarget').value = moneyStr(cur().savingsTarget);
-  $('#savingsCarried').value = moneyStr(cur().savingsCarried);
-  $('#monthLabel').textContent = 'Cycle ' + state.monthNum;
-  $('#monthAccLabel').textContent = 'Cycle ' + state.monthNum;
+  syncInputs();
   $('#newMonthForm').classList.remove('show');
   document.getElementById('nmAmt').value = '';
   document.getElementById('nmEndDate').value = '';
@@ -1658,8 +1762,9 @@ function render(){
     ? ('Last backup ' + formatDateMY(state.lastBackupDate))
     : 'Never backed up';
   const banner = $('#backupBanner');
+  // with the account saving every change there is nothing to nag about
   const daysSinceBackup = state.lastBackupDate ? (daysBetweenInclusive(state.lastBackupDate, todayStr()) - 1) : null;
-  if(daysSinceBackup === null || daysSinceBackup >= 7){
+  if(!cloud.on && (daysSinceBackup === null || daysSinceBackup >= 7)){
     banner.classList.add('show');
     $('#backupBannerText').textContent = daysSinceBackup === null
       ? 'You haven\'t backed up yet'
@@ -2121,7 +2226,7 @@ function celebrateYesterday(){
   const y = addDaysStr(todayStr(), -1), day = dayById(y);
   if(!day || !day.entries.length || state.lastCelebrated === y || !budgetCtx.base) return;
   const spent = day.entries.reduce((s,e)=> s + e.amt, 0);
-  state.lastCelebrated = y; saveState();
+  state.lastCelebrated = y; saveLocal();
   if(spent > budgetCtx.base) return;
   const box = $('#cheer');
   box.innerHTML = `<span class="cheer-check"><svg class="i"><use href="#i-check"/></svg></span><span><b>Yesterday: ${fmt(budgetCtx.base - spent)} under budget</b><br>${fmt(spent)} of ${fmt(budgetCtx.base)}</span>`;
@@ -2387,6 +2492,7 @@ setTimeout(()=>{
   if(location.hash === '#log') openSheet();
   else if(cur().endDate) goToToday();
   celebrateYesterday();
+  cloudStart();
 }, 50);
 </script>
 </body>

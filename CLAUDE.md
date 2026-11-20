@@ -9,6 +9,7 @@ Hatim prefers short replies, casual Malay/English mix is fine. He tests on iPhon
 - **Live copy:** a claude.ai artifact (`https://claude.ai/artifact/X2UTVGJYcqxeFwbv2mRz6z`). That host blocks `alert()`, `confirm()`, `prompt()`, `window.open` and outbound `fetch`. That is why the app uses its own toast (`toast()`) and modal (`showConfirm()`) — never reintroduce `alert`/`confirm`.
 - **Repo:** `joeyafiq/money-tracker` (this folder). Plan is to host on GitHub Pages later. Moving host = new origin = empty `localStorage`, so users must Backup on the old URL and Restore on the new one.
 - Backup uses the artifact `downloads` capability when `window.claude` exists, otherwise falls back to a normal `<a download>`.
+- **Cloud save** (artifact capabilities `db` + `user`, declared on publish together with `downloads`): every `saveState()` stamps `state.savedAt` and, 1.2 s after the last change, writes the whole state to the viewer's private doc `data/users/<id>/state` (history without `days`); each past cycle's `days` go once to `.../state/cycles/c<N>`. On load `cloudStart()` reads first and never writes before reading: the account copy wins if it is newer or this device was never stamped (the device copy is kept in the Undo-restore slot), otherwise this device pushes. A live `onSnapshot` picks up saves from another device. Off claude.ai (GitHub Pages) it stays device-only. Use `saveLocal()` for writes that must not count as a change (normalize, label migration, the yesterday card).
 
 ## Data model (`localStorage` key `duit_tracker_v2`)
 
@@ -27,6 +28,7 @@ state = {
   debts: [{id, dir:'owe'|'owed', name, amt, note, date, paid, paidDate,
            n?, perAmt?, dueDay?, payments?: [{date, amt}]}],
   lastCat, lastMasa, lastBackupDate,
+  savedAt?,          // ms of the last real change; newest copy wins between devices
   lastCelebrated?,   // yesterday's date once its "under budget" card has shown
   recapSeen?         // Monday of the week whose recap card was closed
 }
