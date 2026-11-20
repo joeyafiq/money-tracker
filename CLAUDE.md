@@ -18,7 +18,7 @@ state = {
                        days?: [{date, entries}]}],   // days only on cycles archived after Nov 2026
   current: {
     startAmt, startDate, endDate, numDays, carriedIn, manualExtra,
-    extraIncome: [{note, amt, date}],
+    extraIncome: [{note, amt, date, debtId?}],   // debtId: income from a "paid for someone" debt being paid back
     categoryTargets: {cat: amt}, savingsTarget, savingsCarried,
     days: [{date: 'YYYY-MM-DD', entries: [{cat, masa, item, amt}]}]
   },
@@ -47,7 +47,8 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - The first `render()` is wrapped in try/catch so the loading skeleton always goes away; `normalize()` backfills `history`, `monthNum`, `days` for partial restore files.
 - Debt instalment due dates clamp day 29–31 to the month's last day.
 - **Layout:** four screens (`<section data-screen="today|history|money|settings">`) switched by the bottom tab bar via `showTab()`. All element ids the JS uses are kept; sections are only hidden, never re-rendered.
-- **Adding an entry** happens only in the bottom sheet (`#sheet`): the tab bar's + opens it for today (with a Today/Yesterday switch), a day card's "+ Add expense" opens it for that day. `logEntry()` saves to `sheetTarget()`; "Paid for someone" also pushes an `owed` debt; a shortcut chip saves in one tap. Time defaults from the clock (`masaNow()`). `#log` in the URL opens the sheet on load.
+- **Adding an entry** happens only in the bottom sheet (`#sheet`): the tab bar's + opens it for today (with a Today/Yesterday switch), a day card's "+ Add expense" opens it for that day. The amount comes from the sheet's own keypad (`keyCents()` → `sheetCents`), never the iOS keyboard, so nothing jumps; only the note field opens the keyboard, and the keypad hides while it is focused. `html.sheet-open` locks the page behind. `logEntry()` saves to `sheetTarget()`; "Paid for someone" also pushes an `owed` debt; a shortcut chip saves in one tap. Time defaults from the clock (`masaNow()`). `#log` in the URL opens the sheet on load.
+- Marking a "paid for someone" debt as paid adds its amount back as Extra Income (tagged with `debtId`); unmarking removes it. Plain loans never touch the budget.
 - **Icons** are inline SVG `<symbol>`s at the top of `<body>`; `catIcon(c)` / `catTile(c)` return them in the category colour. No emoji in the UI. `<option>` text can't hold SVG, so selects show plain names.
 - `allEntries()` = current + archived history entries; it feeds search, note suggestions (`<datalist id="itemSuggest">`) and "vs last" in By category. `renderDue/Suggest/Search` run at the end of `render()`.
 - Old Malay category/time labels are migrated to English by `migrateLabels()` on load.

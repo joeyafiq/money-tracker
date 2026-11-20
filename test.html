@@ -65,6 +65,14 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('centsFormat empty and zeros stay empty', [w.centsFormat(''), w.centsFormat('000')], ['', '']);
   eq('moneyStr shows 2 decimals, blank for 0', [w.moneyStr(1500), w.moneyStr(8.5), w.moneyStr(0)], ['1500.00', '8.50', '']);
 
+  // the add sheet's own keypad: digits fill in from the right
+  const typed = keys => keys.reduce((c, k) => w.keyCents(c, k), '');
+  eq('keypad 1 0 3 0 is 1030 sen', typed(['1','0','3','0']), '1030');
+  eq('keypad leading 0 and 00 are ignored', typed(['0','00','5']), '5');
+  eq('keypad 00 after a digit adds two zeros', typed(['1','5','00']), '1500');
+  eq('keypad delete removes the last digit', typed(['1','0','3','0','del']), '103');
+  eq('keypad stops at 9 digits', typed(['9','9','9','9','9','9','9','9','9','1']), '999999999');
+
   const h = document.createElement('h2');
   h.className = failed ? 'fail' : 'pass';
   h.textContent = failed ? failed + ' failed' : 'All passed';
