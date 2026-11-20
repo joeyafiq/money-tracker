@@ -34,15 +34,21 @@
     color-scheme: dark;
   }
   *{box-sizing:border-box;}
-  html{scroll-padding-top:env(safe-area-inset-top,0px);}
+  /* the page itself never scrolls: #scroller does. When the claude.ai viewer grows its frame to the
+     page's full height, position:fixed sticks to the bottom of the content instead of the screen;
+     a page exactly one screen tall keeps the tab bar, sheet and toasts on screen */
+  html, body{height:100%; overflow:hidden;}
   body{
     /* money columns line up only with fixed-width digits */
     font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;
     margin:0; background:var(--bg); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
-    padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
-    min-height:100%;
   }
+  #scroller{
+    position:fixed; inset:0; overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior-y:contain;
+    padding-top:env(safe-area-inset-top,0px); scroll-padding-top:env(safe-area-inset-top,0px);
+  }
+  html.sheet-open #scroller{overflow:hidden;}
   .wrap{max-width:560px; margin:0 auto; padding:12px max(18px, env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(18px, env(safe-area-inset-left,0px));}
   .sub{color:var(--muted); font-size:12px; margin:0; line-height:1.35;}
   .card{
@@ -307,7 +313,6 @@
   .key:active{background:var(--line); transform:scale(.96); opacity:1;}
   .key.fn{background:none; color:var(--muted); font-size:19px;}
   .key.fn svg.i{width:26px; height:26px;}
-  html.sheet-open, html.sheet-open body{overflow:hidden;}
   .sheet{overscroll-behavior:contain;}
   .scrim{touch-action:none;}
   .save{padding:15px; border-radius:16px; font-size:16px;}
@@ -387,6 +392,7 @@
   </defs>
 </svg>
 
+<div id="scroller">
 <div class="wrap">
   <!-- TODAY -->
   <section data-screen="today">
@@ -592,6 +598,7 @@
       <button class="list-row" id="themeBtn"><svg class="i"><use href="#i-moon"/></svg><span>Appearance<span class="sub" id="themeLabel"></span></span></button>
     </div>
   </section>
+</div>
 </div>
 
 <nav class="tabbar" aria-label="Sections">
@@ -1558,7 +1565,7 @@ function captureOpenWeeks(){
 function render(){
   const m = cur();
   captureOpenWeeks();
-  const scrollY = window.scrollY;
+  const scrollY = $('#scroller').scrollTop;
   const daysEl = $('#days');
   daysEl.innerHTML = '';
   let totalSpent = 0;
@@ -2087,7 +2094,7 @@ function render(){
   }
 
   // rebuilding the day list resets scroll; put the user back where they were
-  requestAnimationFrame(()=> window.scrollTo(0, scrollY));
+  requestAnimationFrame(()=>{ $('#scroller').scrollTop = scrollY; });
   freshKey = null;
 
   const histCard = $('#historyCard');
@@ -2439,7 +2446,7 @@ function showTab(name){
   document.querySelectorAll('[data-screen]').forEach(s => s.hidden = s.dataset.screen !== name);
   document.querySelectorAll('.tab').forEach(t => t.toggleAttribute('aria-current', t.dataset.tab === name));
   document.querySelectorAll('.tab[aria-current]').forEach(t => t.setAttribute('aria-current', 'page'));
-  window.scrollTo(0, 0);
+  $('#scroller').scrollTop = 0;
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', ()=> showTab(t.dataset.tab)));
 
