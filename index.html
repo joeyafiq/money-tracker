@@ -14,6 +14,7 @@
     --bg:#f6f4ee; --surface:#ffffff; --ink:#1c2b24; --muted:#6b7a72;
     --line:#dfdbce; --accent:#2f6b4f; --accent-ink:#ffffff;
     --warn:#b4542a; --good:#2f6b4f; --shadow:0 1px 2px rgba(28,43,36,.06);
+    --surface-2:#eeede6; --warn-soft:#f6e6dc; --scrim:rgba(10,16,12,.38);
     color-scheme: light;
   }
   @media (prefers-color-scheme: dark){
@@ -21,6 +22,7 @@
       --bg:#121714; --surface:#1a211c; --ink:#edf1ee; --muted:#93a39a;
       --line:#2b342e; --accent:#5fa883; --accent-ink:#0e1512;
       --warn:#e08a5c; --good:#5fa883; --shadow:0 1px 2px rgba(0,0,0,.3);
+      --surface-2:#222a24; --warn-soft:#2e211a; --scrim:rgba(0,0,0,.55);
       color-scheme: dark;
     }
   }
@@ -28,6 +30,7 @@
     --bg:#121714; --surface:#1a211c; --ink:#edf1ee; --muted:#93a39a;
     --line:#2b342e; --accent:#5fa883; --accent-ink:#0e1512;
     --warn:#e08a5c; --good:#5fa883; --shadow:0 1px 2px rgba(0,0,0,.3);
+      --surface-2:#222a24; --warn-soft:#2e211a; --scrim:rgba(0,0,0,.55);
     color-scheme: dark;
   }
   *{box-sizing:border-box;}
@@ -40,12 +43,12 @@
     padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px);
     min-height:100%;
   }
-  .wrap{max-width:560px; margin:0 auto; padding:16px 14px calc(72px + env(safe-area-inset-bottom,0px));}
+  .wrap{max-width:560px; margin:0 auto; padding:12px max(18px, env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(18px, env(safe-area-inset-left,0px));}
   h1{font-size:19px; font-weight:700; margin:0 0 2px; letter-spacing:-0.01em;}
   .sub{color:var(--muted); font-size:12px; margin:0; line-height:1.35;}
   .card{
-    background:var(--surface); border:1px solid var(--line); border-radius:13px;
-    padding:14px; margin-bottom:10px; box-shadow:var(--shadow);
+    background:var(--surface); border:0; border-radius:18px;
+    padding:16px; margin-bottom:12px;
   }
   label{display:block; font-size:12.5px; color:var(--muted); margin-bottom:4px;}
   input[type=number], input[type=date], input[data-money]{
@@ -64,7 +67,6 @@
   .stat-row:last-child{border-bottom:none;}
   .stat-label{font-size:13px; color:var(--muted);}
   .stat-val{font-size:15px; font-weight:600;}
-  .big{font-size:27px; font-weight:700; letter-spacing:-0.02em; line-height:1.15;}
   .big-label{font-size:12px; color:var(--muted); margin-bottom:1px;}
   .pos{color:var(--good);} .neg{color:var(--warn);}
   .day-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
@@ -93,8 +95,6 @@
   .del-x:active{background:var(--line);}
   #days{display:flex; flex-direction:column; gap:10px;}
   .empty{color:var(--muted); font-size:13.5px; text-align:center; padding:20px 0; line-height:1.6;}
-  .toprow{display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;}
-  .toprow-actions{display:flex; gap:6px; flex-shrink:0;}
   .icon-btn{
     width:40px; height:40px; padding:0; border-radius:50%; font-size:16px; line-height:1;
     background:var(--surface); border:1px solid var(--line); color:var(--accent);
@@ -104,7 +104,7 @@
   .week-block:first-child{margin-top:0;}
   .week-block > summary{
     list-style:none; cursor:pointer; font-size:12px; font-weight:700; color:var(--muted);
-    text-transform:uppercase; letter-spacing:.04em; padding:11px 12px; background:var(--surface);
+    text-transform:none; letter-spacing:0; padding:11px 12px; background:var(--surface);
     border:1px solid var(--line); border-radius:10px; display:flex; justify-content:space-between; align-items:center;
   }
   .week-block > summary::-webkit-details-marker{display:none;}
@@ -128,12 +128,6 @@
     border-radius:0 0 13px 13px; background:var(--bg);
   }
 
-  /* month keeps only what's unique to it; everything else comes from .top-section
-     so the two top-level sections actually match */
-  #monthAccordion > summary{
-    background:linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface)), var(--surface));
-  }
-  #monthAccordion > summary::before{content:"📅"; display:inline-block; width:1.15em; font-size:15px; margin-right:5px; text-align:center; line-height:1;}
   /* one shape for every "add to this section" control */
   .hdr-btn{
     width:34px; height:34px; padding:0; margin-left:auto; border-radius:50%;
@@ -145,8 +139,6 @@
   #addDayBtn{display:none;}
   .month-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
   .month-title{font-weight:700; font-size:16px;}
-  /* section emoji all sit on the same baseline at the same size */
-  .sec-ico{display:inline-block; width:1.15em; font-size:15px; margin-right:5px; text-align:center; line-height:1;}
   .hist-item{padding:10px 0; border-bottom:1px solid var(--line); font-size:13px;}
   .hist-item:last-child{border-bottom:none;}
   .hist-top{display:flex; justify-content:space-between; font-weight:600; margin-bottom:3px;}
@@ -185,15 +177,6 @@
   .debt-sum-row{display:flex; justify-content:space-between; font-size:13px; padding:6px 0;}
   .debt-sum-wrap{border-bottom:1px solid var(--line); margin-bottom:8px; padding-bottom:4px;}
   .paybtn{background:none; border:1px solid var(--line); color:var(--muted); border-radius:20px; padding:4px 10px; font-size:11px; font-weight:600;}
-  .fab{
-    position:fixed; right:14px;
-    bottom:calc(16px + env(safe-area-inset-bottom,0px));
-    background:var(--accent); color:var(--accent-ink); border:none; border-radius:30px;
-    padding:13px 18px; font-size:14px; font-weight:700; box-shadow:0 4px 14px rgba(0,0,0,.25);
-    display:none; align-items:center; gap:6px; z-index:50; cursor:pointer;
-  }
-  .fab.show{display:flex;}
-  .fab.typing{display:none !important;}
   #backupBanner{
     display:none; align-items:center; justify-content:space-between; gap:10px;
     background:color-mix(in srgb, var(--warn) 12%, var(--surface)); border:1px solid color-mix(in srgb, var(--warn) 30%, var(--line));
@@ -204,15 +187,8 @@
   #skeleton.hide{opacity:0; pointer-events:none;}
   @keyframes pulseSkel{ 0%,100%{opacity:.5;} 50%{opacity:.9;} }
   .skel-box{background:var(--line); border-radius:12px; animation:pulseSkel 1.1s ease-in-out infinite;}
-  #todayCard{border:1.5px solid var(--accent); box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 12%, transparent);}
   @keyframes fadeInEntry{ from{opacity:0; transform:translateY(-4px);} to{opacity:1; transform:translateY(0);} }
-  .big{text-shadow:0 1px 0 color-mix(in srgb, var(--accent) 20%, transparent);}
-  /* the balance is the one number people open the app for — give it its own field */
-  #summaryCard{
-    background:linear-gradient(160deg, color-mix(in srgb, var(--accent) 10%, var(--surface)), var(--surface) 55%);
-  }
   .del-x, .paybtn{min-width:30px; min-height:30px;}
-  .ring-wrap{position:relative; width:46px; height:46px; flex-shrink:0;}
   /* pace bar: how much is spent vs how far through the cycle we are */
   .pace{margin-top:12px;}
   .pace-track{position:relative; height:8px; border-radius:6px; background:var(--line);}
@@ -220,8 +196,6 @@
   .pace-fill.behind{background:var(--warn);}
   .pace-mark{position:absolute; top:-4px; width:2px; height:16px; border-radius:1px; background:var(--ink); opacity:.55;}
   .pace-note{display:flex; justify-content:space-between; gap:8px; font-size:11.5px; color:var(--muted); margin-top:6px;}
-  .cat-dot{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:7px; vertical-align:middle; position:relative; top:-1px;}
-  .ring-wrap svg{transform:rotate(-90deg);}
   .more-stats > summary{
     list-style:none; cursor:pointer; font-size:12px; font-weight:600; color:var(--muted);
     padding:12px 0 6px; display:flex; align-items:center; justify-content:space-between;
@@ -235,26 +209,105 @@
   .del:active, .ename:active{background:var(--line);}
   .eamt{font-weight:600; margin-right:4px;}
   .entry-item.fresh{animation:fadeInEntry .3s ease;}
-  .hero{display:flex; justify-content:space-between; align-items:flex-end; gap:12px;}
-  .hero-side{text-align:right;}
-  .big2{font-size:19px; font-weight:700; letter-spacing:-0.01em; line-height:1.2;}
   .ended{display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; font-weight:600;
     background:color-mix(in srgb, var(--warn) 12%, var(--surface)); border:1px solid color-mix(in srgb, var(--warn) 30%, var(--line));
     border-radius:10px; padding:10px 12px; margin-bottom:12px;}
-  .entry-form{margin-top:10px;}
-  .forother{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin:2px 0 0;}
-  .forother input{width:20px; height:20px; margin:0; accent-color:var(--accent);}
-  #dueList .ended{margin-bottom:8px;}
   .search-hit{display:flex; justify-content:space-between; gap:10px; font-size:13px; padding:7px 0; border-bottom:1px solid var(--line);}
   .search-hit:last-child{border-bottom:none;}
-  .qamt{padding:8px 2px; min-width:0;}
   #toast{position:fixed; left:50%; transform:translate(-50%, 20px); bottom:calc(76px + env(safe-area-inset-bottom,0px));
     background:var(--ink); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:13.5px; font-weight:600;
     display:flex; align-items:center; gap:12px; max-width:calc(100% - 28px); box-shadow:0 6px 20px rgba(0,0,0,.3);
     opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:150;}
   #toast.show{opacity:1; transform:translate(-50%, 0); pointer-events:auto;}
   #toastAct{background:none; color:var(--accent); padding:4px 6px; font-size:13.5px; font-weight:800; filter:brightness(1.35);}
-  .ring-wrap .ring-label{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--ink);}
+
+  /* ---- redesign: tab bar, single-number hero, add-expense sheet, line icons ---- */
+  [hidden]{display:none !important;}
+  svg.i{width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex-shrink:0; vertical-align:middle;}
+  svg.ci{width:18px; height:18px;}
+  .ico{width:36px; height:36px; border-radius:11px; display:grid; place-items:center; flex-shrink:0;}
+  .eyebrow{font-size:13px; color:var(--muted); font-weight:500; margin:4px 0 6px;}
+  .screen-title{font-size:28px; font-weight:700; letter-spacing:-.02em; margin:6px 0 16px;}
+  .card-title{font-size:16px; display:block; margin-bottom:10px;}
+  .month-head .card-title{margin-bottom:0;}
+  .field{width:100%; padding:11px 13px; border-radius:12px; border:0; background:var(--surface-2); color:var(--ink); font-family:inherit;}
+
+  #summaryCard{padding:6px 0 18px;}
+  .hero-label{font-size:14px; color:var(--muted); font-weight:500;}
+  .hero-num{font-size:54px; font-weight:700; letter-spacing:-.035em; line-height:1.04; margin:2px 0 4px; color:var(--ink);}
+  .hero-num small{font-size:24px; font-weight:600; letter-spacing:0; color:var(--muted); margin-right:5px;}
+  .hero-num.neg{color:var(--warn);}
+  .hero-sub{font-size:14px; color:var(--muted);}
+  .hero-sub b{color:var(--ink); font-weight:600;}
+  #summaryCard .pace{margin-top:16px;}
+  #summaryCard .pace-track{height:6px; background:var(--surface-2);}
+  #summaryCard .pace-note{font-size:12.5px;}
+  #summaryCard .more-stats{margin-top:4px;}
+
+  .due{display:flex; align-items:center; gap:10px; background:var(--warn-soft); border-radius:16px; padding:12px 14px; margin-bottom:10px; font-size:14px;}
+  .due svg.i{color:var(--warn);}
+  .add-day{width:100%; margin-top:4px; border-style:dashed;}
+
+  .list-card{padding:4px 16px;}
+  .list-row{display:flex; align-items:center; gap:12px; width:100%; padding:14px 0; background:none; border-radius:0; color:var(--ink); font-size:15px; font-weight:500; text-align:left; border-bottom:1px solid var(--line);}
+  .list-row:last-of-type{border-bottom:0;}
+  .list-row svg.i{color:var(--accent);}
+  .list-row .sub{display:block; font-size:12.5px; margin-top:1px;}
+  .list-row:active{transform:none; opacity:.6;}
+
+  .tabbar{
+    position:fixed; left:0; right:0; bottom:0; z-index:60;
+    background:color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border-top:1px solid var(--line);
+    padding:6px max(12px, env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(12px, env(safe-area-inset-left,0px));
+  }
+  .tabbar-inner{max-width:560px; margin:0 auto; display:grid; grid-template-columns:repeat(5,1fr); align-items:center;}
+  .tab{display:flex; flex-direction:column; align-items:center; gap:2px; font-size:10.5px; font-weight:500; color:var(--muted); background:none; padding:4px 0; border-radius:10px;}
+  .tab[aria-current]{color:var(--accent);}
+  .add-btn{justify-self:center; width:54px; height:54px; padding:0; border-radius:18px; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; box-shadow:0 6px 18px color-mix(in srgb, var(--accent) 35%, transparent);}
+  .add-btn svg.i{width:26px; height:26px; stroke-width:2.2;}
+
+  .scrim{position:fixed; inset:0; background:var(--scrim); z-index:80; opacity:0; transition:opacity .25s;}
+  .scrim.show{opacity:1;}
+  .sheet{
+    position:fixed; left:0; right:0; bottom:0; z-index:81; max-width:560px; margin:0 auto;
+    background:var(--surface); border-radius:24px 24px 0 0; max-height:92vh; overflow-y:auto;
+    padding:8px max(18px, env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(18px, env(safe-area-inset-left,0px));
+    transform:translateY(105%); transition:transform .35s cubic-bezier(.2,.9,.2,1); box-shadow:0 -10px 40px rgba(0,0,0,.18);
+  }
+  .sheet.show{transform:none;}
+  .grabber{width:38px; height:5px; border-radius:5px; background:var(--line); margin:0 auto 10px;}
+  .sheet-top{display:flex; justify-content:space-between; align-items:center;}
+  .sheet-top h3{margin:0; font-size:17px;}
+  .sheet .icon-btn{width:34px; height:34px; border:0; box-shadow:none; background:var(--surface-2); color:var(--muted);}
+  .sheet .icon-btn svg.i{width:18px; height:18px;}
+  .amount{display:flex; align-items:baseline; justify-content:center; gap:6px; padding:16px 0 12px;}
+  .amount-rm{font-size:24px; font-weight:600; color:var(--muted);}
+  #sAmt{width:7.5ch; border:0; background:none; padding:0; text-align:left; font-size:52px !important; font-weight:700; letter-spacing:-.03em; color:var(--ink); caret-color:var(--accent);}
+  #sAmt::placeholder{color:var(--muted); opacity:.6;}
+  #sAmt:focus{outline:none;}
+  .seg{display:grid; grid-template-columns:1fr 1fr; background:var(--surface-2); border-radius:12px; padding:3px; margin-bottom:12px;}
+  .seg button{padding:8px 0; border-radius:9px; background:none; color:var(--muted);}
+  .seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .chips{display:flex; gap:8px; overflow-x:auto; padding:2px 0 12px; scrollbar-width:none;}
+  .chips::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0; display:flex; align-items:center; gap:7px; padding:9px 12px 9px 10px; border-radius:14px; background:var(--surface-2); border:1.5px solid transparent;}
+  .chip span{color:var(--ink);}
+  .chip[aria-pressed="true"]{background:var(--surface); border-color:currentColor;}
+  .meta{display:flex; align-items:center; flex-wrap:wrap; gap:8px; font-size:13px; color:var(--muted); margin-bottom:10px;}
+  .meta button{padding:5px 11px; border-radius:20px; background:var(--surface-2); color:var(--ink);}
+  .more-toggle{display:flex; align-items:center; gap:4px; padding:4px 0; background:none; color:var(--accent); margin-bottom:8px;}
+  .more-toggle svg.i{width:16px; height:16px; transition:transform .2s;}
+  .more-toggle[aria-expanded="true"] svg.i{transform:rotate(90deg);}
+  .more{display:grid; gap:10px; margin-bottom:12px;}
+  .switch-row{display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:14.5px;}
+  .switch{width:46px; height:28px; padding:0; border-radius:20px; background:var(--line); position:relative; flex-shrink:0;}
+  .switch::after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s;}
+  .switch[aria-checked="true"]{background:var(--accent);}
+  .switch[aria-checked="true"]::after{transform:translateX(18px);}
+  .save{padding:15px; border-radius:16px; font-size:16px;}
+  .save:disabled{opacity:.35;}
+  @media (prefers-reduced-motion: reduce){ .sheet, .scrim, .week-days.anim-in, .entry-item.fresh{transition:none; animation:none;} }
 </style>
 </head>
 <body>
@@ -266,201 +319,248 @@
   <div class="skel-box" style="width:100%; height:80px;"></div>
 </div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H17v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><circle cx="16" cy="13.5" r="1.2"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-food" viewBox="0 0 24 24"><path d="M5 9h12v4a6 6 0 0 1-12 0z"/><path d="M17 10h1.5a2.5 2.5 0 0 1 0 5H16.5M8 3.5v2.5M11 3.5v2.5M14 3.5v2.5"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 16v2.5M19 16v2.5M4 16h16v-4l-2-5H6l-2 5z"/><circle cx="8" cy="13" r=".8"/><circle cx="16" cy="13" r=".8"/></symbol>
+    <symbol id="i-bill" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12h6"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 10l6.2 2-6.2 2L12 20.5 10.2 14 4 12l6.2-2z"/></symbol>
+    <symbol id="i-trend" viewBox="0 0 24 24"><path d="m4 16 5-5 4 3 7-7"/><path d="M15 7h5v5"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8 12 4l8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></symbol>
+    <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2 1.5M5 4 3 6M19 4l2 2"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7 9l5-5 5 5M5 20h14"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
+  </defs>
+</svg>
+
 <div class="wrap">
-  <div class="toprow">
-    <div>
-      <h1>Money Tracker</h1>
-      <p class="sub">Track daily spending and see what's left before payday.</p>
-      <p class="sub" id="lastBackupLine" style="margin-top:3px; font-size:11px;"></p>
+  <!-- TODAY -->
+  <section data-screen="today">
+    <div class="eyebrow" id="todayEyebrow"></div>
+    <div id="backupBanner">
+      <span id="backupBannerText"></span>
+      <button class="btn-primary btn-sm" id="backupBannerBtn" style="width:auto; white-space:nowrap;">Backup</button>
     </div>
-    <span class="toprow-actions">
-      <button class="icon-btn" id="exportBtn" title="Backup" aria-label="Backup">↓</button>
-      <button class="icon-btn" id="importBtn" title="Restore" aria-label="Restore">↑</button>
-      <button class="icon-btn" id="undoBtn" title="Undo restore" aria-label="Undo restore" style="display:none;">↺</button>
+    <div id="summaryCard"></div>
+    <div id="dueList"></div>
+
+    <details class="week-block top-section" id="monthAccordion" open>
+      <summary><span id="monthAccLabel"></span><button class="hdr-btn" id="addDayBtn" title="Show next day" aria-label="Show next day">+</button><span class="arrow">▶</span></summary>
+      <div class="week-days"><div id="days"></div></div>
+    </details>
+  </section>
+
+  <!-- HISTORY -->
+  <section data-screen="history" hidden>
+    <h1 class="screen-title">History</h1>
+    <div class="card">
+      <input type="search" id="searchBox" placeholder="Search notes, e.g. grab" autocomplete="off" class="field">
+      <div id="searchResults"></div>
+    </div>
+    <div class="card" id="categoryCard"></div>
+    <div class="card" id="trendCard" style="display:none;">
+      <div class="month-title card-title">Spending per cycle</div>
+      <div id="trendList"></div>
+    </div>
+    <div class="card" id="historyCard" style="display:none;">
+      <div class="month-title card-title">Past cycles</div>
+      <div id="historyList"></div>
+    </div>
+    <div class="card">
+      <div class="month-title card-title">Export</div>
+      <p class="sub" style="margin-bottom:10px;">Every entry in this cycle as a CSV file for Excel or Google Sheets.</p>
+      <button class="btn-ghost" id="csvBtn" style="width:100%;">Export this cycle to CSV</button>
+    </div>
+  </section>
+
+  <!-- MONEY -->
+  <section data-screen="money" hidden>
+    <h1 class="screen-title">Money</h1>
+    <div class="card">
+      <div class="month-head">
+        <span class="month-title card-title">Debts</span>
+        <button class="hdr-btn" id="toggleDebt" title="Add debt" aria-label="Add debt">+</button>
+      </div>
+      <div id="debtSummary"></div>
+      <div id="debtList"></div>
+      <div id="debtFooter"></div>
+      <div class="newmonth-form" id="debtForm">
+        <div class="pill-row" id="debtDirGroup">
+          <button type="button" class="pill active" data-debtdir="owe">I owe</button>
+          <button type="button" class="pill" data-debtdir="owed">Owed to me</button>
+        </div>
+        <div class="pill-row" id="debtModeGroup">
+          <button type="button" class="pill active" data-debtmode="once">One-off</button>
+          <button type="button" class="pill" data-debtmode="instal">Instalments</button>
+        </div>
+        <div class="entry-grid" style="grid-template-columns:1fr 100px;">
+          <input type="text" id="debtName" placeholder="name / item">
+          <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtAmt" placeholder="total RM">
+        </div>
+        <div id="debtInstalFields" hidden>
+          <div class="pill-row" id="debtNGroup" style="margin-top:8px;">
+            <button type="button" class="pill active" data-debtn="3">3×</button>
+            <button type="button" class="pill" data-debtn="6">6×</button>
+            <button type="button" class="pill" data-debtn="12">12×</button>
+          </div>
+          <div class="entry-grid" style="grid-template-columns:1fr 100px; margin-top:4px;">
+            <span style="font-size:12.5px; color:var(--muted); align-self:center;">or set RM per month</span>
+            <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtPerMonth" placeholder="e.g. 50.00">
+          </div>
+          <div class="entry-grid" style="grid-template-columns:1fr 100px; margin-top:4px;">
+            <span style="font-size:12.5px; color:var(--muted); align-self:center;">Due each month on day</span>
+            <input type="number" id="debtDueDay" value="1" min="1" max="31" step="1">
+          </div>
+          <div class="carry-note" id="debtPerNote"></div>
+        </div>
+        <input type="text" id="debtNote" placeholder="note (optional)" class="field" style="margin-top:8px;">
+        <button class="btn-primary" id="confirmDebt" style="margin-top:8px;">Add debt</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="month-head">
+        <span class="month-title card-title">Recurring bills</span>
+        <button class="hdr-btn" id="toggleRecur" title="Add recurring bill" aria-label="Add recurring bill">+</button>
+      </div>
+      <div id="recurList"></div>
+      <div class="newmonth-form" id="recurForm">
+        <select id="recurCat"></select>
+        <div class="entry-grid" style="margin-top:8px;">
+          <input type="text" id="recurItem" placeholder="e.g. phone bill">
+          <input type="text" inputmode="numeric" autocomplete="off" data-money id="recurAmt" placeholder="RM">
+        </div>
+        <button class="btn-primary" id="confirmRecur" style="margin-top:8px;">Save recurring</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="month-head">
+        <span class="month-title card-title">Extra income</span>
+        <button class="hdr-btn" id="toggleTopup" title="Add income" aria-label="Add income">+</button>
+      </div>
+      <div id="topupList"></div>
+      <div class="newmonth-form" id="topupForm">
+        <div class="entry-grid" style="grid-template-columns:1fr 100px;">
+          <input type="text" id="topupNote" placeholder="e.g. bonus, gift">
+          <input type="text" inputmode="numeric" autocomplete="off" data-money id="topupAmt" placeholder="RM">
+        </div>
+        <button class="btn-primary" id="confirmTopup" style="margin-top:6px;">Add</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="month-title card-title">Category limits</div>
+      <div id="targetList"></div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section data-screen="settings" hidden>
+    <h1 class="screen-title">Settings</h1>
+    <div class="card" id="setupCard">
+      <div class="month-head">
+        <span><span class="month-title" id="monthLabel"></span> <span class="rm" id="setupRecap"></span></span>
+        <button class="btn-ghost btn-sm" id="toggleNewMonth" style="border-radius:20px;">New cycle</button>
+      </div>
+      <label for="startAmt">Amount available (RM)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" style="margin-bottom:10px;">
+      <label for="startDate">When can you start spending it?</label>
+      <input type="date" id="startDate" style="margin-bottom:10px;">
+      <label for="endDate">When does the next pay come in?</label>
+      <input type="date" id="endDate" style="margin-bottom:10px;">
+      <label for="savingsTarget">Savings target by end of cycle (RM) — optional</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:10px;">
+      <label for="savingsCarried">Saved from past cycles (RM) — lower it to use savings</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00">
+      <div class="carry-note" id="daysNote" style="font-weight:600; color:var(--ink); margin-top:8px;"></div>
+      <div class="carry-note" id="carryNote"></div>
+
+      <div class="newmonth-form" id="newMonthForm">
+        <label for="nmAmt">Money coming in for the new cycle (RM)</label>
+        <input type="text" inputmode="numeric" autocomplete="off" data-money id="nmAmt" placeholder="e.g. 1550.00">
+        <div style="height:8px;"></div>
+        <label for="nmDate">New cycle starts on</label>
+        <input type="date" id="nmDate">
+        <div style="height:8px;"></div>
+        <label for="nmEndDate">Next pay after that</label>
+        <input type="date" id="nmEndDate">
+        <div style="height:10px;"></div>
+        <button class="btn-primary" id="confirmNewMonth">Start new cycle (leftover carries over)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="month-head">
+        <span class="month-title card-title">Quick add shortcuts</span>
+        <button class="hdr-btn" id="toggleTemplate" title="Add shortcut" aria-label="Add shortcut">+</button>
+      </div>
+      <p class="sub" style="margin:-4px 0 8px;">They show as one-tap buttons when you add an expense.</p>
+      <div id="templateList"></div>
+      <div class="newmonth-form" id="templateForm">
+        <select id="tplCat"></select>
+        <div style="height:8px;"></div>
+        <select id="tplMasa"></select>
+        <div style="height:8px;"></div>
+        <div class="entry-grid">
+          <input type="text" id="tplItem" placeholder="e.g. Gardenia bread">
+          <input type="text" inputmode="numeric" autocomplete="off" data-money id="tplAmt" placeholder="RM">
+        </div>
+        <button class="btn-primary" id="confirmTemplate" style="margin-top:8px;">Save shortcut</button>
+      </div>
+    </div>
+
+    <div class="card list-card">
+      <button class="list-row" id="exportBtn"><svg class="i"><use href="#i-down"/></svg><span>Back up<span class="sub" id="lastBackupLine"></span></span></button>
+      <button class="list-row" id="importBtn"><svg class="i"><use href="#i-up"/></svg><span>Restore from a backup</span></button>
+      <button class="list-row" id="undoBtn" style="display:none;"><svg class="i"><use href="#i-undo"/></svg><span>Undo last restore</span></button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
-      <button class="icon-btn" id="themeBtn" title="Theme" aria-label="Toggle theme">◐</button>
-    </span>
-  </div>
-
-  <div id="backupBanner">
-    <span id="backupBannerText"></span>
-    <button class="btn-primary btn-sm" id="backupBannerBtn" style="width:auto; white-space:nowrap;">Backup</button>
-  </div>
-  <div id="dueList"></div>
-
-  <details class="week-block top-section" id="setupAccordion">
-    <summary><span class="sec-ico">⚙️</span>Settings <span class="rm" id="setupRecap" style="font-weight:600; margin-left:8px;"></span><span class="arrow">▶</span></summary>
-  <div class="week-days"><div class="card">
-    <div class="month-head">
-      <span class="month-title" id="monthLabel"></span>
-      <button class="btn-ghost btn-sm" id="toggleNewMonth" style="border-radius:20px;">New cycle</button>
+      <button class="list-row" id="themeBtn"><svg class="i"><use href="#i-moon"/></svg><span>Appearance<span class="sub" id="themeLabel"></span></span></button>
     </div>
-    <label>Amount available (RM)</label>
-    <input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" style="margin-bottom:10px;">
-    <label>When can you start spending it?</label>
-    <input type="date" id="startDate" style="margin-bottom:10px;">
-    <label>When does the next pay come in?</label>
-    <input type="date" id="endDate" style="margin-bottom:10px;">
-    <label>Savings target by end of cycle (RM) — optional</label>
-    <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:10px;">
-    <label>Saved from past cycles (RM) — lower it to use savings</label>
-    <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00">
-    <div class="carry-note" id="daysNote" style="font-weight:600; color:var(--ink); margin-top:8px;"></div>
-    <div class="carry-note" id="carryNote"></div>
-
-    <div class="newmonth-form" id="newMonthForm">
-      <label>Money coming in for the new cycle (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="nmAmt" placeholder="e.g. 1550.00">
-      <div style="height:8px;"></div>
-      <label>New cycle starts on</label>
-      <input type="date" id="nmDate">
-      <div style="height:8px;"></div>
-      <label>Next pay after that</label>
-      <input type="date" id="nmEndDate">
-      <div style="height:10px;"></div>
-      <button class="btn-primary" id="confirmNewMonth">Start new cycle (leftover carries over)</button>
-    </div>
-  </div></div>
-  </details>
-
-  <div class="card" id="summaryCard"></div>
-
-  <details class="week-block top-section" id="miscAccordion">
-    <summary><span class="sec-ico">📊</span>More &amp; History<span class="arrow">▶</span></summary>
-    <div class="week-days">
-
-      <div class="card" id="categoryCard"></div>
-
-      <div class="card">
-        <div class="month-title" style="font-size:14.5px; margin-bottom:10px;"><span class="sec-ico">🔍</span>Search</div>
-        <input type="search" id="searchBox" placeholder="Search notes, e.g. grab" autocomplete="off"
-          style="width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink);">
-        <div id="searchResults"></div>
-      </div>
-
-      <div class="card">
-        <div class="month-title" style="font-size:14.5px; margin-bottom:10px;"><span class="sec-ico">🎯</span>Category Limits</div>
-        <div id="targetList"></div>
-      </div>
-
-      <div class="card">
-        <div class="month-head">
-          <span class="month-title" style="font-size:14.5px;"><span class="sec-ico">⚡</span>Quick Add</span>
-          <button class="hdr-btn" id="toggleTemplate" title="Add shortcut" aria-label="Add shortcut">+</button>
-        </div>
-        <div id="templateList"></div>
-        <div class="newmonth-form" id="templateForm">
-          <select id="tplCat"></select>
-          <div style="height:8px;"></div>
-          <select id="tplMasa"></select>
-          <div style="height:8px;"></div>
-          <div class="entry-grid">
-            <input type="text" id="tplItem" placeholder="e.g. Gardenia bread">
-            <input type="text" inputmode="numeric" autocomplete="off" data-money id="tplAmt" placeholder="RM">
-          </div>
-          <button class="btn-primary" id="confirmTemplate" style="margin-top:8px;">Save shortcut</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="month-head">
-          <span class="month-title" style="font-size:14.5px;"><span class="sec-ico">🔁</span>Recurring</span>
-          <button class="hdr-btn" id="toggleRecur" title="Add recurring bill" aria-label="Add recurring bill">+</button>
-        </div>
-        <div id="recurList"></div>
-        <div class="newmonth-form" id="recurForm">
-          <select id="recurCat"></select>
-          <div class="entry-grid" style="margin-top:8px;">
-            <input type="text" id="recurItem" placeholder="e.g. phone bill">
-            <input type="text" inputmode="numeric" autocomplete="off" data-money id="recurAmt" placeholder="RM">
-          </div>
-          <button class="btn-primary" id="confirmRecur" style="margin-top:8px;">Save recurring</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="month-head">
-          <span class="month-title" style="font-size:14.5px;"><span class="sec-ico">💰</span>Extra Income</span>
-          <button class="hdr-btn" id="toggleTopup" title="Add income" aria-label="Add income">+</button>
-        </div>
-        <div id="topupList"></div>
-        <div class="newmonth-form" id="topupForm">
-          <div class="entry-grid" style="grid-template-columns:1fr 100px;">
-            <input type="text" id="topupNote" placeholder="e.g. bonus, gift">
-            <input type="text" inputmode="numeric" autocomplete="off" data-money id="topupAmt" placeholder="RM">
-          </div>
-          <button class="btn-primary" id="confirmTopup" style="margin-top:6px;">Add</button>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="month-head">
-          <span class="month-title" style="font-size:14.5px;"><span class="sec-ico">🧾</span>Debts</span>
-          <button class="hdr-btn" id="toggleDebt" title="Add debt" aria-label="Add debt">+</button>
-        </div>
-        <div id="debtSummary"></div>
-        <div id="debtList"></div>
-        <div id="debtFooter"></div>
-        <div class="newmonth-form" id="debtForm">
-          <div class="pill-row" id="debtDirGroup">
-            <button type="button" class="pill active" data-debtdir="owe">I owe</button>
-            <button type="button" class="pill" data-debtdir="owed">Owed to me</button>
-          </div>
-          <div class="pill-row" id="debtModeGroup">
-            <button type="button" class="pill active" data-debtmode="once">One-off</button>
-            <button type="button" class="pill" data-debtmode="instal">Instalments</button>
-          </div>
-          <div class="entry-grid" style="grid-template-columns:1fr 100px;">
-            <input type="text" id="debtName" placeholder="name / item">
-            <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtAmt" placeholder="total RM">
-          </div>
-          <div id="debtInstalFields" hidden>
-            <div class="pill-row" id="debtNGroup" style="margin-top:8px;">
-              <button type="button" class="pill active" data-debtn="3">3×</button>
-              <button type="button" class="pill" data-debtn="6">6×</button>
-              <button type="button" class="pill" data-debtn="12">12×</button>
-            </div>
-            <div class="entry-grid" style="grid-template-columns:1fr 100px; margin-top:4px;">
-              <span style="font-size:12.5px; color:var(--muted); align-self:center;">or set RM per month</span>
-              <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtPerMonth" placeholder="e.g. 50.00">
-            </div>
-            <div class="entry-grid" style="grid-template-columns:1fr 100px; margin-top:4px;">
-              <span style="font-size:12.5px; color:var(--muted); align-self:center;">Due each month on day</span>
-              <input type="number" id="debtDueDay" value="1" min="1" max="31" step="1">
-            </div>
-            <div class="carry-note" id="debtPerNote"></div>
-          </div>
-          <input type="text" id="debtNote" placeholder="note (optional)" style="width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-size:14px; margin-top:8px;">
-          <button class="btn-primary" id="confirmDebt" style="margin-top:8px;">Add debt</button>
-        </div>
-      </div>
-
-      <div class="card" id="trendCard" style="display:none;">
-        <div class="month-title" style="font-size:14.5px; margin-bottom:10px;"><span class="sec-ico">📈</span>Monthly Trend</div>
-        <div id="trendList"></div>
-      </div>
-
-      <div class="card" id="historyCard" style="display:none;">
-        <div class="month-title" style="margin-bottom:6px;">Past cycles</div>
-        <div id="historyList"></div>
-      </div>
-
-      <div class="card">
-        <div class="month-title" style="font-size:14.5px; margin-bottom:6px;"><span class="sec-ico">📄</span>Export</div>
-        <p class="sub" style="margin-bottom:10px;">Every entry in this cycle as a CSV file for Excel or Google Sheets.</p>
-        <button class="btn-ghost" id="csvBtn" style="width:100%;">Export this cycle to CSV</button>
-      </div>
-
-    </div>
-  </details>
-
-  <details class="week-block top-section" id="monthAccordion" open>
-    <summary><span id="monthAccLabel"></span><button class="hdr-btn" id="addDayBtn" title="Show next day" aria-label="Show next day">+</button><span class="arrow">▶</span></summary>
-    <div class="week-days"><div id="days"></div></div>
-  </details>
+  </section>
 </div>
 
-<button class="fab" id="fabToday">＋ Add expense</button>
+<nav class="tabbar" aria-label="Sections">
+  <div class="tabbar-inner">
+    <button class="tab" data-tab="today" aria-current="page"><svg class="i"><use href="#i-home"/></svg>Today</button>
+    <button class="tab" data-tab="history"><svg class="i"><use href="#i-clock"/></svg>History</button>
+    <button class="add-btn" id="openSheet" aria-label="Add expense"><svg class="i"><use href="#i-plus"/></svg></button>
+    <button class="tab" data-tab="money"><svg class="i"><use href="#i-wallet"/></svg>Money</button>
+    <button class="tab" data-tab="settings"><svg class="i"><use href="#i-gear"/></svg>Settings</button>
+  </div>
+</nav>
+
+<div class="scrim" id="scrim" hidden></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="grabber"></div>
+  <div class="sheet-top"><h3 id="sheetTitle">Add expense</h3><button class="icon-btn" id="closeSheet" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="amount">
+    <span class="amount-rm">RM</span><input id="sAmt" type="text" inputmode="numeric" autocomplete="off" data-money placeholder="0.00" aria-label="Amount in ringgit">
+  </div>
+  <div class="seg" id="sDay" role="group" aria-label="Day">
+    <button type="button" aria-pressed="true" data-day="0">Today</button>
+    <button type="button" aria-pressed="false" data-day="-1">Yesterday</button>
+  </div>
+  <div class="chips" id="sCats" role="group" aria-label="Category"></div>
+  <div class="meta"><span>Time</span><button type="button" id="sMasa"></button><span>set from the clock, tap to change</span></div>
+  <div class="chips" id="sTpls" aria-label="Shortcuts"></div>
+  <button type="button" class="more-toggle" id="sMoreToggle" aria-expanded="false"><svg class="i"><use href="#i-chev"/></svg>Note and more</button>
+  <div class="more" id="sMore" hidden>
+    <input class="field" id="sNote" placeholder="Note, e.g. nasi lemak" autocomplete="off" list="itemSuggest">
+    <div class="switch-row"><span>Paid for someone (they owe me)</span><button type="button" class="switch" id="sForOther" role="switch" aria-checked="false" aria-label="Paid for someone"></button></div>
+  </div>
+  <button class="btn-primary save" id="sSave" disabled>Save expense</button>
+</section>
 <datalist id="itemSuggest"></datalist>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" style="display:none;"></button></div>
 
@@ -532,8 +632,11 @@ function daysBetweenInclusive(startStr, endStr){
 }
 const CATEGORIES = ['Food & Drink','Transport','Bills','Essentials','Fun','Investment','Other'];
 // old Malay labels are renamed by migrateLabels() on load, so only English keys are needed
-const CAT_ICON = {'Food & Drink':'🍜','Transport':'🚗','Bills':'📱','Essentials':'🧴','Fun':'🎮','Investment':'📈','Other':'📦'};
-function catIcon(c){ return CAT_ICON[c] || '📦'; }
+const CAT_ICON = {'Food & Drink':'food','Transport':'car','Bills':'bill','Essentials':'bag','Fun':'spark','Investment':'trend','Other':'box'};
+// line icon in the category's colour (inline SVG from the sprite at the top of <body>)
+function catIcon(c){ return `<svg class="i ci" style="color:${catColor(c)}"><use href="#i-${CAT_ICON[c] || 'box'}"/></svg>`; }
+// the same icon on a soft tile, used at the start of list rows
+function catTile(c){ return `<span class="ico" style="background:color-mix(in srgb, ${catColor(c)} 16%, transparent)">${catIcon(c)}</span>`; }
 // one colour per category, reused for its bar and for the dot on each entry
 const CAT_COLOR = {'Food & Drink':'#e0915a','Transport':'#5b9bd5','Bills':'#9b7fd1','Essentials':'#4fb3a9',
   'Fun':'#d9739a','Investment':'#6ba586','Other':'#9a9a8f'};
@@ -716,7 +819,7 @@ $('#toggleNewMonth').addEventListener('click', ()=>{
   $('#newMonthForm').classList.toggle('show');
 });
 
-document.getElementById('recurCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}"${c==='Bills'?' selected':''}>${catIcon(c)} ${c}</option>`).join('');
+document.getElementById('recurCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}"${c==='Bills'?' selected':''}>${c}</option>`).join('');
 $('#toggleRecur').addEventListener('click', ()=>{ $('#recurForm').classList.toggle('show'); });
 $('#confirmRecur').addEventListener('click', ()=>{
   const item = document.getElementById('recurItem').value.trim();
@@ -790,14 +893,6 @@ async function delTemplate(idx){
   const ok = await showConfirm('Delete the "' + t.item + '" shortcut?');
   if(!ok) return;
   state.templates.splice(idx,1);
-  saveState(); render();
-}
-function quickAdd(dateStr, idx){
-  const t = (state.templates||[])[idx];
-  const day = dayById(dateStr);
-  if(!t || !day) return;
-  day.entries.push({ cat:t.cat, masa:t.masa, item:t.item, amt:t.amt });
-  freshKey = dateStr + '_' + (day.entries.length-1);
   saveState(); render();
 }
 
@@ -1036,7 +1131,7 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   // what was actually kept aside last cycle stays reserved, so savings build up
   // instead of turning into next cycle's daily budget
   state.current.savingsCarried = carriedSavings(leftover, prev);
-  openWeeks = {}; openForms = {}; editingEntry = null;
+  openWeeks = {}; editingEntry = null;
   // recurring bills land on the first day of the new cycle automatically
   applyRecurring(state.current, nmDate);
   saveState();
@@ -1079,49 +1174,112 @@ function showConfirm(msg, okLabel){
   });
 }
 function dayById(dateStr){ return cur().days.find(d=>d.date===dateStr); }
-function addEntry(dateStr){
-  const catGroup = document.querySelector('[data-pillgroup="cat_'+dateStr+'"]');
-  const masaGroup = document.querySelector('[data-pillgroup="masa_'+dateStr+'"]');
-  const itemEl = document.getElementById('item_'+dateStr);
-  const amtEl = document.getElementById('amt_'+dateStr);
-  const cat = (catGroup && catGroup.dataset.selected) || state.lastCat || 'Other';
-  const masa = (masaGroup && masaGroup.dataset.selected) || state.lastMasa || '-';
-  const item = itemEl.value.trim();
-  const amt = parseFloat(amtEl.value);
-  if(!validAmt(amt)){ toast('Enter an amount above 0'); amtEl.focus(); return; }
-  if(!logEntry(dateStr, { cat, masa, item, amt })) return;
-  itemEl.value = ''; amtEl.value = '';
-  saveState(); render();
+// ---- add-expense sheet: one form for every day, opened from the tab bar (+) or a day card
+let sheetDate = null;   // the day the sheet adds to; on today the Today/Yesterday switch can move it back
+let sheetCat = null, sheetMasa = null, sheetForOther = false;
+function masaNow(){ const h = new Date().getHours(); return h < 11 ? 'Morning' : h < 17 ? 'Noon' : 'Night'; }
+function openSheet(dateStr){
+  const t = todayStr();
+  sheetDate = dateStr || t;
+  if(!dayById(sheetDate)){ toast('Today is not in this cycle. Set the dates in Settings'); return; }
+  sheetCat = state.lastCat || CATEGORIES[0];
+  sheetMasa = sheetDate === t ? masaNow() : (state.lastMasa || '-');
+  sheetForOther = false;
+  $('#sDay').hidden = !(sheetDate === t && dayById(addDaysStr(t, -1)));
+  $('#sDay').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === '0'));
+  $('#sheetTitle').textContent = sheetDate === t ? 'Add expense' : 'Add to ' + formatDateMY(sheetDate);
+  $('#sAmt').value = ''; $('#sNote').value = '';
+  $('#sMore').hidden = true; $('#sMoreToggle').setAttribute('aria-expanded', 'false');
+  $('#sForOther').setAttribute('aria-checked', 'false');
+  $('#sSave').disabled = true;
+  renderSheetChoices();
+  $('#scrim').hidden = false; $('#sheet').hidden = false;
+  void $('#sheet').offsetWidth; // paint the closed position first so the slide-up animates
+  $('#scrim').classList.add('show'); $('#sheet').classList.add('show');
+  // focus inside the tap itself, or iOS will not raise the number pad
+  $('#sAmt').focus({ preventScroll:true });
 }
-function addEntryQuick(dateStr, amt){
-  const catGroup = document.querySelector('[data-pillgroup="cat_'+dateStr+'"]');
-  const masaGroup = document.querySelector('[data-pillgroup="masa_'+dateStr+'"]');
-  const cat = (catGroup && catGroup.dataset.selected) || state.lastCat || 'Other';
-  const masa = (masaGroup && masaGroup.dataset.selected) || state.lastMasa || '-';
-  if(!logEntry(dateStr, { cat, masa, item:'', amt })) return;
-  saveState(); render();
+function closeSheet(){
+  $('#scrim').classList.remove('show'); $('#sheet').classList.remove('show');
+  $('#sAmt').blur();
+  setTimeout(()=>{ $('#scrim').hidden = true; $('#sheet').hidden = true; }, 350);
 }
-// shared by the Save button and the RM quick pills of one day's form: honours the
-// Today/Yesterday choice and the "paid for someone" box, which also records a debt owed to you
-function logEntry(formDate, entry){
-  const form = document.querySelector('[data-form="'+formDate+'"]');
-  const when = form && form.querySelector('[data-pillgroup="when_'+formDate+'"]');
-  const target = (when && when.dataset.selected) || formDate;
+function sheetTarget(){
+  const back = $('#sDay').hidden ? 0 : parseInt($('#sDay').querySelector('[aria-pressed="true"]').dataset.day);
+  return addDaysStr(sheetDate, back);
+}
+function renderSheetChoices(){
+  $('#sCats').innerHTML = CATEGORIES.map(c => `<button type="button" class="chip" data-cat="${c}" aria-pressed="${c===sheetCat}" style="color:${catColor(c)}">${catIcon(c)}<span>${c}</span></button>`).join('');
+  $('#sMasa').textContent = sheetMasa === '-' ? 'None' : sheetMasa;
+  const tpls = state.templates || [];
+  $('#sTpls').hidden = !tpls.length;
+  $('#sTpls').innerHTML = tpls.map((t,i) => `<button type="button" class="chip" data-tpl="${i}" style="color:${catColor(t.cat)}">${catIcon(t.cat)}<span>${esc(t.item)} ${fmt(t.amt)}</span></button>`).join('');
+}
+// adds one entry to the sheet's day; "paid for someone" also records a debt owed to you
+function logEntry(entry){
+  const target = sheetTarget();
   const day = dayById(target);
-  if(!day) return false;
+  if(!day){ toast('Pick a day inside this cycle'); return; }
   day.entries.push(entry);
   freshKey = target + '_' + (day.entries.length-1);
   state.lastCat = entry.cat; state.lastMasa = entry.masa;
-  const forOther = form && form.querySelector('[data-forother]');
-  if(forOther && forOther.checked){
+  let msg = 'Saved ' + fmt(entry.amt) + (target !== todayStr() ? ' to ' + formatDateMY(target) : '');
+  if(sheetForOther){
     state.debts.push({ id: Date.now(), dir:'owed', name: entry.item || 'Someone', amt: entry.amt,
       note:'paid for them', date: target, paid:false, paidDate:null });
-    toast('Saved. Also added to Debts as owed to you');
-  } else if(target !== formDate){
-    toast('Saved to ' + formatDateMY(target));
+    msg += ' · added to Debts';
   }
-  return true;
+  saveState(); closeSheet(); render(); toast(msg);
 }
+function saveSheet(){
+  const amt = parseFloat($('#sAmt').value);
+  if(!validAmt(amt)){ toast('Enter an amount above 0'); $('#sAmt').focus(); return; }
+  logEntry({ cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
+}
+// iOS leaves fixed elements under the on-screen keyboard (and the number pad has no
+// Done key), so keep the sheet, and its Save button, inside the part still visible
+if(window.visualViewport) visualViewport.addEventListener('resize', ()=>{
+  const vv = window.visualViewport;
+  $('#sheet').style.bottom = Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px';
+  $('#sheet').style.maxHeight = (vv.height - 12) + 'px';
+});
+$('#openSheet').addEventListener('click', ()=> openSheet());
+$('#closeSheet').addEventListener('click', closeSheet);
+$('#scrim').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+$('#sAmt').addEventListener('input', ()=>{ $('#sSave').disabled = !$('#sAmt').value; });
+['#sAmt', '#sNote'].forEach(id => $(id).addEventListener('keydown', e=>{
+  if(e.key === 'Enter'){ e.preventDefault(); saveSheet(); }
+}));
+$('#sSave').addEventListener('click', saveSheet);
+$('#sCats').addEventListener('click', e=>{
+  const b = e.target.closest('[data-cat]'); if(!b) return;
+  sheetCat = b.dataset.cat;
+  $('#sCats').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+// a shortcut saves straight away with its own category, time, note and amount
+$('#sTpls').addEventListener('click', e=>{
+  const b = e.target.closest('[data-tpl]');
+  const t = b && (state.templates||[])[b.dataset.tpl];
+  if(t) logEntry({ cat:t.cat, masa:t.masa, item:t.item, amt:t.amt });
+});
+$('#sDay').addEventListener('click', e=>{
+  const b = e.target.closest('[data-day]'); if(!b) return;
+  $('#sDay').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
+});
+$('#sMasa').addEventListener('click', ()=>{
+  sheetMasa = MASA[(MASA.indexOf(sheetMasa) + 1) % MASA.length];
+  $('#sMasa').textContent = sheetMasa === '-' ? 'None' : sheetMasa;
+});
+$('#sMoreToggle').addEventListener('click', ()=>{
+  const open = $('#sMore').hidden;
+  $('#sMore').hidden = !open;
+  $('#sMoreToggle').setAttribute('aria-expanded', open);
+});
+$('#sForOther').addEventListener('click', ()=>{
+  sheetForOther = !sheetForOther;
+  $('#sForOther').setAttribute('aria-checked', sheetForOther);
+});
 // deleting is instant but undoable, which is quicker than confirming every time
 function delEntry(dateStr, entryIdx){
   const day = dayById(dateStr);
@@ -1160,9 +1318,6 @@ async function delWholeDay(dateStr){
 }
 
 let openWeeks = {};
-// which day cards have their add-entry form expanded; the form is heavy, so it
-// stays collapsed until asked for and survives the re-render after each save
-let openForms = {};
 // "<date>_<index>" of the entry currently being edited in place, if any
 let editingEntry = null;
 // key of the entry that was just added, so only it animates in
@@ -1200,6 +1355,7 @@ function render(){
   const idealPerDayTarget = m.numDays > 0 ? availForTarget / m.numDays : 0;
   let carryAllowance = 0; // rolls forward: saved yesterday = more today, overspent yesterday = less today
   let todayLeft = null;   // today's budget (base + carry) minus what's logged today
+  let todayCarry = 0;     // the part of today's budget that earlier days left behind
   const lastFuture = visibleFuture.length ? visibleFuture[visibleFuture.length-1].date : null;
 
   visibleDays.forEach(day=>{
@@ -1217,7 +1373,7 @@ function render(){
     const dateLabel = dateStr ? formatDateMY(dateStr) : 'Day';
 
     const isToday = dateStr === todayS;
-    if(isToday) todayLeft = dayBudget - dayTotal;
+    if(isToday){ todayLeft = dayBudget - dayTotal; todayCarry = carryIn; }
     const canHide = dateStr === lastFuture;
     const dayX = (canHide || day.entries.length)
       ? `<button class="del-x" data-delwholeday="${dateStr}" title="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}" aria-label="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}">✕</button>` : '';
@@ -1234,13 +1390,13 @@ function render(){
         </div>
         <div class="entry-list">
           ${day.entries.map((e,j)=>{
-            const tag = [e.cat ? (catIcon(e.cat)+' '+esc(e.cat)) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
+            const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
             const key = dateStr+'_'+j;
             if(editingEntry === key){
               return `
             <div class="entry-item" style="display:block;">
               <div class="entry-grid" style="grid-template-columns:1fr 1fr; margin-bottom:6px;">
-                <select id="ecat_${key}">${CATEGORIES.concat(e.cat && !CATEGORIES.includes(e.cat) ? [e.cat] : []).map(c=>`<option value="${esc(c)}"${c===e.cat?' selected':''}>${catIcon(c)} ${esc(c)}</option>`).join('')}</select>
+                <select id="ecat_${key}">${CATEGORIES.concat(e.cat && !CATEGORIES.includes(e.cat) ? [e.cat] : []).map(c=>`<option value="${esc(c)}"${c===e.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>
                 <select id="emasa_${key}">${MASA.map(c=>`<option value="${c}"${c===e.masa?' selected':''}>${c}</option>`).join('')}</select>
               </div>
               <div class="entry-grid">
@@ -1256,39 +1412,15 @@ function render(){
             }
             return `
             <div class="entry-item${key === freshKey ? ' fresh' : ''}">
-              <span class="ename" data-editidx="${key}" role="button" title="Tap to edit">
-                <div style="font-weight:600;"><span class="cat-dot" style="background:${catColor(e.cat)}"></span>${e.item ? esc(e.item) : esc(e.cat || e.name || 'Expense')}</div>
+              ${catTile(e.cat)}<span class="ename" data-editidx="${key}" role="button" title="Tap to edit">
+                <div style="font-weight:600;">${e.item ? esc(e.item) : esc(e.cat || e.name || 'Expense')}</div>
                 ${(e.item && tag) ? `<div class="rm" style="font-size:11px; margin-top:2px;">${tag}</div>` : ''}
               </span>
               <span class="eright"><span class="eamt">${fmt(e.amt)}</span><button class="del" data-editidx="${key}" title="Edit" aria-label="Edit">✎</button><button class="del" data-delidx="${key}" title="Delete" aria-label="Delete">✕</button></span>
             </div>
-          `;}).join('') || '<div class="empty" style="padding:14px 0;"><div style="font-size:26px; margin-bottom:4px; opacity:.5;">🧾</div>Nothing logged yet</div>'}
+          `;}).join('') || '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>'}
         </div>
-        ${(state.templates&&state.templates.length) ? `<div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
-          ${state.templates.map((t,ti)=>`<button class="btn-ghost btn-sm" data-quickadd="${dateStr}|${ti}">${catIcon(t.cat)} ${esc(t.item)} ${fmt(t.amt)}</button>`).join('')}
-        </div>` : ''}
-        <button class="btn-ghost btn-sm" data-toggleform="${dateStr}" style="width:100%;">${openForms[dateStr] ? '✕ Close' : '+ Add expense'}</button>
-        <div class="entry-form" data-form="${dateStr}"${openForms[dateStr] ? '' : ' hidden'}>
-          ${isToday && dayById(addDaysStr(dateStr, -1)) ? `<div class="pill-row" data-pillgroup="when_${dateStr}">
-            <button type="button" class="pill active" data-pillval="${dateStr}">Today</button>
-            <button type="button" class="pill" data-pillval="${addDaysStr(dateStr, -1)}">Yesterday</button>
-          </div>` : ''}
-          <div class="pill-row" data-pillgroup="cat_${dateStr}">
-            ${CATEGORIES.map(c=>`<button type="button" class="pill${c===state.lastCat?' active':''}" data-pillval="${c}">${catIcon(c)} ${c}</button>`).join('')}
-          </div>
-          <div class="pill-row" data-pillgroup="masa_${dateStr}">
-            ${MASA.map(c=>`<button type="button" class="pill${c===state.lastMasa?' active':''}" data-pillval="${c}">${c}</button>`).join('')}
-          </div>
-          <div style="display:flex; gap:6px; margin-bottom:8px;">
-            ${[2,5,10,15,20].map(v=>`<button type="button" class="pill qamt" data-quickamt="${dateStr}|${v}" style="flex:1; justify-content:center;">RM${v}</button>`).join('')}
-          </div>
-          <div class="entry-grid">
-            <input type="text" id="item_${dateStr}" placeholder="note (optional)" list="itemSuggest" data-jumpto="amt_${dateStr}">
-            <input type="text" inputmode="numeric" autocomplete="off" data-money id="amt_${dateStr}" placeholder="RM" data-enterid="${dateStr}">
-          </div>
-          <label class="forother"><input type="checkbox" data-forother> Paid for someone (they owe me)</label>
-          <button class="btn-primary" data-addidx="${dateStr}" style="margin-top:8px;">Save expense</button>
-        </div>
+        <button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>
       </div>
     `;
     weekCards[wk].push(cardHtml);
@@ -1361,48 +1493,8 @@ function render(){
       saveState(); render();
     });
   });
-  daysEl.querySelectorAll('[data-toggleform]').forEach(b=>{
-    b.addEventListener('click', ()=>{
-      const ds = b.dataset.toggleform;
-      openForms[ds] = !openForms[ds];
-      const form = daysEl.querySelector('[data-form="'+ds+'"]');
-      if(form) form.hidden = !openForms[ds];
-      b.textContent = openForms[ds] ? '✕ Close' : '+ Add expense';
-      updateFab();
-    });
-  });
-  daysEl.querySelectorAll('[data-addidx]').forEach(b=>{
-    b.addEventListener('click', ()=> addEntry(b.dataset.addidx));
-  });
-  daysEl.querySelectorAll('[data-quickamt]').forEach(b=>{
-    b.addEventListener('click', ()=>{
-      const [dateStr, v] = b.dataset.quickamt.split('|');
-      addEntryQuick(dateStr, parseFloat(v));
-    });
-  });
-  daysEl.querySelectorAll('[data-pillgroup]').forEach(group=>{
-    group.dataset.selected = group.querySelector('.pill.active')?.dataset.pillval || group.querySelector('.pill').dataset.pillval;
-    group.querySelectorAll('.pill').forEach(p=>{
-      p.addEventListener('click', ()=>{
-        group.querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
-        p.classList.add('active');
-        group.dataset.selected = p.dataset.pillval;
-      });
-    });
-  });
-  daysEl.querySelectorAll('[data-jumpto]').forEach(inp=>{
-    inp.addEventListener('keydown', (e)=>{
-      if(e.key === 'Enter'){
-        e.preventDefault();
-        const target = document.getElementById(inp.dataset.jumpto);
-        if(target) target.focus();
-      }
-    });
-  });
-  daysEl.querySelectorAll('[data-enterid]').forEach(inp=>{
-    inp.addEventListener('keydown', (e)=>{
-      if(e.key === 'Enter'){ e.preventDefault(); addEntry(inp.dataset.enterid); }
-    });
+  daysEl.querySelectorAll('[data-addfor]').forEach(b=>{
+    b.addEventListener('click', ()=> openSheet(b.dataset.addfor));
   });
   daysEl.querySelectorAll('[data-delidx]').forEach(b=>{
     b.addEventListener('click', ()=>{
@@ -1414,12 +1506,6 @@ function render(){
   });
   daysEl.querySelectorAll('[data-delwholeday]').forEach(b=>{
     b.addEventListener('click', ()=> delWholeDay(b.dataset.delwholeday));
-  });
-  daysEl.querySelectorAll('[data-quickadd]').forEach(b=>{
-    b.addEventListener('click', ()=>{
-      const [dateStr, ti] = b.dataset.quickadd.split('|');
-      quickAdd(dateStr, parseInt(ti));
-    });
   });
 
   const avail = totalAvailable(m);
@@ -1433,7 +1519,7 @@ function render(){
   const topupList = $('#topupList');
   const income = m.extraIncome || [];
   topupList.innerHTML = income.length === 0
-    ? '<div class="empty" style="padding:10px 0;">💸 No extra income yet</div>'
+    ? '<div class="empty" style="padding:10px 0;">No extra income yet</div>'
     : income.map((t,idx)=>`
         <div class="entry-item">
           <span>${esc(t.note)} <span class="rm">(${formatDateMY(t.date)})</span></span>
@@ -1452,8 +1538,8 @@ function render(){
   if(daysSinceBackup === null || daysSinceBackup >= 7){
     banner.classList.add('show');
     $('#backupBannerText').textContent = daysSinceBackup === null
-      ? '⚠️ You haven\'t backed up yet'
-      : ('⚠️ No backup for ' + daysSinceBackup + ' days');
+      ? 'You haven\'t backed up yet'
+      : ('No backup for ' + daysSinceBackup + ' days');
   } else {
     banner.classList.remove('show');
   }
@@ -1461,6 +1547,8 @@ function render(){
   moreStatsOpen = !!(document.querySelector('#summaryCard .more-stats') || {}).open;
   limitsOpen = !!(document.querySelector('#targetList details') || {}).open;
   $('#setupRecap').textContent = (m.startDate && m.endDate) ? (fmt(avail) + ' · ' + m.numDays + ' days') : '';
+  $('#todayEyebrow').textContent = formatDateMY(todayS) + ' · Cycle ' + state.monthNum
+    + (daysLogged && m.numDays ? ' · day ' + Math.min(daysLogged, m.numDays) + ' of ' + m.numDays : '');
   $('#daysNote').textContent = (m.startDate && m.endDate && m.numDays > 0)
     ? ('✓ ' + formatDateMY(m.startDate) + ' to ' + formatDateMY(m.endDate) + ' · ' + m.numDays + ' days')
     : 'Set both dates above to work out the number of days';
@@ -1469,7 +1557,7 @@ function render(){
   const recurs = state.recurring || [];
   const recurTotal = recurs.reduce((s,r)=>s+r.amt,0);
   recurList.innerHTML = recurs.length === 0
-    ? '<div class="empty" style="padding:10px 0;">🔁 No recurring bills</div>'
+    ? '<div class="empty" style="padding:10px 0;">No recurring bills</div>'
     : recurs.map(r=>`
         <div class="entry-item">
           <span class="ename" style="cursor:default;">${catIcon(r.cat)} ${esc(r.item)} <span class="rm" style="font-size:11px;">${esc(r.cat)}</span></span>
@@ -1487,7 +1575,7 @@ function render(){
   const tplList = $('#templateList');
   const tpls = state.templates || [];
   tplList.innerHTML = tpls.length === 0
-    ? '<div class="empty" style="padding:10px 0;">⚡ No shortcuts yet</div>'
+    ? '<div class="empty" style="padding:10px 0;">No shortcuts yet</div>'
     : tpls.map((t,idx)=>`
         <div class="entry-item">
           <span>${catIcon(t.cat)} ${esc(t.item)} <span class="rm">(${esc(t.cat)}${t.masa&&t.masa!=='-' ? ' · '+esc(t.masa) : ''})</span></span>
@@ -1518,8 +1606,8 @@ function render(){
     return ` <span style="font-size:11px; color:${diff>0?'var(--warn)':'var(--good)'};">${diff>0?'+':'−'}${fmt(Math.abs(diff))} vs last</span>`;
   };
   $('#categoryCard').innerHTML = catEntries.length === 0
-    ? '<div class="month-title" style="font-size:14.5px; margin-bottom:6px;"><span class="sec-ico">📊</span>By category</div><div class="empty" style="padding:10px 0;">🧺 Nothing spent yet</div>'
-    : '<div class="month-title" style="font-size:14.5px; margin-bottom:10px;"><span class="sec-ico">📊</span>By category</div>' +
+    ? '<div class="month-title" style="font-size:14.5px; margin-bottom:6px;">By category</div><div class="empty" style="padding:10px 0;">Nothing spent yet</div>'
+    : '<div class="month-title" style="font-size:14.5px; margin-bottom:10px;">By category</div>' +
       catEntries.map(([c,amt])=>{
         const pct = catGrand>0 ? Math.round(amt/catGrand*100) : 0;
         return `<div style="margin-bottom:10px;">
@@ -1601,7 +1689,7 @@ function render(){
         <div class="pace-mark" style="left:calc(${timePct}% - 1px)" title="Even pace for today"></div>
       </div>
       <div class="pace-note">
-        <span>${Math.round(spentPct)}% spent · ${Math.round(timePct)}% of cycle</span>
+        <span>${fmt(spendableBalance)} left this cycle${reserved(m) > 0 ? ' · ' + fmt(reserved(m)) + ' set aside' : ''}</span>
         <span style="color:${paceDiff<0?'var(--warn)':'var(--good)'}; font-weight:600;">${paceDiff<0 ? fmt(-paceDiff)+' over pace' : fmt(paceDiff)+' under pace'}</span>
       </div>
     </div>` : '';
@@ -1612,58 +1700,39 @@ function render(){
     <div class="ended"><span>Cycle ended ${formatDateMY(m.endDate)}</span>
       <button class="btn-primary btn-sm" id="startNextBtn" style="width:auto; white-space:nowrap;">Start new cycle</button></div>` : '';
   const reserve = reserved(m);
-  const cycleSub = reserve > 0 ? ('+ ' + fmt(reserve) + ' set aside') : ('of ' + fmt(avail));
+  const num = n => fmt(Math.abs(n)).replace('RM', '');
+  const carryLine = Math.abs(todayCarry) < 0.005 ? ''
+    : todayCarry > 0 ? ` + <b>${fmt(todayCarry)}</b> saved on earlier days` : ` − <b>${fmt(-todayCarry)}</b> overspent earlier`;
   const hero = todayLeft !== null ? `
-    <div class="hero">
-      <div><div class="big-label">${todayLeft >= 0 ? 'Left today' : 'Over today'}</div>
-        <div class="big ${todayLeft>=0?'pos':'neg'}">${fmt(Math.abs(todayLeft))}</div></div>
-      <div class="hero-side"><div class="big-label">Left this cycle</div>
-        <div class="big2 ${spendableBalance>=0?'pos':'neg'}">${fmt(spendableBalance)}</div>
-        <div class="big-label">${cycleSub}</div></div>
-    </div>` : `
-    <div class="big-label">Left this cycle</div>
-    <div class="big ${spendableBalance>=0?'pos':'neg'}">${fmt(spendableBalance)}</div>
-    <div class="big-label">${cycleSub}</div>`;
+    <div class="hero-label">${todayLeft >= 0 ? 'Left to spend today' : 'Over budget today'}</div>
+    <div class="hero-num${todayLeft>=0?'':' neg'}"><small>RM</small>${num(todayLeft)}</div>
+    <div class="hero-sub">Daily budget <b>${fmt(idealPerDay)}</b>${carryLine}</div>` : `
+    <div class="hero-label">Left this cycle</div>
+    <div class="hero-num${spendableBalance>=0?'':' neg'}"><small>RM</small>${num(spendableBalance)}</div>`;
 
   $('#summaryCard').innerHTML = `
     ${endedHtml}
     ${hero}
     ${pace}
-    <div style="margin-top:14px;">
-      <div class="stat-row"><span class="stat-label">Spent so far</span><span class="stat-val">${fmt(totalSpent)}</span></div>
-      <div class="stat-row"><span class="stat-label">Days in / total days</span>
-        <span style="display:flex; align-items:center; gap:8px;">
-          <span class="stat-val">${daysLogged} / ${m.numDays}</span>
-          <span class="ring-wrap">
-            <svg width="46" height="46" viewBox="0 0 46 46">
-              <circle cx="23" cy="23" r="19" fill="none" stroke="var(--line)" stroke-width="5"/>
-              <circle cx="23" cy="23" r="19" fill="none" stroke="var(--accent)" stroke-width="5"
-                stroke-dasharray="${2*Math.PI*19}" stroke-dashoffset="${2*Math.PI*19*(1-(m.numDays>0?daysLogged/m.numDays:0))}"
-                stroke-linecap="round"/>
-            </svg>
-            <span class="ring-label">${m.numDays>0?Math.round(daysLogged/m.numDays*100):0}%</span>
-          </span>
-        </span>
+    <details class="more-stats"${moreStatsOpen ? ' open' : ''}>
+      <summary>More stats<span class="arrow">▶</span></summary>
+      <div>
+        <div class="stat-row"><span class="stat-label">Spent so far</span><span class="stat-val">${fmt(totalSpent)} · ${Math.round(spentPct)}%</span></div>
+        <div class="stat-row"><span class="stat-label">Days in</span><span class="stat-val">${daysLogged} of ${m.numDays}</span></div>
+        <div class="stat-row"><span class="stat-label">Per day after today</span><span class="stat-val ${avgPerDayLeft>=0?'':'neg'}">${daysLeft>0 ? fmt(avgPerDayLeft) : '—'}</span></div>
+        ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">Savings target (reserved)</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
+        ${m.savingsCarried>0 ? `<div class="stat-row"><span class="stat-label">Saved from past cycles</span><span class="stat-val pos">${fmt(m.savingsCarried)}</span></div>` : ''}
+        <div class="stat-row"><span class="stat-label">Base budget / day</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
+        ${streak>0 ? `<div class="stat-row"><span class="stat-label">Days under budget in a row</span><span class="stat-val pos">${streak}</span></div>` : ''}
+        ${mostDay ? `<div class="stat-row"><span class="stat-label">Biggest day</span><span class="stat-val">${formatDateMY(mostDay.date)} · ${fmt(mostDay.total)}</span></div>` : ''}
+        ${leastDay && mostDay && leastDay.date !== mostDay.date ? `<div class="stat-row"><span class="stat-label">Lightest day</span><span class="stat-val">${formatDateMY(leastDay.date)} · ${fmt(leastDay.total)}</span></div>` : ''}
       </div>
-      <div class="stat-row"><span class="stat-label">Per day after today</span><span class="stat-val ${avgPerDayLeft>=0?'':'neg'}">${daysLeft>0 ? fmt(avgPerDayLeft) : '—'}</span></div>
-      </div>
-      <details class="more-stats"${moreStatsOpen ? ' open' : ''}>
-        <summary>More stats<span class="arrow">▶</span></summary>
-        <div>
-      ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">🎯 Savings target (reserved)</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
-      ${m.savingsCarried>0 ? `<div class="stat-row"><span class="stat-label">🏦 Saved from past cycles</span><span class="stat-val pos">${fmt(m.savingsCarried)}</span></div>` : ''}
-      <div class="stat-row"><span class="stat-label">Base budget / day</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
-      ${streak>0 ? `<div class="stat-row"><span class="stat-label">🔥 Days under budget</span><span class="stat-val pos">${streak} days</span></div>` : ''}
-      ${mostDay ? `<div class="stat-row"><span class="stat-label">📈 Biggest day</span><span class="stat-val">${formatDateMY(mostDay.date)} · ${fmt(mostDay.total)}</span></div>` : ''}
-      ${leastDay && mostDay && leastDay.date !== mostDay.date ? `<div class="stat-row"><span class="stat-label">📉 Lightest day</span><span class="stat-val">${formatDateMY(leastDay.date)} · ${fmt(leastDay.total)}</span></div>` : ''}
-        </div>
-      </details>
+    </details>
   `;
 
   const snb = document.getElementById('startNextBtn');
   if(snb) snb.addEventListener('click', ()=>{
-    const setup = document.getElementById('setupAccordion');
-    setup.open = true;
+    showTab('settings');
     $('#newMonthForm').classList.add('show');
     document.getElementById('nmDate').value = todayStr();
     $('#newMonthForm').scrollIntoView({ behavior:'smooth', block:'center' });
@@ -1684,7 +1753,7 @@ function render(){
   // unpaid first, then most recent
   const sortedDebts = debts.slice().sort((a,b)=> (debtIsPaid(a)?1:0)-(debtIsPaid(b)?1:0) || b.id-a.id);
   $('#debtList').innerHTML = debts.length === 0
-    ? '<div class="empty" style="padding:10px 0;">🧾 No debts recorded</div>'
+    ? '<div class="empty" style="padding:10px 0;">No debts recorded</div>'
     : sortedDebts.map(d=>{
       const n = debtCount(d), done = debtIsPaid(d), baki = debtBaki(d);
       const side = d.dir==='owe' ? 'debt-owe' : 'debt-owed';
@@ -1692,8 +1761,8 @@ function render(){
         return `
       <div class="debt-item${done?' paid':''}">
         <span style="flex:1; min-width:0;">
-          <div class="debt-name">${d.dir==='owe'?'↗️':'↘️'} ${esc(d.name)}</div>
-          <div class="debt-meta">${d.dir==='owe'?'I owe them':'they owe me'} · ${formatDateMY(d.date)}${d.note?' · '+esc(d.note):''}${done?' · ✅ settled '+formatDateMY(d.paidDate):''}</div>
+          <div class="debt-name">${esc(d.name)}</div>
+          <div class="debt-meta">${d.dir==='owe'?'I owe them':'they owe me'} · ${formatDateMY(d.date)}${d.note?' · '+esc(d.note):''}${done?' · settled '+formatDateMY(d.paidDate):''}</div>
         </span>
         <span class="debt-right">
           <span class="debt-amt ${side}">${fmt(d.amt)}</span>
@@ -1710,9 +1779,9 @@ function render(){
       <div class="debt-item${done?' paid':''}" style="display:block;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
           <span style="flex:1; min-width:0;">
-            <div class="debt-name">${d.dir==='owe'?'↗️':'↘️'} ${esc(d.name)}</div>
+            <div class="debt-name">${esc(d.name)}</div>
             <div class="debt-meta">${k}/${n} paid · ${fmt(debtPer(d))}/month · ${fmt(debtPaidAmt(d))} so far${d.note?' · '+esc(d.note):''}</div>
-            <div class="debt-meta" style="${late?'color:var(--warn); font-weight:700;':''}">${done ? '✅ cleared '+formatDateMY(d.paidDate) : (late?'⚠️ overdue — was due ':'due ')+formatDateMY(nextDue)}</div>
+            <div class="debt-meta" style="${late?'color:var(--warn); font-weight:700;':''}">${done ? 'cleared '+formatDateMY(d.paidDate) : (late?'overdue — was due ':'due ')+formatDateMY(nextDue)}</div>
           </span>
           <span class="debt-right">
             <span class="debt-amt ${side}">${fmt(baki)}</span>
@@ -1788,7 +1857,7 @@ function render(){
   }
 
   // rebuilding the day list resets scroll; put the user back where they were
-  requestAnimationFrame(()=>{ window.scrollTo(0, scrollY); updateFab(); });
+  requestAnimationFrame(()=> window.scrollTo(0, scrollY));
   freshKey = null;
 
   const histCard = $('#historyCard');
@@ -1829,7 +1898,7 @@ function renderDue(){
     .filter(x => x.due <= soon);
   $('#dueList').innerHTML = rows.map(({d, due}) => {
     const late = due < todayStr();
-    return `<div class="ended"><span>${late ? '⚠️ Overdue' : '⏰ Due ' + formatDateMY(due)}: ${esc(d.name)} ${fmt(Math.min(debtPer(d), debtBaki(d)))}</span></div>`;
+    return `<div class="due"><svg class="i"><use href="#i-alarm"/></svg><span><b>${esc(d.name)} ${fmt(Math.min(debtPer(d), debtBaki(d)))}</b><br>${late ? 'Overdue since ' : 'Due '}${formatDateMY(due)}</span></div>`;
   }).join('');
 }
 
@@ -1954,14 +2023,23 @@ let theme = 'auto';
 try{ theme = localStorage.getItem(THEME_KEY) || 'auto'; }catch(e){}
 function applyTheme(){
   document.documentElement.setAttribute('data-theme', theme === 'auto' ? '' : theme);
+  $('#themeLabel').textContent = theme === 'auto' ? 'Follow phone' : theme === 'dark' ? 'Dark' : 'Light';
 }
 applyTheme();
 $('#themeBtn').addEventListener('click', ()=>{
   theme = theme === 'dark' ? 'light' : theme === 'light' ? 'auto' : 'dark';
   try{ localStorage.setItem(THEME_KEY, theme); }catch(e){}
   applyTheme();
-  toast('Theme: ' + (theme === 'auto' ? 'follow phone' : theme));
 });
+
+// tab bar: the four screens are sections of this one page, shown one at a time
+function showTab(name){
+  document.querySelectorAll('[data-screen]').forEach(s => s.hidden = s.dataset.screen !== name);
+  document.querySelectorAll('.tab').forEach(t => t.toggleAttribute('aria-current', t.dataset.tab === name));
+  document.querySelectorAll('.tab[aria-current]').forEach(t => t.setAttribute('aria-current', 'page'));
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', ()=> showTab(t.dataset.tab)));
 
 document.addEventListener('toggle', (e)=>{
   if(e.target.tagName !== 'DETAILS' || !e.target.open) return;
@@ -1981,9 +2059,8 @@ setTimeout(()=>{
   if(sk){ sk.classList.add('hide'); setTimeout(()=> sk.remove(), 300); }
 }, 150);
 
-// after first render: open the current week + month, scroll to today's card.
-// if opened via the #log shortcut (e.g. a second Home Screen icon pointing to
-// this page's URL + "#log"), also focus the amount field for instant logging.
+// after first render: scroll to today's card. Opened via the #log shortcut (a second
+// Home Screen icon pointing at this page's URL + "#log"), it opens the add sheet straight away.
 // open every collapsed section around el so it is actually on screen
 function openParents(el){
   for(; el && el !== document.body; el = el.parentElement){
@@ -1996,38 +2073,6 @@ function goToToday(){
   openParents(todayCard);
   todayCard.scrollIntoView({ behavior:'smooth', block:'center' });
 }
-// the floating button is the one-tap way to log: it opens today's form with the
-// amount field focused. It steps aside only while that form is already on screen.
-function updateFab(){
-  const fab = document.getElementById('fabToday');
-  if(!fab) return;
-  const tc = document.getElementById('todayCard');
-  if(!tc){ fab.classList.remove('show'); return; }
-  const r = tc.getBoundingClientRect();
-  const onScreen = r.height > 0 && r.top < window.innerHeight - 8 && r.bottom > 8;
-  fab.classList.toggle('show', !(openForms[todayStr()] && onScreen));
-}
-document.getElementById('fabToday').addEventListener('click', ()=>{
-  const t = todayStr();
-  openForms[t] = true;
-  render();
-  const tc = document.getElementById('todayCard');
-  if(!tc) return;
-  openParents(tc);
-  // focus inside the tap itself, or iOS will not raise the keyboard
-  const amt = document.getElementById('amt_' + t);
-  if(amt) amt.focus({ preventScroll:true });
-  tc.scrollIntoView({ behavior:'smooth', block:'center' });
-  updateFab();
-});
-
-// the pill is fixed over the page, so get it out of the way while typing
-document.addEventListener('focusin', (e)=>{
-  if(e.target.matches('input, select, textarea')) document.getElementById('fabToday').classList.add('typing');
-});
-document.addEventListener('focusout', (e)=>{
-  if(e.target.matches('input, select, textarea')) document.getElementById('fabToday').classList.remove('typing');
-});
 
 document.getElementById('addDayBtn').addEventListener('click', (e)=>{
   // inside <summary>, so stop the click from toggling the accordion shut
@@ -2037,28 +2082,12 @@ document.getElementById('addDayBtn').addEventListener('click', (e)=>{
   saveState(); render();
 });
 
-let fabTicking = false;
-window.addEventListener('scroll', ()=>{
-  if(fabTicking) return;
-  fabTicking = true;
-  requestAnimationFrame(()=>{ updateFab(); fabTicking = false; });
-});
-
-// a cycle without an end date isn't set up yet, so open Settings for them
-if(!cur().endDate) document.getElementById('setupAccordion').open = true;
+// a cycle without an end date isn't set up yet, so start on Settings
+if(!cur().endDate) showTab('settings');
 
 setTimeout(()=>{
-  if(location.hash === '#log'){
-    // shortcut link: land on today's form ready to type
-    openForms[todayStr()] = true;
-    render();
-    goToToday();
-    const amt = document.getElementById('amt_' + todayStr());
-    if(amt) setTimeout(()=> amt.focus(), 400);
-  } else {
-    goToToday();
-  }
-  updateFab();
+  if(location.hash === '#log') openSheet();
+  else if(cur().endDate) goToToday();
 }, 50);
 </script>
 </body>

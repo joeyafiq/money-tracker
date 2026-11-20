@@ -40,13 +40,15 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - **Escape user text** with `esc()` before putting it in `innerHTML`.
 - **Inputs must be 16px** or iOS Safari zooms on focus.
 - **Money fields are bank-style:** `type="text" inputmode="numeric" data-money`. A capture-phase `input` listener runs `centsFormat()`, so 1030 shows 10.30 (no dot typed). Prefill them with `moneyStr(n)`, not the raw number. New RM fields need `data-money` too.
-- **`render()` rebuilds everything** on each change. Open weeks, open add-forms, the "More stats" toggle, the limits toggle and scroll position are saved and restored explicitly. Anything new that the user opens/expands must be preserved the same way.
+- **`render()` rebuilds everything** on each change. Open weeks, the "More stats" toggle, the limits toggle and scroll position are saved and restored explicitly. Anything new that the user opens/expands must be preserved the same way.
 - **`const` before use:** a `const` referenced inside the startup `normalize()` IIFE must be declared above it (TDZ broke the whole page once).
 - Budget per day = (available − `reserved(m)`) ÷ days, where `reserved` = savingsTarget + savingsCarried. Unspent/overspent rolls into the next day as a carry chip.
 - Savings accumulate: on a new cycle, what was actually kept of last cycle's reserve (`min(leftover, reserved(prev))`) becomes the new `savingsCarried`, so it never turns into daily budget.
 - The first `render()` is wrapped in try/catch so the loading skeleton always goes away; `normalize()` backfills `history`, `monthNum`, `days` for partial restore files.
 - Debt instalment due dates clamp day 29–31 to the month's last day.
-- Adding an entry goes through `logEntry()` (Save button and RM quick pills): it handles the Today/Yesterday pills on today's form and the "Paid for someone" box, which also pushes an `owed` debt.
+- **Layout:** four screens (`<section data-screen="today|history|money|settings">`) switched by the bottom tab bar via `showTab()`. All element ids the JS uses are kept; sections are only hidden, never re-rendered.
+- **Adding an entry** happens only in the bottom sheet (`#sheet`): the tab bar's + opens it for today (with a Today/Yesterday switch), a day card's "+ Add expense" opens it for that day. `logEntry()` saves to `sheetTarget()`; "Paid for someone" also pushes an `owed` debt; a shortcut chip saves in one tap. Time defaults from the clock (`masaNow()`). `#log` in the URL opens the sheet on load.
+- **Icons** are inline SVG `<symbol>`s at the top of `<body>`; `catIcon(c)` / `catTile(c)` return them in the category colour. No emoji in the UI. `<option>` text can't hold SVG, so selects show plain names.
 - `allEntries()` = current + archived history entries; it feeds search, note suggestions (`<datalist id="itemSuggest">`) and "vs last" in By category. `renderDue/Suggest/Search` run at the end of `render()`.
 - Old Malay category/time labels are migrated to English by `migrateLabels()` on load.
 
