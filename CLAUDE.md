@@ -14,7 +14,8 @@ Hatim prefers short replies, casual Malay/English mix is fine. He tests on iPhon
 
 ```
 state = {
-  monthNum, history: [{label, startDate, numDays, income, carriedIn, spent, endingBalance}],
+  monthNum, history: [{label, startDate, numDays, income, carriedIn, spent, endingBalance,
+                       days?: [{date, entries}]}],   // days only on cycles archived after Nov 2026
   current: {
     startAmt, startDate, endDate, numDays, carriedIn, manualExtra,
     extraIncome: [{note, amt, date}],
@@ -45,6 +46,8 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - Savings accumulate: on a new cycle, what was actually kept of last cycle's reserve (`min(leftover, reserved(prev))`) becomes the new `savingsCarried`, so it never turns into daily budget.
 - The first `render()` is wrapped in try/catch so the loading skeleton always goes away; `normalize()` backfills `history`, `monthNum`, `days` for partial restore files.
 - Debt instalment due dates clamp day 29–31 to the month's last day.
+- Adding an entry goes through `logEntry()` (Save button and RM quick pills): it handles the Today/Yesterday pills on today's form and the "Paid for someone" box, which also pushes an `owed` debt.
+- `allEntries()` = current + archived history entries; it feeds search, note suggestions (`<datalist id="itemSuggest">`) and "vs last" in By category. `renderDue/Suggest/Search` run at the end of `render()`.
 - Old Malay category/time labels are migrated to English by `migrateLabels()` on load.
 
 ## How to verify a change

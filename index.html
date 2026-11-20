@@ -242,6 +242,11 @@
     background:color-mix(in srgb, var(--warn) 12%, var(--surface)); border:1px solid color-mix(in srgb, var(--warn) 30%, var(--line));
     border-radius:10px; padding:10px 12px; margin-bottom:12px;}
   .entry-form{margin-top:10px;}
+  .forother{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); margin:2px 0 0;}
+  .forother input{width:20px; height:20px; margin:0; accent-color:var(--accent);}
+  #dueList .ended{margin-bottom:8px;}
+  .search-hit{display:flex; justify-content:space-between; gap:10px; font-size:13px; padding:7px 0; border-bottom:1px solid var(--line);}
+  .search-hit:last-child{border-bottom:none;}
   .qamt{padding:8px 2px; min-width:0;}
   #toast{position:fixed; left:50%; transform:translate(-50%, 20px); bottom:calc(76px + env(safe-area-inset-bottom,0px));
     background:var(--ink); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:13.5px; font-weight:600;
@@ -281,6 +286,7 @@
     <span id="backupBannerText"></span>
     <button class="btn-primary btn-sm" id="backupBannerBtn" style="width:auto; white-space:nowrap;">Backup</button>
   </div>
+  <div id="dueList"></div>
 
   <details class="week-block top-section" id="setupAccordion">
     <summary><span class="sec-ico">⚙️</span>Settings <span class="rm" id="setupRecap" style="font-weight:600; margin-left:8px;"></span><span class="arrow">▶</span></summary>
@@ -296,13 +302,15 @@
     <label>When does the next pay come in?</label>
     <input type="date" id="endDate" style="margin-bottom:10px;">
     <label>Savings target by end of cycle (RM) — optional</label>
-    <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200">
+    <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:10px;">
+    <label>Saved from past cycles (RM) — lower it to use savings</label>
+    <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00">
     <div class="carry-note" id="daysNote" style="font-weight:600; color:var(--ink); margin-top:8px;"></div>
     <div class="carry-note" id="carryNote"></div>
 
     <div class="newmonth-form" id="newMonthForm">
       <label>Money coming in for the new cycle (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="nmAmt" placeholder="e.g. 1550">
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="nmAmt" placeholder="e.g. 1550.00">
       <div style="height:8px;"></div>
       <label>New cycle starts on</label>
       <input type="date" id="nmDate">
@@ -322,6 +330,13 @@
     <div class="week-days">
 
       <div class="card" id="categoryCard"></div>
+
+      <div class="card">
+        <div class="month-title" style="font-size:14.5px; margin-bottom:10px;"><span class="sec-ico">🔍</span>Search</div>
+        <input type="search" id="searchBox" placeholder="Search notes, e.g. grab" autocomplete="off"
+          style="width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink);">
+        <div id="searchResults"></div>
+      </div>
 
       <div class="card">
         <div class="month-title" style="font-size:14.5px; margin-bottom:10px;"><span class="sec-ico">🎯</span>Category Limits</div>
@@ -407,7 +422,7 @@
             </div>
             <div class="entry-grid" style="grid-template-columns:1fr 100px; margin-top:4px;">
               <span style="font-size:12.5px; color:var(--muted); align-self:center;">or set RM per month</span>
-              <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtPerMonth" placeholder="e.g. 50">
+              <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtPerMonth" placeholder="e.g. 50.00">
             </div>
             <div class="entry-grid" style="grid-template-columns:1fr 100px; margin-top:4px;">
               <span style="font-size:12.5px; color:var(--muted); align-self:center;">Due each month on day</span>
@@ -446,6 +461,7 @@
 </div>
 
 <button class="fab" id="fabToday">＋ Add expense</button>
+<datalist id="itemSuggest"></datalist>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" style="display:none;"></button></div>
 
 <div class="modal-overlay" id="confirmModal" style="display:none;">
@@ -653,6 +669,8 @@ function monthSpent(m){ return m.days.reduce((s,d)=> s + d.entries.reduce((s2,e)
 function monthBalance(m){ return totalAvailable(m) - monthSpent(m); }
 // money kept out of the daily budget: this cycle's target plus savings carried in
 function reserved(m){ return (m.savingsTarget||0) + (m.savingsCarried||0); }
+// what a new cycle keeps reserved: last cycle's reserve, minus anything spent out of it
+function carriedSavings(leftover, prev){ return Math.min(Math.max(leftover, 0), reserved(prev)); }
 
 // init inputs
 $('#startAmt').value = moneyStr(cur().startAmt);
@@ -661,6 +679,11 @@ $('#endDate').value = cur().endDate || '';
 $('#savingsTarget').value = moneyStr(cur().savingsTarget);
 $('#savingsTarget').addEventListener('input', e=>{
   cur().savingsTarget = parseFloat(e.target.value) || 0;
+  saveState(); render();
+});
+$('#savingsCarried').value = moneyStr(cur().savingsCarried);
+$('#savingsCarried').addEventListener('input', e=>{
+  cur().savingsCarried = parseFloat(e.target.value) || 0;
   saveState(); render();
 });
 $('#monthLabel').textContent = 'Cycle ' + state.monthNum;
@@ -998,7 +1021,10 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
     income: cur().startAmt,
     carriedIn: cur().carriedIn,
     spent: monthSpent(cur()),
-    endingBalance: leftover
+    endingBalance: leftover,
+    // entries are kept so past cycles stay searchable and comparable.
+    // shortcut: all of it lives in localStorage (~100KB a year), trim old cycles if it nears the 5MB cap
+    days: cur().days.filter(d => d.entries.length)
   });
 
   state.monthNum += 1;
@@ -1009,7 +1035,7 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   state.current.savingsTarget = prev.savingsTarget || 0;
   // what was actually kept aside last cycle stays reserved, so savings build up
   // instead of turning into next cycle's daily budget
-  state.current.savingsCarried = Math.min(Math.max(leftover, 0), reserved(prev));
+  state.current.savingsCarried = carriedSavings(leftover, prev);
   openWeeks = {}; openForms = {}; editingEntry = null;
   // recurring bills land on the first day of the new cycle automatically
   applyRecurring(state.current, nmDate);
@@ -1019,6 +1045,7 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   $('#startDate').value = cur().startDate;
   $('#endDate').value = cur().endDate;
   $('#savingsTarget').value = moneyStr(cur().savingsTarget);
+  $('#savingsCarried').value = moneyStr(cur().savingsCarried);
   $('#monthLabel').textContent = 'Cycle ' + state.monthNum;
   $('#monthAccLabel').textContent = 'Cycle ' + state.monthNum;
   $('#newMonthForm').classList.remove('show');
@@ -1062,11 +1089,7 @@ function addEntry(dateStr){
   const item = itemEl.value.trim();
   const amt = parseFloat(amtEl.value);
   if(!validAmt(amt)){ toast('Enter an amount above 0'); amtEl.focus(); return; }
-  const day = dayById(dateStr);
-  if(!day) return;
-  day.entries.push({ cat, masa, item, amt });
-  freshKey = dateStr + '_' + (day.entries.length-1);
-  state.lastCat = cat; state.lastMasa = masa;
+  if(!logEntry(dateStr, { cat, masa, item, amt })) return;
   itemEl.value = ''; amtEl.value = '';
   saveState(); render();
 }
@@ -1075,12 +1098,29 @@ function addEntryQuick(dateStr, amt){
   const masaGroup = document.querySelector('[data-pillgroup="masa_'+dateStr+'"]');
   const cat = (catGroup && catGroup.dataset.selected) || state.lastCat || 'Other';
   const masa = (masaGroup && masaGroup.dataset.selected) || state.lastMasa || '-';
-  const day = dayById(dateStr);
-  if(!day) return;
-  day.entries.push({ cat, masa, item:'', amt });
-  freshKey = dateStr + '_' + (day.entries.length-1);
-  state.lastCat = cat; state.lastMasa = masa;
+  if(!logEntry(dateStr, { cat, masa, item:'', amt })) return;
   saveState(); render();
+}
+// shared by the Save button and the RM quick pills of one day's form: honours the
+// Today/Yesterday choice and the "paid for someone" box, which also records a debt owed to you
+function logEntry(formDate, entry){
+  const form = document.querySelector('[data-form="'+formDate+'"]');
+  const when = form && form.querySelector('[data-pillgroup="when_'+formDate+'"]');
+  const target = (when && when.dataset.selected) || formDate;
+  const day = dayById(target);
+  if(!day) return false;
+  day.entries.push(entry);
+  freshKey = target + '_' + (day.entries.length-1);
+  state.lastCat = entry.cat; state.lastMasa = entry.masa;
+  const forOther = form && form.querySelector('[data-forother]');
+  if(forOther && forOther.checked){
+    state.debts.push({ id: Date.now(), dir:'owed', name: entry.item || 'Someone', amt: entry.amt,
+      note:'paid for them', date: target, paid:false, paidDate:null });
+    toast('Saved. Also added to Debts as owed to you');
+  } else if(target !== formDate){
+    toast('Saved to ' + formatDateMY(target));
+  }
+  return true;
 }
 // deleting is instant but undoable, which is quicker than confirming every time
 function delEntry(dateStr, entryIdx){
@@ -1204,9 +1244,10 @@ function render(){
                 <select id="emasa_${key}">${MASA.map(c=>`<option value="${c}"${c===e.masa?' selected':''}>${c}</option>`).join('')}</select>
               </div>
               <div class="entry-grid">
-                <input type="text" id="eitem_${key}" value="${esc(e.item)}" placeholder="note (optional)" data-editenter="${key}">
+                <input type="text" id="eitem_${key}" value="${esc(e.item)}" placeholder="note (optional)" list="itemSuggest" data-editenter="${key}">
                 <input type="text" inputmode="numeric" autocomplete="off" data-money id="eamt_${key}" value="${moneyStr(e.amt)}" data-editenter="${key}">
               </div>
+              <input type="date" id="edate_${key}" value="${dateStr}" min="${m.startDate}" max="${m.endDate < todayS ? m.endDate : todayS}" aria-label="Day">
               <div style="display:flex; gap:6px; margin-top:6px;">
                 <button class="pill active" data-saveedit="${key}" style="flex:1; justify-content:center;">Save</button>
                 <button class="pill" data-canceledit="1" style="justify-content:center;">Cancel</button>
@@ -1228,6 +1269,10 @@ function render(){
         </div>` : ''}
         <button class="btn-ghost btn-sm" data-toggleform="${dateStr}" style="width:100%;">${openForms[dateStr] ? '✕ Close' : '+ Add expense'}</button>
         <div class="entry-form" data-form="${dateStr}"${openForms[dateStr] ? '' : ' hidden'}>
+          ${isToday && dayById(addDaysStr(dateStr, -1)) ? `<div class="pill-row" data-pillgroup="when_${dateStr}">
+            <button type="button" class="pill active" data-pillval="${dateStr}">Today</button>
+            <button type="button" class="pill" data-pillval="${addDaysStr(dateStr, -1)}">Yesterday</button>
+          </div>` : ''}
           <div class="pill-row" data-pillgroup="cat_${dateStr}">
             ${CATEGORIES.map(c=>`<button type="button" class="pill${c===state.lastCat?' active':''}" data-pillval="${c}">${catIcon(c)} ${c}</button>`).join('')}
           </div>
@@ -1238,9 +1283,10 @@ function render(){
             ${[2,5,10,15,20].map(v=>`<button type="button" class="pill qamt" data-quickamt="${dateStr}|${v}" style="flex:1; justify-content:center;">RM${v}</button>`).join('')}
           </div>
           <div class="entry-grid">
-            <input type="text" id="item_${dateStr}" placeholder="note (optional)" data-jumpto="amt_${dateStr}">
+            <input type="text" id="item_${dateStr}" placeholder="note (optional)" list="itemSuggest" data-jumpto="amt_${dateStr}">
             <input type="text" inputmode="numeric" autocomplete="off" data-money id="amt_${dateStr}" placeholder="RM" data-enterid="${dateStr}">
           </div>
+          <label class="forother"><input type="checkbox" data-forother> Paid for someone (they owe me)</label>
           <button class="btn-primary" data-addidx="${dateStr}" style="margin-top:8px;">Save expense</button>
         </div>
       </div>
@@ -1298,10 +1344,19 @@ function render(){
       if(!entry) return;
       const amt = parseFloat(document.getElementById('eamt_'+key).value);
       if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
+      // moving to another day: only days of this cycle exist to move to
+      const nd = document.getElementById('edate_'+key).value;
+      const to = nd && nd !== ds ? dayById(nd) : null;
+      if(nd && nd !== ds && !to){ toast('Pick a day inside this cycle'); return; }
       entry.cat = document.getElementById('ecat_'+key).value;
       entry.masa = document.getElementById('emasa_'+key).value;
       entry.item = document.getElementById('eitem_'+key).value.trim();
       entry.amt = amt;
+      if(to){
+        day.entries.splice(j, 1);
+        to.entries.push(entry);
+        toast('Moved to ' + formatDateMY(nd));
+      }
       editingEntry = null;
       saveState(); render();
     });
@@ -1452,6 +1507,16 @@ function render(){
     catGrand += e.amt;
   }));
   const catEntries = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
+  // last cycle's totals per category, only for cycles archived with their entries
+  const prevDays = state.history[0] && state.history[0].days;
+  const prevCat = {};
+  (prevDays||[]).forEach(d=> d.entries.forEach(e=>{ prevCat[e.cat] = (prevCat[e.cat]||0) + e.amt; }));
+  const vsPrev = c => {
+    if(!prevDays) return '';
+    const diff = (catTotals[c]||0) - (prevCat[c]||0);
+    if(Math.abs(diff) < 0.005) return '';
+    return ` <span style="font-size:11px; color:${diff>0?'var(--warn)':'var(--good)'};">${diff>0?'+':'−'}${fmt(Math.abs(diff))} vs last</span>`;
+  };
   $('#categoryCard').innerHTML = catEntries.length === 0
     ? '<div class="month-title" style="font-size:14.5px; margin-bottom:6px;"><span class="sec-ico">📊</span>By category</div><div class="empty" style="padding:10px 0;">🧺 Nothing spent yet</div>'
     : '<div class="month-title" style="font-size:14.5px; margin-bottom:10px;"><span class="sec-ico">📊</span>By category</div>' +
@@ -1459,7 +1524,7 @@ function render(){
         const pct = catGrand>0 ? Math.round(amt/catGrand*100) : 0;
         return `<div style="margin-bottom:10px;">
           <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
-            <span>${catIcon(c)} ${esc(c)}</span><span class="stat-val" style="font-size:13px;">${fmt(amt)} · ${pct}%</span>
+            <span>${catIcon(c)} ${esc(c)}${vsPrev(c)}</span><span class="stat-val" style="font-size:13px;">${fmt(amt)} · ${pct}%</span>
           </div>
           <div style="background:var(--line); border-radius:6px; height:7px; overflow:hidden;">
             <div style="background:${catColor(c)}; width:${pct}%; height:100%;"></div>
@@ -1742,7 +1807,52 @@ function render(){
   } else {
     histCard.style.display = 'none';
   }
+
+  renderDue();
+  renderSuggest();
+  renderSearch();
 }
+
+// every entry of the current and past cycles, newest first, each tagged with its date
+function allEntries(){
+  const out = [];
+  [cur().days].concat(state.history.map(h => h.days || [])).forEach(days =>
+    days.forEach(d => d.entries.forEach(e => out.push({ date: d.date, e }))));
+  return out.sort((a,b)=> a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+}
+
+// instalments I owe that are overdue or due within 3 days, shown above everything else
+function renderDue(){
+  const soon = addDaysStr(todayStr(), 3);
+  const rows = (state.debts||[]).filter(d => d.dir === 'owe' && debtCount(d) > 1 && !debtIsPaid(d))
+    .map(d => ({ d, due: debtDueDate(d, debtPaidCount(d)) }))
+    .filter(x => x.due <= soon);
+  $('#dueList').innerHTML = rows.map(({d, due}) => {
+    const late = due < todayStr();
+    return `<div class="ended"><span>${late ? '⚠️ Overdue' : '⏰ Due ' + formatDateMY(due)}: ${esc(d.name)} ${fmt(Math.min(debtPer(d), debtBaki(d)))}</span></div>`;
+  }).join('');
+}
+
+// past notes offered as suggestions while typing a note (native <datalist>)
+function renderSuggest(){
+  const seen = new Set();
+  allEntries().forEach(x => { if(x.e.item && seen.size < 60) seen.add(x.e.item); });
+  $('#itemSuggest').innerHTML = [...seen].map(s => `<option value="${esc(s)}">`).join('');
+}
+
+function renderSearch(){
+  const q = $('#searchBox').value.trim().toLowerCase();
+  const box = $('#searchResults');
+  if(!q){ box.innerHTML = ''; return; }
+  const hits = allEntries().filter(x => (x.e.item||'').toLowerCase().includes(q) || (x.e.cat||'').toLowerCase().includes(q));
+  const total = hits.reduce((s,x)=> s + x.e.amt, 0);
+  box.innerHTML = hits.length === 0
+    ? '<div class="empty" style="padding:10px 0;">No matches</div>'
+    : `<div class="debt-sum-row" style="font-weight:600;"><span>${hits.length} found</span><span>${fmt(total)}</span></div>`
+      + hits.slice(0, 50).map(x => `<div class="search-hit"><span>${esc(x.e.item || x.e.cat)} <span class="rm" style="font-size:11px;">${formatDateMY(x.date)}</span></span><span>${fmt(x.e.amt)}</span></div>`).join('')
+      + (hits.length > 50 ? `<div class="empty" style="padding:8px 0;">Showing latest 50</div>` : '');
+}
+$('#searchBox').addEventListener('input', renderSearch);
 
 // hands a file to the user: the artifact host's downloads capability when the
 // page runs on claude.ai, otherwise an ordinary <a download> (e.g. GitHub Pages).

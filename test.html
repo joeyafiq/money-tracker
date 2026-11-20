@@ -46,6 +46,12 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('reserved adds target and carried', w.reserved({ savingsTarget:200, savingsCarried:400 }), 600);
   eq('reserved with nothing set is 0', w.reserved({}), 0);
 
+  // savings carried into a new cycle: the reserve, minus what was spent out of it
+  const prev = { savingsTarget:200, savingsCarried:400 };
+  eq('carriedSavings keeps full reserve', w.carriedSavings(900, prev), 600);
+  eq('carriedSavings spent into savings', w.carriedSavings(150, prev), 150);
+  eq('carriedSavings overspent is 0', w.carriedSavings(-50, prev), 0);
+
   // CSV cells: quotes doubled, formulas neutralised
   eq('csvCell quotes commas and quotes', w.csvCell('Nasi, "special"'), '"Nasi, ""special"""');
   eq('csvCell stops a formula', w.csvCell('=1+1'), "'=1+1");
