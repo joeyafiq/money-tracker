@@ -73,6 +73,32 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('keypad delete removes the last digit', typed(['1','0','3','0','del']), '103');
   eq('keypad stops at 9 digits', typed(['9','9','9','9','9','9','9','9','9','1']), '999999999');
 
+  // "can I afford it": RM per day left until payday after spending now
+  eq('perDayAfter spreads what is left', w.perDayAfter(1000, 10, 0), 100);
+  eq('perDayAfter after RM80', w.perDayAfter(1000, 10, 80), 92);
+  eq('perDayAfter with no days left', w.perDayAfter(50, 0, 80), -30);
+
+  // suggestions: seen at least twice in 45 days, this time of day first
+  const rows = [
+    {date:'2026-11-19', e:{cat:'Food & Drink', masa:'Morning', item:'Roti canai', amt:3.5}},
+    {date:'2026-11-18', e:{cat:'Food & Drink', masa:'Morning', item:'Roti canai', amt:3.5}},
+    {date:'2026-11-18', e:{cat:'Transport', masa:'Night', item:'Grab', amt:15}},
+    {date:'2026-11-17', e:{cat:'Transport', masa:'Night', item:'Grab', amt:15}},
+    {date:'2026-11-17', e:{cat:'Transport', masa:'Night', item:'Grab', amt:15}},
+    {date:'2026-11-16', e:{cat:'Fun', masa:'Night', item:'Movie', amt:20}},
+    {date:'2026-08-01', e:{cat:'Fun', masa:'Morning', item:'Old', amt:9}},
+    {date:'2026-08-02', e:{cat:'Fun', masa:'Morning', item:'Old', amt:9}}
+  ];
+  eq('suggestFor ranks this time of day first', w.suggestFor(rows, 'Morning', '2026-11-20', 3).map(s => s.item), ['Roti canai', 'Grab']);
+  eq('suggestFor at night', w.suggestFor(rows, 'Night', '2026-11-20', 3).map(s => s.item), ['Grab', 'Roti canai']);
+
+  // weekly recap: Mon 16 to Sun 22 Nov against the week before
+  const wk = w.weekSummary(rows, '2026-11-16');
+  eq('weekSummary total, top category and count', [wk.total, wk.topCat, wk.count], [72, 'Transport', 6]);
+
+  // heatmap steps against a RM75 day
+  eq('heatLevel steps', [0, 20, 60, 90].map(v => w.heatLevel(v, 75)), ['none', 'l1', 'l2', 'over']);
+
   const h = document.createElement('h2');
   h.className = failed ? 'fail' : 'pass';
   h.textContent = failed ? failed + ' failed' : 'All passed';

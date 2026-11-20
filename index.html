@@ -313,6 +313,41 @@
   .save{padding:15px; border-radius:16px; font-size:16px;}
   .save:disabled{opacity:.35;}
   @media (prefers-reduced-motion: reduce){ .sheet, .scrim, .week-days.anim-in, .entry-item.fresh, .amount-num.bump{transition:none; animation:none;} }
+
+  /* ---- smart Today ---- */
+  .afford{text-align:center; font-size:13px; color:var(--muted); min-height:18px; margin:-4px 0 12px;}
+  .afford b{color:var(--ink);} .afford .neg, .afford b.neg{color:var(--warn);}
+  .chip.sugg{border-style:dashed; border-color:color-mix(in srgb, currentColor 45%, transparent);}
+  .streak:empty{display:none;}
+  .streak{display:inline-flex; align-items:center; gap:6px; margin:-6px 0 14px; padding:6px 11px 6px 9px; border-radius:20px; font-size:13px; font-weight:600; color:var(--warn); background:var(--warn-soft);}
+  .streak svg.i{width:16px; height:16px;}
+  .recap{background:var(--accent-soft, color-mix(in srgb, var(--accent) 12%, var(--surface)));}
+  .recap-top{display:flex; justify-content:space-between; align-items:center;}
+  .recap-num{font-size:30px; font-weight:700; letter-spacing:-.02em; margin:2px 0;}
+  .cheer{display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:16px; margin:4px 0 12px; font-size:14px;
+    background:color-mix(in srgb, var(--good) 14%, var(--surface)); animation:cheerIn .5s cubic-bezier(.2,.9,.3,1.3); transition:opacity .4s;}
+  .cheer.fade{opacity:0;}
+  .cheer-check{width:34px; height:34px; border-radius:50%; background:var(--good); color:var(--accent-ink); display:grid; place-items:center; flex-shrink:0; animation:pop .5s .15s both;}
+  .cheer-check svg.i{width:20px; height:20px; stroke-width:2.6;}
+  @keyframes cheerIn{from{opacity:0; transform:translateY(-8px) scale(.97);} to{opacity:1; transform:none;}}
+  @keyframes pop{from{transform:scale(0);} 70%{transform:scale(1.15);} to{transform:scale(1);}}
+  .heat-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
+  .heat-dow{font-size:11px; color:var(--muted); text-align:center;}
+  .heat{aspect-ratio:1; max-width:100%; padding:0; border-radius:10px; font-size:12.5px; font-weight:600; display:grid; place-items:center;
+    background:var(--surface-2); color:var(--muted);}
+  .heat.l1{background:color-mix(in srgb, var(--good) 30%, var(--surface-2)); color:var(--ink);}
+  .heat.l2{background:color-mix(in srgb, var(--good) 62%, var(--surface-2)); color:var(--ink);}
+  .heat.over{background:color-mix(in srgb, var(--warn) 55%, var(--surface-2)); color:var(--ink);}
+  .heat.future{background:none; border:1px dashed var(--line);}
+  .heat.today{outline:2px solid var(--ink); outline-offset:1px;}
+  .heat-legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:12px;}
+  .heat-legend i.heat{display:inline-block; width:12px; height:12px; border-radius:4px; margin-right:5px; vertical-align:-1px; aspect-ratio:auto;}
+  .entry-item[data-key]{touch-action:pan-y; position:relative; transition:transform .2s ease, background .15s;}
+  .entry-item.swiping{transition:none; border-radius:12px;}
+  .entry-item[data-swipe="del"]{background:color-mix(in srgb, var(--warn) 18%, transparent);}
+  .entry-item[data-swipe="again"]{background:color-mix(in srgb, var(--good) 18%, transparent);}
+  .welcome label{font-size:13px;}
+  @media (prefers-reduced-motion: reduce){ .cheer, .cheer-check{animation:none;} }
 </style>
 </head>
 <body>
@@ -345,6 +380,8 @@
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7 9l5-5 5 5M5 20h14"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/></symbol>
     <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5-6z"/><path d="m12 10 4 4M16 10l-4 4"/></symbol>
+    <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8.5C13 9 12 10 10.5 10.5 10 8 10.5 5.5 12 3c-4 2-7 6.5-7 11a7 7 0 0 0 7 7z"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
   </defs>
 </svg>
@@ -357,8 +394,22 @@
       <span id="backupBannerText"></span>
       <button class="btn-primary btn-sm" id="backupBannerBtn" style="width:auto; white-space:nowrap;">Backup</button>
     </div>
+    <div class="cheer" id="cheer" role="status" hidden></div>
+    <div class="card welcome" id="welcome" hidden>
+      <div class="screen-title" style="margin-top:0;">Let's set up your money</div>
+      <p class="sub" style="font-size:14px; margin-bottom:14px;">Three things and you're ready. You can change them later in Settings.</p>
+      <label for="wAmt">Money you have until your next pay (RM)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="wAmt" placeholder="e.g. 1500.00" style="margin-bottom:10px;">
+      <label for="wDate">When does your next pay come in?</label>
+      <input type="date" id="wDate" style="margin-bottom:10px;">
+      <label for="wSave">Keep aside as savings (RM), optional</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="wSave" placeholder="e.g. 200.00" style="margin-bottom:14px;">
+      <button class="btn-primary save" id="wStart">Start tracking</button>
+    </div>
     <div id="summaryCard"></div>
+    <div class="streak" id="streak"></div>
     <div id="dueList"></div>
+    <div class="card recap" id="recap" hidden></div>
 
     <details class="week-block top-section" id="monthAccordion" open>
       <summary><span id="monthAccLabel"></span><button class="hdr-btn" id="addDayBtn" title="Show next day" aria-label="Show next day">+</button><span class="arrow">▶</span></summary>
@@ -372,6 +423,11 @@
     <div class="card">
       <input type="search" id="searchBox" placeholder="Search notes, e.g. grab" autocomplete="off" class="field">
       <div id="searchResults"></div>
+    </div>
+    <div class="card" id="heatCard" hidden>
+      <div class="month-title card-title">This cycle, day by day</div>
+      <div class="heat-grid" id="heatGrid"></div>
+      <div class="heat-legend"><span><i class="heat l1"></i>Light</span><span><i class="heat l2"></i>Within budget</span><span><i class="heat over"></i>Over</span></div>
     </div>
     <div class="card" id="categoryCard"></div>
     <div class="card" id="trendCard" style="display:none;">
@@ -551,6 +607,7 @@
   <div class="grabber"></div>
   <div class="sheet-top"><h3 id="sheetTitle">Add expense</h3><button class="icon-btn" id="closeSheet" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="amount" aria-live="polite"><span class="amount-rm">RM</span><span class="amount-num zero" id="sAmtText">0.00</span></div>
+  <div class="afford" id="sAfford"></div>
   <div class="sheet-row">
     <div class="seg" id="sDay" role="group" aria-label="Day">
       <button type="button" aria-pressed="true" data-day="0">Today</button>
@@ -1214,6 +1271,7 @@ function showSheetAmount(){
   el.classList.toggle('long', el.textContent.length > 8);
   $('#sSave').disabled = !sheetCents;
   $('#sSave').textContent = sheetCents ? 'Save ' + fmt(v) : 'Save expense';
+  renderAfford();
 }
 function pressKey(k){
   sheetCents = keyCents(sheetCents, k);
@@ -1254,10 +1312,15 @@ function sheetTarget(){
 function renderSheetChoices(){
   $('#sCats').innerHTML = CATEGORIES.map(c => `<button type="button" class="chip" data-cat="${c}" aria-pressed="${c===sheetCat}" style="color:${catColor(c)}">${catIcon(c)}<span>${c}</span></button>`).join('');
   showMasa();
+  // one-tap rows: your shortcuts first, then what you usually log at this time of day
   const tpls = state.templates || [];
-  $('#sTpls').hidden = !tpls.length;
-  $('#sTpls').innerHTML = tpls.map((t,i) => `<button type="button" class="chip" data-tpl="${i}" style="color:${catColor(t.cat)}">${catIcon(t.cat)}<span>${esc(t.item)} ${fmt(t.amt)}</span></button>`).join('');
+  const have = new Set(tpls.map(t => t.item + '|' + t.amt));
+  const sugg = suggestFor(allEntries(), sheetMasa, todayStr(), 3).filter(s => !have.has(s.item + '|' + s.amt));
+  sheetQuick = tpls.concat(sugg);
+  $('#sTpls').hidden = !sheetQuick.length;
+  $('#sTpls').innerHTML = sheetQuick.map((t,i) => `<button type="button" class="chip${i >= tpls.length ? ' sugg' : ''}" data-q="${i}" style="color:${catColor(t.cat)}">${catIcon(t.cat)}<span>${esc(t.item)} ${fmt(t.amt)}</span></button>`).join('');
 }
+let sheetQuick = [];
 // adds one entry to the sheet's day; "paid for someone" also records a debt owed to you
 function logEntry(entry){
   const target = sheetTarget();
@@ -1318,8 +1381,8 @@ $('#sCats').addEventListener('click', e=>{
 });
 // a shortcut saves straight away with its own category, time, note and amount
 $('#sTpls').addEventListener('click', e=>{
-  const b = e.target.closest('[data-tpl]');
-  const t = b && (state.templates||[])[b.dataset.tpl];
+  const b = e.target.closest('[data-q]');
+  const t = b && sheetQuick[b.dataset.q];
   if(t) logEntry({ cat:t.cat, masa:t.masa, item:t.item, amt:t.amt });
 });
 $('#sDay').addEventListener('click', e=>{
@@ -1470,7 +1533,7 @@ function render(){
             </div>`;
             }
             return `
-            <div class="entry-item${key === freshKey ? ' fresh' : ''}">
+            <div class="entry-item${key === freshKey ? ' fresh' : ''}" data-key="${key}">
               ${catTile(e.cat)}<span class="ename" data-editidx="${key}" role="button" title="Tap to edit">
                 <div style="font-weight:600;">${e.item ? esc(e.item) : esc(e.cat || e.name || 'Expense')}</div>
                 ${(e.item && tag) ? `<div class="rm" style="font-size:11px; margin-top:2px;">${tag}</div>` : ''}
@@ -1574,6 +1637,8 @@ function render(){
   const daysLeft = Math.max(m.numDays - daysLogged, 0);
   const avgPerDayLeft = daysLeft > 0 ? spendableBalance / daysLeft : spendableBalance;
   const idealPerDay = idealPerDayTarget;
+  // days still to budget for, today included while it is part of the cycle
+  budgetCtx = { spendable: spendableBalance, days: daysLeft + (todayLeft !== null ? 1 : 0), base: idealPerDayTarget };
 
   const topupList = $('#topupList');
   const income = m.extraIncome || [];
@@ -1606,8 +1671,9 @@ function render(){
   moreStatsOpen = !!(document.querySelector('#summaryCard .more-stats') || {}).open;
   limitsOpen = !!(document.querySelector('#targetList details') || {}).open;
   $('#setupRecap').textContent = (m.startDate && m.endDate) ? (fmt(avail) + ' · ' + m.numDays + ' days') : '';
-  $('#todayEyebrow').textContent = formatDateMY(todayS) + ' · Cycle ' + state.monthNum
-    + (daysLogged && m.numDays ? ' · day ' + Math.min(daysLogged, m.numDays) + ' of ' + m.numDays : '');
+  // endDate is the day the next pay arrives
+  const toPay = m.endDate ? daysBetweenInclusive(todayS, m.endDate) - 1 : -1;
+  $('#todayEyebrow').textContent = formatDateMY(todayS) + (toPay > 1 ? ' · payday in ' + toPay + ' days' : toPay === 1 ? ' · payday tomorrow' : toPay === 0 ? ' · payday today' : '');
   $('#daysNote').textContent = (m.startDate && m.endDate && m.numDays > 0)
     ? ('✓ ' + formatDateMY(m.startDate) + ' to ' + formatDateMY(m.endDate) + ' · ' + m.numDays + ' days')
     : 'Set both dates above to work out the number of days';
@@ -1939,6 +2005,9 @@ function render(){
   renderDue();
   renderSuggest();
   renderSearch();
+  renderStreakAndRecap(streak);
+  renderHeat();
+  renderWelcome();
 }
 
 // every entry of the current and past cycles, newest first, each tagged with its date
@@ -1960,6 +2029,175 @@ function renderDue(){
     return `<div class="due"><svg class="i"><use href="#i-alarm"/></svg><span><b>${esc(d.name)} ${fmt(Math.min(debtPer(d), debtBaki(d)))}</b><br>${late ? 'Overdue since ' : 'Due '}${formatDateMY(due)}</span></div>`;
   }).join('');
 }
+
+// ---- smart Today: budget context, suggestions, streak, recap, heatmap, swipe, first run
+
+// numbers render() works out that the sheet and the cards below also need
+let budgetCtx = { spendable: 0, days: 0, base: 0 };
+
+// RM per day left until payday after spending amt now
+function perDayAfter(spendable, days, amt){ return days > 0 ? (spendable - amt) / days : spendable - amt; }
+
+// what you usually log: notes seen at least twice in the last 45 days, the ones logged at this
+// time of day first. entries are allEntries() rows ({date, e})
+function suggestFor(entries, masa, today, n){
+  const since = addDaysStr(today, -45), seen = {};
+  entries.forEach(({date, e}) => {
+    if(!e.item || date < since || date > today) return;
+    const k = e.item + '|' + e.cat + '|' + e.amt;
+    const s = seen[k] || (seen[k] = { cat:e.cat, masa:e.masa, item:e.item, amt:e.amt, count:0, score:0 });
+    s.count++; s.score += e.masa === masa ? 2 : 1;
+  });
+  return Object.values(seen).filter(s => s.count >= 2).sort((a,b)=> b.score - a.score).slice(0, n);
+}
+
+// one week's spending (Mon to Sun starting at monday) and the week before it
+function weekSummary(entries, monday){
+  const sum = (from, to) => entries.filter(x => x.date >= from && x.date <= to);
+  const week = sum(monday, addDaysStr(monday, 6)), prev = sum(addDaysStr(monday, -7), addDaysStr(monday, -1));
+  const byCat = {};
+  week.forEach(x => { byCat[x.e.cat] = (byCat[x.e.cat]||0) + x.e.amt; });
+  const top = Object.entries(byCat).sort((a,b)=> b[1]-a[1])[0];
+  const total = week.reduce((s,x)=> s + x.e.amt, 0);
+  return { total, prevTotal: prev.reduce((s,x)=> s + x.e.amt, 0), topCat: top ? top[0] : null, topAmt: top ? top[1] : 0, count: week.length };
+}
+
+// colour step for one day of the heatmap
+function heatLevel(spent, base){
+  if(spent <= 0) return 'none';
+  if(base <= 0) return 'l2';
+  return spent > base ? 'over' : spent <= base / 2 ? 'l1' : 'l2';
+}
+
+function renderAfford(){
+  const el = $('#sAfford');
+  const { spendable, days } = budgetCtx;
+  if(!days){ el.textContent = ''; return; }
+  const now = perDayAfter(spendable, days, 0);
+  if(!sheetCents){ el.innerHTML = `Until payday: <b>${fmt(now)}</b> a day. Type an amount to see what it does.`; return; }
+  const after = perDayAfter(spendable, days, Number(sheetCents) / 100);
+  el.innerHTML = after < 0
+    ? `<span class="neg">This puts you ${fmt(-after * days)} over for the cycle</span>`
+    : `Until payday: ${fmt(now)} → <b class="${after < now * 0.8 ? 'neg' : ''}">${fmt(after)}</b> a day`;
+}
+
+function renderStreakAndRecap(streak){
+  const today = todayStr();
+  $('#streak').innerHTML = streak >= 2
+    ? `<svg class="i"><use href="#i-flame"/></svg>${streak} days under budget in a row` : '';
+  // the weekly recap shows from Monday until it is closed
+  const monday = mondayOf(today), lastMonday = addDaysStr(monday, -7);
+  const w = weekSummary(allEntries(), lastMonday);
+  const box = $('#recap');
+  if(state.recapSeen === monday || !w.count){ box.hidden = true; return; }
+  const diff = w.total - w.prevTotal;
+  box.hidden = false;
+  box.innerHTML = `<div class="recap-top"><span class="hero-label">Last week</span><button class="icon-btn" id="recapClose" aria-label="Close weekly recap"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="recap-num">${fmt(w.total)}</div>
+    <div class="hero-sub">${w.prevTotal > 0 ? `<b class="${diff > 0 ? 'neg' : 'pos'}">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}</b> vs the week before · ` : ''}most on <b>${esc(w.topCat)}</b> (${fmt(w.topAmt)})</div>`;
+  $('#recapClose').addEventListener('click', ()=>{ state.recapSeen = monday; saveState(); box.hidden = true; });
+}
+
+function renderHeat(){
+  const m = cur(), today = todayStr();
+  if(!m.startDate || !m.days.length){ $('#heatCard').hidden = true; return; }
+  $('#heatCard').hidden = false;
+  const lead = (new Date(m.startDate + 'T00:00:00').getDay() + 6) % 7; // blanks before the first Monday-based column
+  const cells = Array(lead).fill('<span></span>');
+  m.days.forEach(d => {
+    const spent = d.entries.reduce((s,e)=> s + e.amt, 0);
+    const lvl = d.date > today ? 'future' : heatLevel(spent, budgetCtx.base);
+    cells.push(`<button type="button" class="heat ${lvl}${d.date === today ? ' today' : ''}" data-heat="${d.date}" data-spent="${spent}">${Number(d.date.slice(8))}</button>`);
+  });
+  $('#heatGrid').innerHTML = ['M','T','W','T','F','S','S'].map(x => `<span class="heat-dow">${x}</span>`).join('') + cells.join('');
+}
+$('#heatGrid').addEventListener('click', e=>{
+  const b = e.target.closest('[data-heat]'); if(!b) return;
+  toast(formatDateMY(b.dataset.heat) + ' · ' + fmt(Number(b.dataset.spent)) + ' of ' + fmt(budgetCtx.base));
+});
+
+// yesterday ended under budget: say so once, the first time the app opens today
+function celebrateYesterday(){
+  const y = addDaysStr(todayStr(), -1), day = dayById(y);
+  if(!day || !day.entries.length || state.lastCelebrated === y || !budgetCtx.base) return;
+  const spent = day.entries.reduce((s,e)=> s + e.amt, 0);
+  state.lastCelebrated = y; saveState();
+  if(spent > budgetCtx.base) return;
+  const box = $('#cheer');
+  box.innerHTML = `<span class="cheer-check"><svg class="i"><use href="#i-check"/></svg></span><span><b>Yesterday: ${fmt(budgetCtx.base - spent)} under budget</b><br>${fmt(spent)} of ${fmt(budgetCtx.base)}</span>`;
+  box.hidden = false;
+  setTimeout(()=>{ box.classList.add('fade'); setTimeout(()=>{ box.hidden = true; box.classList.remove('fade'); }, 400); }, 6000);
+}
+
+// swipe an entry left to delete it (undo in the toast), right to log it again today
+function repeatEntry(dateStr, j){
+  const src = dayById(dateStr) && dayById(dateStr).entries[j], today = dayById(todayStr());
+  if(!src) return;
+  if(!today){ toast('Today is not in this cycle'); return; }
+  today.entries.push({ cat:src.cat, masa:masaNow(), item:src.item, amt:src.amt });
+  freshKey = todayStr() + '_' + (today.entries.length - 1);
+  saveState(); render();
+  toast('Logged again today · ' + fmt(src.amt), 'Undo', ()=>{
+    const t = dayById(todayStr()); if(!t) return;
+    t.entries.pop(); saveState(); render();
+  });
+}
+let swipe = null, swipeJustEnded = false;
+$('#days').addEventListener('pointerdown', e=>{
+  const row = e.target.closest('.entry-item[data-key]');
+  if(!row || e.target.closest('button, input, select')) return;
+  swipe = { row, x: e.clientX, y: e.clientY, dx: 0, on: false };
+});
+$('#days').addEventListener('pointermove', e=>{
+  if(!swipe) return;
+  const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  if(!swipe.on){
+    if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ swipe = null; return; } // a scroll, not a swipe
+    if(Math.abs(dx) < 10) return;
+    swipe.on = true; swipe.row.classList.add('swiping');
+    try{ swipe.row.setPointerCapture(e.pointerId); }catch(err){}
+  }
+  swipe.dx = dx;
+  swipe.row.style.transform = `translateX(${dx}px)`;
+  swipe.row.dataset.swipe = dx < -60 ? 'del' : dx > 60 ? 'again' : '';
+});
+function endSwipe(){
+  if(!swipe) return;
+  const { row, dx, on } = swipe; swipe = null;
+  if(!on) return;
+  swipeJustEnded = true; setTimeout(()=>{ swipeJustEnded = false; }, 50);
+  row.classList.remove('swiping'); row.style.transform = ''; row.dataset.swipe = '';
+  const key = row.dataset.key, i = key.lastIndexOf('_');
+  if(dx < -90) delEntry(key.slice(0, i), parseInt(key.slice(i+1)));
+  else if(dx > 90) repeatEntry(key.slice(0, i), parseInt(key.slice(i+1)));
+}
+$('#days').addEventListener('pointerup', endSwipe);
+$('#days').addEventListener('pointercancel', endSwipe);
+// the tap that ends a swipe must not also open the editor
+$('#days').addEventListener('click', e=>{ if(swipeJustEnded){ e.stopPropagation(); e.preventDefault(); } }, true);
+
+// first run: nothing set up yet, so Today asks for the three things a cycle needs
+function isFresh(){ const m = cur(); return !m.endDate && !m.startAmt && !state.history.length; }
+function renderWelcome(){
+  const fresh = isFresh();
+  $('#welcome').hidden = !fresh;
+  $('#summaryCard').hidden = fresh;
+  $('#monthAccordion').hidden = fresh;
+  if(fresh && !$('#wDate').value) $('#wDate').min = addDaysStr(todayStr(), 1);
+}
+$('#wStart').addEventListener('click', ()=>{
+  const amt = parseFloat($('#wAmt').value), end = $('#wDate').value, save = parseFloat($('#wSave').value) || 0;
+  if(!validAmt(amt)){ toast('Enter the money you have until payday'); return; }
+  if(!end || end <= todayStr()){ toast('Pick your next payday, after today'); return; }
+  const m = cur();
+  m.startAmt = amt; m.startDate = todayStr(); m.endDate = end; m.savingsTarget = save;
+  m.numDays = daysBetweenInclusive(m.startDate, m.endDate);
+  resizeDays(m);
+  saveState();
+  $('#startAmt').value = moneyStr(amt); $('#startDate').value = m.startDate; $('#endDate').value = end; $('#savingsTarget').value = moneyStr(save);
+  render(); goToToday();
+  toast('All set. Tap + to log your first expense');
+});
 
 // past notes offered as suggestions while typing a note (native <datalist>)
 function renderSuggest(){
@@ -2141,12 +2379,14 @@ document.getElementById('addDayBtn').addEventListener('click', (e)=>{
   saveState(); render();
 });
 
-// a cycle without an end date isn't set up yet, so start on Settings
-if(!cur().endDate) showTab('settings');
+// a cycle without an end date isn't set up yet: a brand-new user gets the welcome card on
+// Today, anyone else lands on Settings to fix the dates
+if(!cur().endDate && !isFresh()) showTab('settings');
 
 setTimeout(()=>{
   if(location.hash === '#log') openSheet();
   else if(cur().endDate) goToToday();
+  celebrateYesterday();
 }, 50);
 </script>
 </body>

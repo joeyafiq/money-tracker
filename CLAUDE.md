@@ -26,7 +26,9 @@ state = {
   recurring: [{id, cat, item, amt}],
   debts: [{id, dir:'owe'|'owed', name, amt, note, date, paid, paidDate,
            n?, perAmt?, dueDay?, payments?: [{date, amt}]}],
-  lastCat, lastMasa, lastBackupDate
+  lastCat, lastMasa, lastBackupDate,
+  lastCelebrated?,   // yesterday's date once its "under budget" card has shown
+  recapSeen?         // Monday of the week whose recap card was closed
 }
 ```
 
@@ -49,6 +51,9 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - **Layout:** four screens (`<section data-screen="today|history|money|settings">`) switched by the bottom tab bar via `showTab()`. All element ids the JS uses are kept; sections are only hidden, never re-rendered.
 - **Adding an entry** happens only in the bottom sheet (`#sheet`): the tab bar's + opens it for today (with a Today/Yesterday switch), a day card's "+ Add expense" opens it for that day. The amount comes from the sheet's own keypad (`keyCents()` → `sheetCents`), never the iOS keyboard, so nothing jumps; only the note field opens the keyboard, and the keypad hides while it is focused. `html.sheet-open` locks the page behind. `logEntry()` saves to `sheetTarget()`; "Paid for someone" also pushes an `owed` debt; a shortcut chip saves in one tap. Time defaults from the clock (`masaNow()`). `#log` in the URL opens the sheet on load.
 - Marking a "paid for someone" debt as paid adds its amount back as Extra Income (tagged with `debtId`); unmarking removes it. Plain loans never touch the budget.
+- **Smart Today** (all read existing data, no new money logic): `budgetCtx` is filled by `render()` (spendable left, days to payday incl. today, base daily budget) and used by the sheet's "until payday" line (`perDayAfter`), the heatmap and the yesterday card. Sheet one-tap chips = shortcuts + `suggestFor()` (notes seen twice in 45 days, this time of day first). Today shows payday countdown, a streak chip (2+ days), a Monday recap card (`weekSummary`), and a one-off "yesterday under budget" card (`celebrateYesterday`). History has a day-by-day heatmap (`heatLevel`).
+- **Swipe** an entry left to delete (undo toast), right to log it again today. Rows carry `data-key`; a capture-phase click guard stops the tap that ends a swipe from opening the editor.
+- **First run** (`isFresh()`: no end date, no pay, no history): Today shows a welcome card with pay, next payday and savings instead of the summary.
 - **Icons** are inline SVG `<symbol>`s at the top of `<body>`; `catIcon(c)` / `catTile(c)` return them in the category colour. No emoji in the UI. `<option>` text can't hold SVG, so selects show plain names.
 - `allEntries()` = current + archived history entries; it feeds search, note suggestions (`<datalist id="itemSuggest">`) and "vs last" in By category. `renderDue/Suggest/Search` run at the end of `render()`.
 - Old Malay category/time labels are migrated to English by `migrateLabels()` on load.
