@@ -319,6 +319,9 @@
   /* ---- smart Today ---- */
   .afford{text-align:center; font-size:13px; color:var(--muted); min-height:18px; margin:-4px 0 12px;}
   .afford b{color:var(--ink);} .afford .neg, .afford b.neg{color:var(--warn);}
+  .chips-label{flex-shrink:0; align-self:center; font-size:12.5px; color:var(--muted); margin-right:2px;}
+  .chip.quick b{font-weight:700; color:var(--ink);}
+  .hero-num.long{font-size:42px;}
   .chip.sugg{border-style:dashed; border-color:color-mix(in srgb, currentColor 45%, transparent);}
   .streak:empty{display:none;}
   .streak{display:inline-flex; align-items:center; gap:6px; margin:-6px 0 14px; padding:6px 11px 6px 9px; border-radius:20px; font-size:13px; font-weight:600; color:var(--warn); background:var(--warn-soft);}
@@ -611,7 +614,7 @@
 </nav>
 
 <div class="scrim" id="scrim" hidden></div>
-<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1" hidden>
   <div class="grabber"></div>
   <div class="sheet-top"><h3 id="sheetTitle">Add expense</h3><button class="icon-btn" id="closeSheet" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="amount" aria-live="polite"><span class="amount-rm">RM</span><span class="amount-num zero" id="sAmtText">0.00</span></div>
@@ -801,6 +804,12 @@ function saveLocal(){
   try{ localStorage.setItem(DATA_KEY, JSON.stringify(state)); }
   catch(e){ toast('Not saved on this device. Back up now.'); }
 }
+// for fields typed digit by digit: save once typing pauses (and before the app goes to the background)
+var saveTimer = 0;
+function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{ saveTimer = 0; saveState(); }, 600); }
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden && saveTimer){ clearTimeout(saveTimer); saveTimer = 0; saveState(); }
+});
 // every real change: stamp it so the newest copy wins across devices, keep it here, send it to the account
 function saveState(){
   state.savedAt = Date.now();
@@ -976,15 +985,15 @@ function syncInputs(){
 syncInputs();
 $('#savingsTarget').addEventListener('input', e=>{
   cur().savingsTarget = parseFloat(e.target.value) || 0;
-  saveState(); render();
+  render(); saveSoon();
 });
 $('#savingsCarried').addEventListener('input', e=>{
   cur().savingsCarried = parseFloat(e.target.value) || 0;
-  saveState(); render();
+  render(); saveSoon();
 });
 $('#nmDate').value = todayStr();
 
-$('#startAmt').addEventListener('input', e=>{ cur().startAmt = parseFloat(e.target.value)||0; saveState(); render(); });
+$('#startAmt').addEventListener('input', e=>{ cur().startAmt = parseFloat(e.target.value)||0; render(); saveSoon(); });
 // moving the cycle dates drops the days that fall outside the new range, so ask
 // first whenever that would throw away logged entries
 async function changeDate(field, input){
@@ -1298,7 +1307,7 @@ async function delDebt(id){
   saveState(); render();
 }
 
-$('#confirmNewMonth').addEventListener('click', ()=>{
+$('#confirmNewMonth').addEventListener('click', async ()=>{
   const nmAmt = parseFloat(document.getElementById('nmAmt').value);
   const nmDate = document.getElementById('nmDate').value || todayStr();
   const nmEndDate = document.getElementById('nmEndDate').value;
@@ -1307,6 +1316,15 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   if(nmEndDate < nmDate){ toast('The next pay date is before the start date'); return; }
 
   const leftover = monthBalance(cur());
+  const keep = carriedSavings(leftover, cur());
+  const bills = state.recurring || [], billSum = bills.reduce((s,r)=> s + r.amt, 0);
+  const ok = await showConfirm('Start Cycle ' + (state.monthNum + 1) + ' on ' + formatDateMY(nmDate) + ' with ' + fmt(nmAmt) + ' pay? '
+    + (leftover >= 0 ? fmt(leftover) + ' left over carries in' : fmt(-leftover) + ' overspent comes off it')
+    + (keep > 0 ? ', ' + fmt(keep) + ' stays saved' : '')
+    + (bills.length ? ', and ' + bills.length + ' recurring bill' + (bills.length === 1 ? '' : 's') + ' (' + fmt(billSum) + ') ' + (bills.length === 1 ? 'is' : 'are') + ' added' : '') + '.',
+    'Start cycle', 'go');
+  if(!ok) return;
+  const before = JSON.stringify(state);
   // archive current month
   state.history.unshift({
     label: 'Cycle ' + state.monthNum,
@@ -1340,10 +1358,13 @@ $('#confirmNewMonth').addEventListener('click', ()=>{
   document.getElementById('nmAmt').value = '';
   document.getElementById('nmEndDate').value = '';
   render();
-  toast('Cycle ' + state.monthNum + ' started');
+  toast('Cycle ' + state.monthNum + ' started', 'Undo', ()=>{
+    state = JSON.parse(before); saveState(); syncInputs(); render();
+  });
 });
 
-function showConfirm(msg, okLabel){
+// tone 'go' for a confirmation that is not destructive: the button stays green, not Ember
+function showConfirm(msg, okLabel, tone){
   return new Promise(resolve=>{
     const modal = document.getElementById('confirmModal');
     document.getElementById('confirmMsg').textContent = msg;
@@ -1351,6 +1372,7 @@ function showConfirm(msg, okLabel){
     const okBtn = document.getElementById('confirmOk');
     const cancelBtn = document.getElementById('confirmCancel');
     okBtn.textContent = okLabel || 'Delete';
+    okBtn.style.background = tone === 'go' ? 'var(--accent)' : 'var(--warn)';
     function cleanup(result){
       modal.style.display = 'none';
       okBtn.removeEventListener('click', onOk);
@@ -1408,16 +1430,23 @@ function openSheet(dateStr){
   $('#sMore').hidden = true; $('#sMoreToggle').setAttribute('aria-expanded', 'false'); $('#sPad').hidden = false;
   $('#sForOther').setAttribute('aria-checked', 'false');
   renderSheetChoices();
-  // the page behind stays still while the sheet is up
+  // the page behind stays still and out of reach (screen readers, keyboard) while the sheet is up
   document.documentElement.classList.add('sheet-open');
+  sheetOpener = document.activeElement;
+  $('#scroller').inert = true; $('.tabbar').inert = true;
   $('#scrim').hidden = false; $('#sheet').hidden = false;
   void $('#sheet').offsetWidth; // paint the closed position first so the slide-up animates
   $('#scrim').classList.add('show'); $('#sheet').classList.add('show');
+  $('#sheet').focus({ preventScroll:true });
 }
+let sheetOpener = null;
 function closeSheet(){
   $('#scrim').classList.remove('show'); $('#sheet').classList.remove('show');
   if(document.activeElement && $('#sheet').contains(document.activeElement)) document.activeElement.blur();
   document.documentElement.classList.remove('sheet-open');
+  $('#scroller').inert = false; $('.tabbar').inert = false;
+  if(sheetOpener && document.contains(sheetOpener)) sheetOpener.focus({ preventScroll:true });
+  sheetOpener = null;
   setTimeout(()=>{ $('#scrim').hidden = true; $('#sheet').hidden = true; }, 350);
 }
 function sheetTarget(){
@@ -1433,11 +1462,12 @@ function renderSheetChoices(){
   const sugg = suggestFor(allEntries(), sheetMasa, todayStr(), 3).filter(s => !have.has(s.item + '|' + s.amt));
   sheetQuick = tpls.concat(sugg);
   $('#sTpls').hidden = !sheetQuick.length;
-  $('#sTpls').innerHTML = sheetQuick.map((t,i) => `<button type="button" class="chip${i >= tpls.length ? ' sugg' : ''}" data-q="${i}" style="color:${catColor(t.cat)}">${catIcon(t.cat)}<span>${esc(t.item)} ${fmt(t.amt)}</span></button>`).join('');
+  $('#sTpls').innerHTML = '<span class="chips-label">Tap to log</span>' + sheetQuick.map((t,i) => `<button type="button" class="chip quick${i >= tpls.length ? ' sugg' : ''}" data-q="${i}" style="color:${catColor(t.cat)}" aria-label="Log ${esc(t.item)} ${fmt(t.amt)}">${catIcon(t.cat)}<span><b>${fmt(t.amt)}</b> ${esc(t.item)}</span></button>`).join('');
 }
 let sheetQuick = [];
 // adds one entry to the sheet's day; "paid for someone" also records a debt owed to you
 function logEntry(entry){
+  if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
   const target = sheetTarget();
   const day = dayById(target);
   if(!day){ toast('Pick a day inside this cycle'); return; }
@@ -1445,12 +1475,17 @@ function logEntry(entry){
   freshKey = target + '_' + (day.entries.length-1);
   state.lastCat = entry.cat; state.lastMasa = entry.masa;
   let msg = 'Saved ' + fmt(entry.amt) + (target !== todayStr() ? ' to ' + formatDateMY(target) : '');
-  if(sheetForOther){
-    state.debts.push({ id: Date.now(), dir:'owed', name: entry.item || 'Someone', amt: entry.amt,
-      note:'paid for them', date: target, paid:false, paidDate:null });
-    msg += ' · added to Debts';
-  }
-  saveState(); closeSheet(); render(); toast(msg);
+  const debt = sheetForOther ? { id: Date.now(), dir:'owed', name: entry.item || 'Someone', amt: entry.amt,
+    note:'paid for them', date: target, paid:false, paidDate:null } : null;
+  if(debt){ state.debts.push(debt); msg += ' · added to Debts'; }
+  saveState(); closeSheet(); render();
+  // like delete, any money written can be taken back for a few seconds
+  toast(msg, 'Undo', ()=>{
+    const d2 = dayById(target), i = d2 ? d2.entries.indexOf(entry) : -1;
+    if(i >= 0) d2.entries.splice(i, 1);
+    if(debt) state.debts = state.debts.filter(x => x !== debt);
+    saveState(); render();
+  });
 }
 function saveSheet(){
   const amt = Number(sheetCents || 0) / 100;
@@ -1494,11 +1529,19 @@ $('#sCats').addEventListener('click', e=>{
   sheetCat = b.dataset.cat;
   $('#sCats').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
 });
-// a shortcut saves straight away with its own category, time, note and amount
+// a shortcut saves straight away with its own category, time, note and amount; with an amount
+// already typed it only fills in the category and note, so the typed amount is kept
 $('#sTpls').addEventListener('click', e=>{
   const b = e.target.closest('[data-q]');
   const t = b && sheetQuick[b.dataset.q];
-  if(t) logEntry({ cat:t.cat, masa:t.masa, item:t.item, amt:t.amt });
+  if(!t) return;
+  if(sheetCents){
+    sheetCat = t.cat; sheetMasa = t.masa || sheetMasa; $('#sNote').value = t.item;
+    renderSheetChoices();
+    toast('Filled in ' + t.item + '. Your amount stays');
+    return;
+  }
+  logEntry({ cat:t.cat, masa:t.masa, item:t.item, amt:t.amt });
 });
 $('#sDay').addEventListener('click', e=>{
   const b = e.target.closest('[data-day]'); if(!b) return;
@@ -1959,6 +2002,10 @@ function render(){
     <div class="hero-label">Left this cycle</div>
     <div class="hero-num${spendableBalance>=0?'':' neg'}"><small>RM</small>${num(spendableBalance)}</div>`;
 
+  requestAnimationFrame(()=>{
+    const hn = $('#summaryCard .hero-num');
+    if(hn) hn.classList.toggle('long', hn.textContent.length > 10); // "RM" + 8 characters fits a 393px phone at 54px
+  });
   $('#summaryCard').innerHTML = `
     ${endedHtml}
     ${heroOrCycle}
@@ -2274,6 +2321,7 @@ function repeatEntry(dateStr, j){
 }
 let swipe = null, swipeJustEnded = false;
 $('section[data-screen="today"]').addEventListener('pointerdown', e=>{
+  if(swipe) return; // a second finger never takes over a swipe in progress
   const row = e.target.closest('.entry-item[data-key]');
   if(!row || e.target.closest('button, input, select')) return;
   swipe = { row, x: e.clientX, y: e.clientY, dx: 0, on: false };
@@ -2291,18 +2339,21 @@ $('section[data-screen="today"]').addEventListener('pointermove', e=>{
   swipe.row.style.transform = `translateX(${dx}px)`;
   swipe.row.dataset.swipe = dx < -60 ? 'del' : dx > 60 ? 'again' : '';
 });
-function endSwipe(){
+function endSwipe(e, commit = true){
   if(!swipe) return;
   const { row, dx, on } = swipe; swipe = null;
   if(!on) return;
   swipeJustEnded = true; setTimeout(()=>{ swipeJustEnded = false; }, 50);
   row.classList.remove('swiping'); row.style.transform = ''; row.dataset.swipe = '';
   const key = row.dataset.key, i = key.lastIndexOf('_');
+  if(!commit) return;
   if(dx < -90) delEntry(key.slice(0, i), parseInt(key.slice(i+1)));
   else if(dx > 90) repeatEntry(key.slice(0, i), parseInt(key.slice(i+1)));
 }
 $('section[data-screen="today"]').addEventListener('pointerup', endSwipe);
-$('section[data-screen="today"]').addEventListener('pointercancel', endSwipe);
+$('section[data-screen="today"]').addEventListener('pointercancel', e => endSwipe(e, false));
+$('section[data-screen="today"]').addEventListener('lostpointercapture', e => endSwipe(e, false));
+window.addEventListener('blur', ()=> endSwipe(null, false));
 // the tap that ends a swipe must not also open the editor
 $('section[data-screen="today"]').addEventListener('click', e=>{ if(swipeJustEnded){ e.stopPropagation(); e.preventDefault(); } }, true);
 
