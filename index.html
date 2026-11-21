@@ -74,6 +74,7 @@
   .stat-val{font-size:15px; font-weight:600;}
   .pos{color:var(--good);} .neg{color:var(--warn);}
   .day-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .day-date{margin-left:8px; font-size:13px; font-weight:500; color:var(--muted);}
   .day-title{font-weight:700; font-size:14.5px;}
   .day-badge{font-size:11.5px; color:var(--muted); background:var(--bg); border:1px solid var(--line); padding:2px 8px; border-radius:20px;}
   .day-badge.over{color:var(--warn); border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--bg)); font-weight:700;}
@@ -111,7 +112,6 @@
   .week-days{display:flex; flex-direction:column; gap:8px; margin-top:8px;}
   .week-days.anim-in{animation:fadeInEntry .25s ease;}
   details:not([open]) > .week-days{display:none;}
-  .day-card-cuti{background:color-mix(in srgb, var(--warn) 6%, var(--surface)); border-color:color-mix(in srgb, var(--warn) 25%, var(--line));}
 
   /* top-level sections (misc + month) read as peers, not week sub-headers */
   .top-section{margin-top:10px;}
@@ -413,6 +413,7 @@
     <div id="summaryCard"></div>
     <div class="streak" id="streak"></div>
     <div id="dueList"></div>
+    <div id="todayBox"></div>
     <div class="card recap" id="recap" hidden></div>
 
     <details class="week-block top-section" id="monthAccordion" open>
@@ -1570,6 +1571,8 @@ function render(){
   captureOpenWeeks();
   const scrollY = $('#scroller').scrollTop;
   const daysEl = $('#days');
+  const todayScreen = $('section[data-screen="today"]'); // day cards live in #days and #todayBox
+  let todayHtml = '';
   daysEl.innerHTML = '';
   let totalSpent = 0;
 
@@ -1613,12 +1616,10 @@ function render(){
     const canHide = dateStr === lastFuture;
     const dayX = (canHide || day.entries.length)
       ? `<button class="del-x" data-delwholeday="${dateStr}" title="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}" aria-label="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}">✕</button>` : '';
-    const dow = dateStr ? new Date(dateStr+'T00:00:00').getDay() : -1;
-    const isCuti = dow === 0 || dow === 6; // Saturday & Sunday
     const cardHtml = `
-      <div class="card${isCuti ? ' day-card-cuti' : ''}"${isToday ? ' id="todayCard"' : ''}>
+      <div class="card"${isToday ? ' id="todayCard"' : ''}>
         <div class="day-head">
-          <span class="day-title">${dateLabel}</span>
+          <span class="day-title">${isToday ? 'Today<span class="day-date">' + dateLabel + '</span>' : dateLabel}</span>
           <span style="display:flex;align-items:center;gap:8px;">
             <span class="day-badge${isOver ? ' over' : ''}" title="Daily budget ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? (carryIn > 0 ? ' plus ' + fmt(carryIn) + ' saved on earlier days' : ' minus ' + fmt(-carryIn) + ' overspent earlier') : ''}">${fmt(dayTotal)} of ${fmt(Math.max(dayBudget, 0))}</span>
             ${dayX}
@@ -1659,7 +1660,8 @@ function render(){
         <button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>
       </div>
     `;
-    weekCards[wk].push(cardHtml);
+    // today's card leads the Today screen; the cycle list keeps every other day
+    if(isToday) todayHtml = cardHtml; else weekCards[wk].push(cardHtml);
   });
 
   // revealing the next day lives as a small + in the month header, not as a
@@ -1668,13 +1670,12 @@ function render(){
   if(addDayBtn) addDayBtn.style.display = (visibleFuture.length < future.length) ? 'flex' : 'none';
 
   weekOrder.forEach((wk, idx)=>{
-    const isLast = idx === weekOrder.length-1;
+    if(!weekCards[wk].length) return; // a week whose only shown day is today
     const det = document.createElement('details');
     det.className = 'week-block';
     det.dataset.weekkey = wk;
-    // keep whichever weeks the user had open; only default-open the last week
-    // on the very first render, so editing an older day doesn't collapse it
-    const wasOpen = openWeeks.hasOwnProperty(wk) ? openWeeks[wk] : isLast;
+    // weeks start closed (today has its own card above); keep whichever the user opened
+    const wasOpen = !!openWeeks[wk];
     if(wasOpen) det.setAttribute('open','');
     const wkBudget = idealPerDayTarget * (weekDayCount[wk]||0);
     const wkOver = weekTotals[wk] > wkBudget;
@@ -1682,27 +1683,29 @@ function render(){
     daysEl.appendChild(det);
   });
 
+  $('#todayBox').innerHTML = todayHtml;
+
   if(weekOrder.length === 0){
     daysEl.innerHTML = (m.startDate && m.startDate > todayS)
       ? '<div class="empty">This cycle hasn\'t started yet.</div>'
       : '<div class="empty">Set both dates above to generate the days.</div>';
   }
 
-  daysEl.querySelectorAll('[data-editidx]').forEach(b=>{
+  todayScreen.querySelectorAll('[data-editidx]').forEach(b=>{
     b.addEventListener('click', ()=>{ editingEntry = b.dataset.editidx; render(); });
   });
-  daysEl.querySelectorAll('[data-editenter]').forEach(inp=>{
+  todayScreen.querySelectorAll('[data-editenter]').forEach(inp=>{
     inp.addEventListener('keydown', (e)=>{
       if(e.key !== 'Enter') return;
       e.preventDefault();
-      const btn = daysEl.querySelector('[data-saveedit="' + inp.dataset.editenter + '"]');
+      const btn = todayScreen.querySelector('[data-saveedit="' + inp.dataset.editenter + '"]');
       if(btn) btn.click();
     });
   });
-  daysEl.querySelectorAll('[data-canceledit]').forEach(b=>{
+  todayScreen.querySelectorAll('[data-canceledit]').forEach(b=>{
     b.addEventListener('click', ()=>{ editingEntry = null; render(); });
   });
-  daysEl.querySelectorAll('[data-saveedit]').forEach(b=>{
+  todayScreen.querySelectorAll('[data-saveedit]').forEach(b=>{
     b.addEventListener('click', ()=>{
       const key = b.dataset.saveedit;
       const i = key.lastIndexOf('_');
@@ -1729,10 +1732,10 @@ function render(){
       saveState(); render();
     });
   });
-  daysEl.querySelectorAll('[data-addfor]').forEach(b=>{
+  todayScreen.querySelectorAll('[data-addfor]').forEach(b=>{
     b.addEventListener('click', ()=> openSheet(b.dataset.addfor));
   });
-  daysEl.querySelectorAll('[data-delidx]').forEach(b=>{
+  todayScreen.querySelectorAll('[data-delidx]').forEach(b=>{
     b.addEventListener('click', ()=>{
       const idx = b.dataset.delidx.lastIndexOf('_');
       const dateStr = b.dataset.delidx.slice(0, idx);
@@ -1740,7 +1743,7 @@ function render(){
       delEntry(dateStr, j);
     });
   });
-  daysEl.querySelectorAll('[data-delwholeday]').forEach(b=>{
+  todayScreen.querySelectorAll('[data-delwholeday]').forEach(b=>{
     b.addEventListener('click', ()=> delWholeDay(b.dataset.delwholeday));
   });
 
@@ -2270,12 +2273,12 @@ function repeatEntry(dateStr, j){
   });
 }
 let swipe = null, swipeJustEnded = false;
-$('#days').addEventListener('pointerdown', e=>{
+$('section[data-screen="today"]').addEventListener('pointerdown', e=>{
   const row = e.target.closest('.entry-item[data-key]');
   if(!row || e.target.closest('button, input, select')) return;
   swipe = { row, x: e.clientX, y: e.clientY, dx: 0, on: false };
 });
-$('#days').addEventListener('pointermove', e=>{
+$('section[data-screen="today"]').addEventListener('pointermove', e=>{
   if(!swipe) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
   if(!swipe.on){
@@ -2298,10 +2301,10 @@ function endSwipe(){
   if(dx < -90) delEntry(key.slice(0, i), parseInt(key.slice(i+1)));
   else if(dx > 90) repeatEntry(key.slice(0, i), parseInt(key.slice(i+1)));
 }
-$('#days').addEventListener('pointerup', endSwipe);
-$('#days').addEventListener('pointercancel', endSwipe);
+$('section[data-screen="today"]').addEventListener('pointerup', endSwipe);
+$('section[data-screen="today"]').addEventListener('pointercancel', endSwipe);
 // the tap that ends a swipe must not also open the editor
-$('#days').addEventListener('click', e=>{ if(swipeJustEnded){ e.stopPropagation(); e.preventDefault(); } }, true);
+$('section[data-screen="today"]').addEventListener('click', e=>{ if(swipeJustEnded){ e.stopPropagation(); e.preventDefault(); } }, true);
 
 // first run: nothing set up yet, so Today asks for the three things a cycle needs
 function isFresh(){ const m = cur(); return !m.endDate && !m.startAmt && !state.history.length; }
@@ -2512,7 +2515,6 @@ if(!cur().endDate && !isFresh()) showTab('settings');
 
 setTimeout(()=>{
   if(location.hash === '#log') openSheet();
-  else if(cur().endDate) goToToday();
   celebrateYesterday();
   cloudStart();
 }, 50);
