@@ -1,19 +1,19 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-21T00:00:00+08:00",
+  "generatedAt": "2026-11-21T10:00:00+08:00",
   "title": "Design System: Money Tracker",
   "extensions": {
     "colorMeta": {
       "ringgit-green": { "role": "primary", "displayName": "Ringgit Green", "canonical": "#2f6b4f", "tonalRamp": ["#0f2219", "#173627", "#214b37", "#2f6b4f", "#4a8a6b", "#73a98d", "#a6cbb7", "#dcece3"] },
       "ringgit-green-dark": { "role": "primary", "displayName": "Ringgit Green (dark mode)", "canonical": "#5fa883" },
-      "ember": { "role": "secondary", "displayName": "Ember", "canonical": "#b4542a", "tonalRamp": ["#3a1709", "#5c2611", "#83391b", "#b4542a", "#cc7550", "#df9d80", "#edc6b4", "#f8e9e2"] },
+      "ember": { "role": "secondary", "displayName": "Ember", "canonical": "#a84d26", "tonalRamp": ["#3a1709", "#5c2611", "#83391b", "#a84d26", "#cc7550", "#df9d80", "#edc6b4", "#f8e9e2"] },
       "ember-dark": { "role": "secondary", "displayName": "Ember (dark mode)", "canonical": "#e08a5c" },
       "ember-wash": { "role": "secondary", "displayName": "Ember Wash", "canonical": "#f6e6dc" },
       "ledger-paper": { "role": "neutral", "displayName": "Ledger Paper", "canonical": "#f6f4ee", "tonalRamp": ["#121714", "#2b342e", "#4a554e", "#6b7a72", "#a3aa9f", "#dfdbce", "#eeede6", "#f6f4ee"] },
       "page-white": { "role": "neutral", "displayName": "Page White", "canonical": "#ffffff" },
       "tray": { "role": "neutral", "displayName": "Tray", "canonical": "#eeede6" },
       "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#1c2b24" },
-      "sage-muted": { "role": "neutral", "displayName": "Sage Muted", "canonical": "#6b7a72" },
+      "sage-muted": { "role": "neutral", "displayName": "Sage Muted", "canonical": "#5f6d66" },
       "rule-line": { "role": "neutral", "displayName": "Rule Line", "canonical": "#dfdbce" },
       "cat-food": { "role": "tertiary", "displayName": "Food & Drink", "canonical": "#e0915a" },
       "cat-transport": { "role": "tertiary", "displayName": "Transport", "canonical": "#5b9bd5" },
@@ -71,7 +71,7 @@
       "refersTo": "button-ghost",
       "description": "Secondary actions such as New cycle and + Add expense.",
       "html": "<button class=\"ds-btn-ghost\">+ Add expense</button>",
-      "css": ".ds-btn-ghost { background: transparent; color: var(--muted, #6b7a72); border: 1px dashed var(--line, #dfdbce); font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 10px 12px; border-radius: 8px; cursor: pointer; } .ds-btn-ghost:active { transform: scale(.96); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--accent, #2f6b4f); outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { background: transparent; color: var(--muted, #5f6d66); border: 1px dashed var(--line, #dfdbce); font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; padding: 10px 12px; border-radius: 8px; cursor: pointer; } .ds-btn-ghost:active { transform: scale(.96); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--accent, #2f6b4f); outline-offset: 2px; }"
     },
     {
       "name": "Category Chip",
@@ -95,7 +95,7 @@
       "refersTo": "keypad-key",
       "description": "The add sheet's own number pad; the iOS keyboard never opens for an amount.",
       "html": "<div class=\"ds-pad\"><button class=\"ds-key\">1</button><button class=\"ds-key\">2</button><button class=\"ds-key\">3</button><button class=\"ds-key ds-fn\">00</button><button class=\"ds-key\">0</button><button class=\"ds-key ds-fn\">&#9003;</button></div>",
-      "css": ".ds-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 280px; } .ds-key { height: 52px; border: 0; border-radius: 14px; background: var(--surface-2, #eeede6); color: var(--ink, #1c2b24); font: 600 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-key:active { background: var(--line, #dfdbce); transform: scale(.96); } .ds-key.ds-fn { background: none; color: var(--muted, #6b7a72); font-size: 19px; } .ds-key:focus-visible { outline: 2px solid var(--accent, #2f6b4f); outline-offset: 2px; }"
+      "css": ".ds-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 280px; } .ds-key { height: 52px; border: 0; border-radius: 14px; background: var(--surface-2, #eeede6); color: var(--ink, #1c2b24); font: 600 24px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-key:active { background: var(--line, #dfdbce); transform: scale(.96); } .ds-key.ds-fn { background: none; color: var(--muted, #5f6d66); font-size: 19px; } .ds-key:focus-visible { outline: 2px solid var(--accent, #2f6b4f); outline-offset: 2px; }"
     },
     {
       "name": "Tab Bar",
@@ -103,7 +103,7 @@
       "refersTo": "tab",
       "description": "Bottom navigation with the green add button in the middle.",
       "html": "<nav class=\"ds-tabbar\"><button class=\"ds-tab is-on\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z\"/></svg>Today</button><button class=\"ds-tab\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/><path d=\"M12 7.5V12l3 2\"/></svg>History</button><button class=\"ds-add\" aria-label=\"Add expense\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"/></svg></button><button class=\"ds-tab\"><svg viewBox=\"0 0 24 24\"><rect x=\"4\" y=\"8\" width=\"16\" height=\"11\" rx=\"2.5\"/></svg>Money</button><button class=\"ds-tab\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>Settings</button></nav>",
-      "css": ".ds-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; width: 360px; padding: 6px 12px; background: color-mix(in srgb, var(--surface, #ffffff) 88%, transparent); backdrop-filter: blur(18px); border-top: 1px solid var(--line, #dfdbce); } .ds-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; font: 500 10.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--muted, #6b7a72); cursor: pointer; } .ds-tab.is-on { color: var(--accent, #2f6b4f); } .ds-tab svg, .ds-add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ds-add { justify-self: center; width: 54px; height: 54px; border: 0; border-radius: 18px; background: var(--accent, #2f6b4f); color: var(--accent-ink, #ffffff); display: grid; place-items: center; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent, #2f6b4f) 35%, transparent); cursor: pointer; } .ds-add svg { width: 26px; height: 26px; stroke-width: 2.2; } .ds-tab:focus-visible, .ds-add:focus-visible { outline: 2px solid var(--accent, #2f6b4f); outline-offset: 2px; }"
+      "css": ".ds-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; width: 360px; padding: 6px 12px; background: color-mix(in srgb, var(--surface, #ffffff) 88%, transparent); backdrop-filter: blur(18px); border-top: 1px solid var(--line, #dfdbce); } .ds-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; font: 500 10.5px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--muted, #5f6d66); cursor: pointer; } .ds-tab.is-on { color: var(--accent, #2f6b4f); } .ds-tab svg, .ds-add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ds-add { justify-self: center; width: 54px; height: 54px; border: 0; border-radius: 18px; background: var(--accent, #2f6b4f); color: var(--accent-ink, #ffffff); display: grid; place-items: center; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent, #2f6b4f) 35%, transparent); cursor: pointer; } .ds-add svg { width: 26px; height: 26px; stroke-width: 2.2; } .ds-tab:focus-visible, .ds-add:focus-visible { outline: 2px solid var(--accent, #2f6b4f); outline-offset: 2px; }"
     },
     {
       "name": "Card",

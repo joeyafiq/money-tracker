@@ -6,7 +6,7 @@ colors:
   ringgit-green-dark: "#5fa883"
   on-green: "#ffffff"
   on-green-dark: "#0e1512"
-  ember: "#b4542a"
+  ember: "#a84d26"
   ember-dark: "#e08a5c"
   ember-wash: "#f6e6dc"
   ember-wash-dark: "#2e211a"
@@ -18,7 +18,7 @@ colors:
   tray-dark: "#222a24"
   ink: "#1c2b24"
   ink-dark: "#edf1ee"
-  sage-muted: "#6b7a72"
+  sage-muted: "#5f6d66"
   sage-muted-dark: "#93a39a"
   rule-line: "#dfdbce"
   rule-line-dark: "#2b342e"
@@ -153,7 +153,7 @@ A green-biased neutral ledger with one confident money green and a single warm w
 - **Ringgit Green** (light `{colors.ringgit-green}`, dark `{colors.ringgit-green-dark}`): the only action colour. Primary buttons, the Save button, the add button in the tab bar, the active tab, selected switches, "under pace" and "within budget" states, and the fill of progress bars. Text on it uses On-Green.
 
 ### Secondary
-- **Ember** (light `{colors.ember}`, dark `{colors.ember-dark}`): over budget, overdue, over limit, delete. Its wash (**Ember Wash**) backs the due-reminder card and the streak chip.
+- **Ember** (light `{colors.ember}`, dark `{colors.ember-dark}`): over budget, overdue, over limit, delete. Its wash (**Ember Wash**) backs the due-reminder card. Good news (the streak, spending less than last cycle) is Ringgit Green; owing money that is not yet late, and spending more than last cycle, stay neutral.
 
 ### Neutral
 - **Ledger Paper** (`{colors.ledger-paper}` / `{colors.ledger-paper-dark}`): the page background behind everything.
@@ -254,7 +254,7 @@ The one place money comes in. Slides up from the bottom over a dimmed page (350m
 "Left to spend today" in Body Sage Muted, the Display figure with a muted "RM", then a subline in Body with key figures in Ink. Turns Ember with "Over budget today" when negative. A 6px Tray track below shows spending against an even-pace marker.
 
 ### Day Heatmap
-A 7-column grid of square, 10px-rounded day cells. Empty days are Tray; light days take 30% green, days within budget 62% green, days over budget 55% Ember. Future days are dashed outlines; today gets a 2px Ink outline.
+A 7-column grid of square, 10px-rounded day cells. Empty days are Tray; light days take 22% green, days within budget 68% green, days over budget 55% Ember with an Ink dot, so the state never rests on colour alone; each cell names its date, amount and state for screen readers. Future days are dashed outlines; today gets a 2px Ink outline.
 
 ## Do's and Don'ts
 

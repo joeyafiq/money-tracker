@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   :root{
-    --bg:#f6f4ee; --surface:#ffffff; --ink:#1c2b24; --muted:#6b7a72;
+    --bg:#f6f4ee; --surface:#ffffff; --ink:#1c2b24; --muted:#5f6d66;
     --line:#dfdbce; --accent:#2f6b4f; --accent-ink:#ffffff;
-    --warn:#b4542a; --good:#2f6b4f; --shadow:0 1px 2px rgba(28,43,36,.06);
+    --warn:#a84d26; --good:#2f6b4f; --shadow:0 1px 2px rgba(28,43,36,.06);
     --surface-2:#eeede6; --warn-soft:#f6e6dc; --scrim:rgba(10,16,12,.38);
     color-scheme: light;
   }
@@ -170,7 +170,7 @@
   .debt-meta{font-size:11px; color:var(--muted); margin-top:2px;}
   .debt-right{flex-shrink:0; display:flex; align-items:center; gap:6px; white-space:nowrap;}
   .debt-amt{font-weight:700; font-size:13.5px;}
-  .debt-owe{color:var(--warn);}
+  .debt-owe{color:var(--ink);} /* owing on time is a fact, not a problem; overdue rows say so in Ember */
   .debt-owed{color:var(--good);}
   .debt-sum-row{display:flex; justify-content:space-between; font-size:13px; padding:6px 0;}
   .debt-sum-wrap{border-bottom:1px solid var(--line); margin-bottom:8px; padding-bottom:4px;}
@@ -203,6 +203,7 @@
   .more-stats[open] > summary .arrow{transform:rotate(90deg);}
   /* 16px stops iOS Safari zooming the page whenever a field is focused */
   input, select, textarea{font-size:16px !important; font-family:inherit;}
+  ::placeholder{color:var(--muted); opacity:1;}
   select{width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink);}
   .del:active, .ename:active{background:var(--line);}
   .eamt{font-weight:600; margin-right:4px;}
@@ -327,7 +328,7 @@
   .hero-num.long{font-size:42px;}
   .chip.sugg{border-style:dashed; border-color:color-mix(in srgb, currentColor 45%, transparent);}
   .streak:empty{display:none;}
-  .streak{display:inline-flex; align-items:center; gap:6px; margin:-6px 0 14px; padding:6px 11px 6px 9px; border-radius:20px; font-size:13px; font-weight:600; color:var(--warn); background:var(--warn-soft);}
+  .streak{display:inline-flex; align-items:center; gap:6px; margin:-6px 0 14px; padding:6px 11px 6px 9px; border-radius:20px; font-size:13px; font-weight:600; color:var(--good); background:color-mix(in srgb, var(--good) 14%, var(--surface));}
   .streak svg.i{width:16px; height:16px;}
   .recap{background:var(--accent-soft, color-mix(in srgb, var(--accent) 12%, var(--surface)));}
   .recap-top{display:flex; justify-content:space-between; align-items:center;}
@@ -343,8 +344,10 @@
   .heat-dow{font-size:11px; color:var(--muted); text-align:center;}
   .heat{aspect-ratio:1; max-width:100%; padding:0; border-radius:10px; font-size:12.5px; font-weight:600; display:grid; place-items:center;
     background:var(--surface-2); color:var(--muted);}
-  .heat.l1{background:color-mix(in srgb, var(--good) 30%, var(--surface-2)); color:var(--ink);}
-  .heat.l2{background:color-mix(in srgb, var(--good) 62%, var(--surface-2)); color:var(--ink);}
+  .heat.l1{background:color-mix(in srgb, var(--good) 22%, var(--surface-2)); color:var(--ink);}
+  .heat.l2{background:color-mix(in srgb, var(--good) 68%, var(--surface-2)); color:var(--ink);}
+  .heat.over{position:relative;}
+  .heat.over::after{content:""; position:absolute; bottom:4px; width:5px; height:5px; border-radius:50%; background:var(--ink);}
   .heat.over{background:color-mix(in srgb, var(--warn) 55%, var(--surface-2)); color:var(--ink);}
   .heat.future{background:none; border:1px dashed var(--line);}
   .heat.today{outline:2px solid var(--ink); outline-offset:1px;}
@@ -438,7 +441,7 @@
     <div class="card" id="heatCard" hidden>
       <div class="month-title card-title">This cycle, day by day</div>
       <div class="heat-grid" id="heatGrid"></div>
-      <div class="heat-legend"><span><i class="heat l1"></i>Light</span><span><i class="heat l2"></i>Within budget</span><span><i class="heat over"></i>Over</span></div>
+      <div class="heat-legend"><span><i class="heat l1"></i>Light</span><span><i class="heat l2"></i>Within budget</span><span><i class="heat over"></i>Over (dot)</span></div>
     </div>
     <div class="card" id="categoryCard"></div>
     <div class="card" id="trendCard" style="display:none;">
@@ -1863,7 +1866,8 @@ function render(){
     if(!prevDays) return '';
     const diff = (catTotals[c]||0) - (prevCat[c]||0);
     if(Math.abs(diff) < 0.005) return '';
-    return ` <span style="font-size:11px; color:${diff>0?'var(--warn)':'var(--good)'};">${diff>0?'+':'−'}${fmt(Math.abs(diff))} vs last</span>`;
+    // spending more than last cycle is information, not a fault; spending less is the good news
+    return ` <span style="font-size:11px; color:${diff>0?'var(--muted)':'var(--good)'};">${diff>0?'+':'−'}${fmt(Math.abs(diff))} vs last</span>`;
   };
   $('#categoryCard').innerHTML = catEntries.length === 0
     ? '<div class="month-title" style="font-size:14.5px; margin-bottom:6px;">By category</div><div class="empty" style="padding:10px 0;">Nothing spent yet</div>'
@@ -2246,7 +2250,7 @@ function renderStreakAndRecap(streak){
   box.hidden = false;
   box.innerHTML = `<div class="recap-top"><span class="hero-label">Last week</span><button class="icon-btn" id="recapClose" aria-label="Close weekly recap"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="recap-num">${fmt(w.total)}</div>
-    <div class="hero-sub">${w.prevTotal > 0 ? `<b class="${diff > 0 ? 'neg' : 'pos'}">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}</b> vs the week before · ` : ''}most on <b>${esc(w.topCat)}</b> (${fmt(w.topAmt)})</div>`;
+    <div class="hero-sub">${w.prevTotal > 0 ? `<b class="${diff > 0 ? '' : 'pos'}">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}</b> vs the week before · ` : ''}most on <b>${esc(w.topCat)}</b> (${fmt(w.topAmt)})</div>`;
   $('#recapClose').addEventListener('click', ()=>{ state.recapSeen = monday; saveState(); box.hidden = true; });
 }
 
@@ -2259,7 +2263,7 @@ function renderHeat(){
   m.days.forEach(d => {
     const spent = d.entries.reduce((s,e)=> s + e.amt, 0);
     const lvl = d.date > today ? 'future' : heatLevel(spent, budgetCtx.base);
-    cells.push(`<button type="button" class="heat ${lvl}${d.date === today ? ' today' : ''}" data-heat="${d.date}" data-spent="${spent}">${Number(d.date.slice(8))}</button>`);
+    cells.push(`<button type="button" class="heat ${lvl}${d.date === today ? ' today' : ''}" data-heat="${d.date}" data-spent="${spent}" aria-label="${formatDateMY(d.date)}: ${lvl === 'future' ? 'still to come' : fmt(spent) + ' of ' + fmt(budgetCtx.base) + (lvl === 'over' ? ', over budget' : lvl === 'none' ? ', nothing spent' : ', within budget')}">${Number(d.date.slice(8))}</button>`);
   });
   $('#heatGrid').innerHTML = ['M','T','W','T','F','S','S'].map(x => `<span class="heat-dow">${x}</span>`).join('') + cells.join('');
 }
