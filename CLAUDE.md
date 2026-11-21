@@ -47,6 +47,7 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - **`render()` rebuilds everything** on each change. Open weeks, the "More stats" toggle, the limits toggle and scroll position are saved and restored explicitly. Anything new that the user opens/expands must be preserved the same way.
 - **`const` before use:** a `const` referenced inside the startup `normalize()` IIFE must be declared above it (TDZ broke the whole page once).
 - Budget per day = (available − `reserved(m)`) ÷ days, where `reserved` = savingsTarget + savingsCarried. Unspent/overspent rolls into the next day as a carry chip.
+- **One per-day figure:** "a day until payday" is always `perDayAfter(spendable left, days incl. today, 0)`, shown with that exact wording in the hero, the sheet and More stats. `heroMode()` makes it the hero when today's carry is over 3× the daily budget (then "left today" becomes the subline); otherwise the hero is "Left to spend today". Day badges read "spent of today's budget" (base + carry); never "pace", "base" or bare "+N".
 - Savings accumulate: on a new cycle, what was actually kept of last cycle's reserve (`min(leftover, reserved(prev))`) becomes the new `savingsCarried`, so it never turns into daily budget.
 - The first `render()` is wrapped in try/catch so the loading skeleton always goes away; `normalize()` backfills `history`, `monthNum`, `days` for partial restore files.
 - Debt instalment due dates clamp day 29–31 to the month's last day.

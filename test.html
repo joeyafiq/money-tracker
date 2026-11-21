@@ -78,6 +78,12 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('perDayAfter after RM80', w.perDayAfter(1000, 10, 80), 92);
   eq('perDayAfter with no days left', w.perDayAfter(50, 0, 80), -30);
 
+  // which number leads Today: per-day takes over when carry passes 3x the daily budget
+  eq('heroMode normal day', w.heroMode(120, 30, 85, 10), 'today');
+  eq('heroMode big carry', w.heroMode(864.10, 451, 85, 3), 'perday');
+  eq('heroMode last day stays today', w.heroMode(864.10, 451, 85, 1), 'today');
+  eq('heroMode over budget stays today', w.heroMode(-20, 451, 85, 3), 'today');
+
   // suggestions: seen at least twice in 45 days, this time of day first
   const rows = [
     {date:'2026-11-19', e:{cat:'Food & Drink', masa:'Morning', item:'Roti canai', amt:3.5}},

@@ -76,9 +76,6 @@
   .day-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
   .day-title{font-weight:700; font-size:14.5px;}
   .day-badge{font-size:11.5px; color:var(--muted); background:var(--bg); border:1px solid var(--line); padding:2px 8px; border-radius:20px;}
-  .carry-chip{margin-left:5px; font-size:10.5px; font-weight:700; opacity:.85;}
-  .carry-chip.pos{color:var(--good);}
-  .carry-chip.neg{color:var(--warn);}
   .day-badge.over{color:var(--warn); border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--bg)); font-weight:700;}
   .entry-grid{display:grid; grid-template-columns:1fr 110px; gap:8px; margin-bottom:8px;}
   .entry-grid input[type=text], .entry-grid select{
@@ -542,7 +539,7 @@
         <span><span class="month-title" id="monthLabel"></span> <span class="rm" id="setupRecap"></span></span>
         <button class="btn-ghost btn-sm" id="toggleNewMonth" style="border-radius:20px;">New cycle</button>
       </div>
-      <label for="startAmt">Amount available (RM)</label>
+      <label for="startAmt">Pay for this cycle (RM)</label>
       <input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" style="margin-bottom:10px;">
       <label for="startDate">When can you start spending it?</label>
       <input type="date" id="startDate" style="margin-bottom:10px;">
@@ -550,8 +547,9 @@
       <input type="date" id="endDate" style="margin-bottom:10px;">
       <label for="savingsTarget">Savings target by end of cycle (RM) — optional</label>
       <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:10px;">
-      <label for="savingsCarried">Saved from past cycles (RM) — lower it to use savings</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00">
+      <label for="savingsCarried">Savings kept from past cycles (RM)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00" aria-describedby="savingsCarriedHelp">
+      <p class="sub" id="savingsCarriedHelp" style="margin-top:4px;">Lower this to move savings back into money you can spend.</p>
       <div class="carry-note" id="daysNote" style="font-weight:600; color:var(--ink); margin-top:8px;"></div>
       <div class="carry-note" id="carryNote"></div>
 
@@ -724,6 +722,11 @@ const MASA = ['Morning','Noon','Night','-'];
 function ymd(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// "8 Oct": for ranges, where the weekday adds nothing
+function shortDate(dateStr){
+  const d = new Date(dateStr+'T00:00:00');
+  return d.getDate() + ' ' + MON[d.getMonth()];
+}
 function formatDateMY(dateStr){
   const d = new Date(dateStr+'T00:00:00');
   return DOW[d.getDay()] + ', ' + d.getDate() + ' ' + MON[d.getMonth()];
@@ -1617,7 +1620,7 @@ function render(){
         <div class="day-head">
           <span class="day-title">${dateLabel}</span>
           <span style="display:flex;align-items:center;gap:8px;">
-            <span class="day-badge${isOver ? ' over' : ''}">${fmt(dayTotal)} / ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? `<span class="carry-chip ${carryIn>0?'pos':'neg'}">${carryIn>0?'+':'−'}${fmt(Math.abs(carryIn)).replace('RM','')}</span>` : ''}</span>
+            <span class="day-badge${isOver ? ' over' : ''}" title="Daily budget ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? (carryIn > 0 ? ' plus ' + fmt(carryIn) + ' saved on earlier days' : ' minus ' + fmt(-carryIn) + ' overspent earlier') : ''}">${fmt(dayTotal)} of ${fmt(Math.max(dayBudget, 0))}</span>
             ${dayX}
           </span>
         </div>
@@ -1675,7 +1678,7 @@ function render(){
     if(wasOpen) det.setAttribute('open','');
     const wkBudget = idealPerDayTarget * (weekDayCount[wk]||0);
     const wkOver = weekTotals[wk] > wkBudget;
-    det.innerHTML = `<summary>Week ${idx+1} <span class="rm" style="font-weight:600; ${wkOver?'color:var(--warn);':''}">${fmt(weekTotals[wk])} / ${fmt(wkBudget)}</span><span class="arrow">▶</span></summary><div class="week-days">${weekCards[wk].join('')}</div>`;
+    det.innerHTML = `<summary>Week ${idx+1} <span class="rm" style="font-weight:600; ${wkOver?'color:var(--warn);':''}">${fmt(weekTotals[wk])} of ${fmt(wkBudget)}</span><span class="arrow">▶</span></summary><div class="week-days">${weekCards[wk].join('')}</div>`;
     daysEl.appendChild(det);
   });
 
@@ -1746,7 +1749,6 @@ function render(){
   const spendableBalance = balance - reserved(m);
   const daysLogged = m.startDate ? withinCutoff.length : m.days.length;
   const daysLeft = Math.max(m.numDays - daysLogged, 0);
-  const avgPerDayLeft = daysLeft > 0 ? spendableBalance / daysLeft : spendableBalance;
   const idealPerDay = idealPerDayTarget;
   // days still to budget for, today included while it is part of the cycle
   budgetCtx = { spendable: spendableBalance, days: daysLeft + (todayLeft !== null ? 1 : 0), base: idealPerDayTarget };
@@ -1911,7 +1913,7 @@ function render(){
   if(m.carriedIn > 0) parts.push('carried over ' + fmt(m.carriedIn));
   if(extraSum > 0) parts.push('extra ' + fmt(extraSum));
   $('#carryNote').textContent = (m.carriedIn > 0 || extraSum > 0)
-    ? ('Available this cycle: ' + fmt(avail) + ' (' + parts.join(' + ') + ')')
+    ? ('Total this cycle: ' + fmt(avail) + ' (' + parts.join(' + ') + ')')
     : '';
 
   // compare what's spent with what an even pace would have spent by today
@@ -1926,8 +1928,8 @@ function render(){
         <div class="pace-mark" style="left:calc(${timePct}% - 1px)" title="Even pace for today"></div>
       </div>
       <div class="pace-note">
-        <span>${fmt(spendableBalance)} left this cycle${reserved(m) > 0 ? ' · ' + fmt(reserved(m)) + ' set aside' : ''}</span>
-        <span style="color:${paceDiff<0?'var(--warn)':'var(--good)'}; font-weight:600;">${paceDiff<0 ? fmt(-paceDiff)+' over pace' : fmt(paceDiff)+' under pace'}</span>
+        <span>${fmt(spendableBalance)} left until payday${reserved(m) > 0 ? ' · ' + fmt(reserved(m)) + ' saved' : ''}</span>
+        <span style="color:${paceDiff<0?'var(--warn)':'var(--good)'}; font-weight:600;">${paceDiff<0 ? fmt(-paceDiff)+' over plan' : 'On track'}</span>
       </div>
     </div>` : '';
 
@@ -1938,28 +1940,35 @@ function render(){
       <button class="btn-primary btn-sm" id="startNextBtn" style="width:auto; white-space:nowrap;">Start new cycle</button></div>` : '';
   const reserve = reserved(m);
   const num = n => fmt(Math.abs(n)).replace('RM', '');
+  // one per-day model everywhere: what is left, spread over every day to payday, today included
+  const perDay = perDayAfter(spendableBalance, budgetCtx.days, 0);
   const carryLine = Math.abs(todayCarry) < 0.005 ? ''
-    : todayCarry > 0 ? ` + <b>${fmt(todayCarry)}</b> saved on earlier days` : ` − <b>${fmt(-todayCarry)}</b> overspent earlier`;
-  const hero = todayLeft !== null ? `
+    : todayCarry > 0 ? `, plus <b>${fmt(todayCarry)}</b> saved on earlier days` : `, minus <b>${fmt(-todayCarry)}</b> overspent earlier`;
+  const hero = todayLeft === null ? null
+    : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days) === 'perday' ? `
+    <div class="hero-label">You can spend, every day until payday</div>
+    <div class="hero-num"><small>RM</small>${num(perDay)}</div>
+    <div class="hero-sub">Today alone you could spend up to <b>${fmt(todayLeft)}</b>, because you saved <b>${fmt(todayCarry)}</b> on earlier days.</div>` : `
     <div class="hero-label">${todayLeft >= 0 ? 'Left to spend today' : 'Over budget today'}</div>
     <div class="hero-num${todayLeft>=0?'':' neg'}"><small>RM</small>${num(todayLeft)}</div>
-    <div class="hero-sub">Daily budget <b>${fmt(idealPerDay)}</b>${carryLine}</div>` : `
+    <div class="hero-sub">Daily budget <b>${fmt(idealPerDay)}</b>${carryLine}.${budgetCtx.days > 1 ? ` Until payday: <b>${fmt(perDay)}</b> a day.` : ''}</div>`;
+  const heroOrCycle = hero || `
     <div class="hero-label">Left this cycle</div>
     <div class="hero-num${spendableBalance>=0?'':' neg'}"><small>RM</small>${num(spendableBalance)}</div>`;
 
   $('#summaryCard').innerHTML = `
     ${endedHtml}
-    ${hero}
+    ${heroOrCycle}
     ${pace}
     <details class="more-stats"${moreStatsOpen ? ' open' : ''}>
       <summary>More stats<span class="arrow">▶</span></summary>
       <div>
         <div class="stat-row"><span class="stat-label">Spent so far</span><span class="stat-val">${fmt(totalSpent)} · ${Math.round(spentPct)}%</span></div>
         <div class="stat-row"><span class="stat-label">Days in</span><span class="stat-val">${daysLogged} of ${m.numDays}</span></div>
-        <div class="stat-row"><span class="stat-label">Per day after today</span><span class="stat-val ${avgPerDayLeft>=0?'':'neg'}">${daysLeft>0 ? fmt(avgPerDayLeft) : '—'}</span></div>
-        ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">Savings target (reserved)</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
-        ${m.savingsCarried>0 ? `<div class="stat-row"><span class="stat-label">Saved from past cycles</span><span class="stat-val pos">${fmt(m.savingsCarried)}</span></div>` : ''}
-        <div class="stat-row"><span class="stat-label">Base budget / day</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
+        <div class="stat-row"><span class="stat-label">A day until payday</span><span class="stat-val ${perDay>=0?'':'neg'}">${budgetCtx.days > 0 ? fmt(perDay) : '—'}</span></div>
+        ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">Savings set aside this cycle</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
+        ${m.savingsCarried>0 ? `<div class="stat-row"><span class="stat-label">Savings kept from past cycles</span><span class="stat-val pos">${fmt(m.savingsCarried)}</span></div>` : ''}
+        <div class="stat-row"><span class="stat-label">Daily budget</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
         ${streak>0 ? `<div class="stat-row"><span class="stat-label">Days under budget in a row</span><span class="stat-val pos">${streak}</span></div>` : ''}
         ${mostDay ? `<div class="stat-row"><span class="stat-label">Biggest day</span><span class="stat-val">${formatDateMY(mostDay.date)} · ${fmt(mostDay.total)}</span></div>` : ''}
         ${leastDay && mostDay && leastDay.date !== mostDay.date ? `<div class="stat-row"><span class="stat-label">Lightest day</span><span class="stat-val">${formatDateMY(leastDay.date)} · ${fmt(leastDay.total)}</span></div>` : ''}
@@ -2105,9 +2114,9 @@ function render(){
       <div class="hist-item">
         <div class="hist-top">
           <span>${esc(h.label)}</span>
-          <span class="${h.endingBalance>=0?'pos':'neg'}">${fmt(h.endingBalance)}</span>
+          <span class="${h.endingBalance>=0?'pos':'neg'}">${h.endingBalance >= 0 ? fmt(h.endingBalance) + ' left over' : fmt(-h.endingBalance) + ' over'}</span>
         </div>
-        <div class="hist-sub">${h.startDate} · ${h.numDays} days · pay ${fmt(h.income)}${h.carriedIn>0 ? ' + carried ' + fmt(h.carriedIn) : ''} · spent ${fmt(h.spent)}</div>
+        <div class="hist-sub">${shortDate(h.startDate)} – ${shortDate(addDaysStr(h.startDate, (h.numDays||1) - 1))} · pay ${fmt(h.income)}${h.carriedIn>0 ? ' + ' + fmt(h.carriedIn) + ' carried over' : ''} · spent ${fmt(h.spent)}</div>
       </div>
     `).join('');
   } else {
@@ -2150,6 +2159,12 @@ let budgetCtx = { spendable: 0, days: 0, base: 0 };
 // RM per day left until payday after spending amt now
 function perDayAfter(spendable, days, amt){ return days > 0 ? (spendable - amt) / days : spendable - amt; }
 
+// which number leads Today. Saved-up carry can make "left today" many times the daily budget,
+// which reads as permission to blow the cycle; past 3x, the per-day figure leads instead
+function heroMode(todayLeft, carry, base, days){
+  return todayLeft >= 0 && days > 1 && base > 0 && carry > 3 * base ? 'perday' : 'today';
+}
+
 // what you usually log: notes seen at least twice in the last 45 days, the ones logged at this
 // time of day first. entries are allEntries() rows ({date, e})
 function suggestFor(entries, masa, today, n){
@@ -2186,7 +2201,7 @@ function renderAfford(){
   const { spendable, days } = budgetCtx;
   if(!days){ el.textContent = ''; return; }
   const now = perDayAfter(spendable, days, 0);
-  if(!sheetCents){ el.innerHTML = `Until payday: <b>${fmt(now)}</b> a day. Type an amount to see what it does.`; return; }
+  if(!sheetCents){ el.innerHTML = `Until payday: <b>${fmt(now)}</b> a day`; return; }
   const after = perDayAfter(spendable, days, Number(sheetCents) / 100);
   el.innerHTML = after < 0
     ? `<span class="neg">This puts you ${fmt(-after * days)} over for the cycle</span>`
