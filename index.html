@@ -319,6 +319,9 @@
   /* ---- smart Today ---- */
   .afford{text-align:center; font-size:13px; color:var(--muted); min-height:18px; margin:-4px 0 12px;}
   .afford b{color:var(--ink);} .afford .neg, .afford b.neg{color:var(--warn);}
+  .sheet-delete{display:block; width:100%; margin-top:6px; padding:12px; background:none; color:var(--warn); font-size:15px; border-radius:12px;}
+  #sDate{flex:1; min-width:0; height:40px;}
+  .entry-item .ename{outline-offset:2px;}
   .chips-label{flex-shrink:0; align-self:center; font-size:12.5px; color:var(--muted); margin-right:2px;}
   .chip.quick b{font-weight:700; color:var(--ink);}
   .hero-num.long{font-size:42px;}
@@ -624,6 +627,7 @@
       <button type="button" aria-pressed="true" data-day="0">Today</button>
       <button type="button" aria-pressed="false" data-day="-1">Yesterday</button>
     </div>
+    <input type="date" id="sDate" aria-label="Day" hidden>
     <button type="button" class="time-chip" id="sMasa" aria-label="Time of day, tap to change"></button>
   </div>
   <div class="chips" id="sCats" role="group" aria-label="Category"></div>
@@ -641,6 +645,7 @@
     <button type="button" class="key fn" data-k="00">00</button><button type="button" class="key" data-k="0">0</button><button type="button" class="key fn" data-k="del" aria-label="Delete last digit"><svg class="i"><use href="#i-del"/></svg></button>
   </div>
   <button class="btn-primary save" id="sSave" disabled>Save expense</button>
+  <button type="button" class="sheet-delete" id="sDelete" hidden>Delete this expense</button>
 </section>
 <datalist id="itemSuggest"></datalist>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" style="display:none;"></button></div>
@@ -878,7 +883,7 @@ async function adoptRemote(body){
   // keep this device's copy one step back, so Settings > Undo last restore can bring it back
   try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(e){}
   document.getElementById('undoBtn').style.display = '';
-  state = s; editingEntry = null;
+  state = s;
   saveLocal(); syncInputs(); render();
 }
 async function cloudStart(){
@@ -1348,7 +1353,7 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   // what was actually kept aside last cycle stays reserved, so savings build up
   // instead of turning into next cycle's daily budget
   state.current.savingsCarried = carriedSavings(leftover, prev);
-  openWeeks = {}; editingEntry = null;
+  openWeeks = {};
   // recurring bills land on the first day of the new cycle automatically
   applyRecurring(state.current, nmDate);
   saveState();
@@ -1393,6 +1398,7 @@ function dayById(dateStr){ return cur().days.find(d=>d.date===dateStr); }
 let sheetDate = null;   // the day the sheet adds to; on today the Today/Yesterday switch can move it back
 let sheetCat = null, sheetMasa = null, sheetForOther = false;
 let sheetCents = '';    // digits typed on the keypad, read as sen
+let sheetEdit = null;   // {date, j, entry} while the sheet edits an existing expense
 function masaNow(){ const h = new Date().getHours(); return h < 11 ? 'Morning' : h < 17 ? 'Noon' : 'Night'; }
 // keypad digits fill in from the right like a bank app: 1, 0, 3, 0 gives RM10.30
 function keyCents(cents, k){
@@ -1407,7 +1413,7 @@ function showSheetAmount(){
   el.classList.toggle('zero', !sheetCents);
   el.classList.toggle('long', el.textContent.length > 8);
   $('#sSave').disabled = !sheetCents;
-  $('#sSave').textContent = sheetCents ? 'Save ' + fmt(v) : 'Save expense';
+  $('#sSave').textContent = sheetEdit ? 'Save changes' : sheetCents ? 'Save ' + fmt(v) : 'Save expense';
   renderAfford();
 }
 function pressKey(k){
@@ -1416,20 +1422,32 @@ function pressKey(k){
   const el = $('#sAmtText');
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
 }
-function openSheet(dateStr){
+function openSheet(dateStr, j){
   const t = todayStr();
   sheetDate = dateStr || t;
   if(!dayById(sheetDate)){ toast('Today is not in this cycle. Set the dates in Settings'); return; }
-  sheetCat = state.lastCat || CATEGORIES[0];
-  sheetMasa = sheetDate === t ? masaNow() : (state.lastMasa || '-');
+  const editing = j != null ? dayById(sheetDate).entries[j] : null;
+  if(j != null && !editing) return;
+  sheetEdit = editing ? { date: sheetDate, j, entry: editing } : null;
+  sheetCat = editing ? editing.cat : (state.lastCat || CATEGORIES[0]);
+  sheetMasa = editing ? (editing.masa || '-') : sheetDate === t ? masaNow() : (state.lastMasa || '-');
   sheetForOther = false;
-  $('#sDay').hidden = !(sheetDate === t && dayById(addDaysStr(t, -1)));
+  $('#sDay').hidden = !!editing || !(sheetDate === t && dayById(addDaysStr(t, -1)));
   $('#sDay').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === '0'));
-  $('#sheetTitle').textContent = sheetDate === t ? 'Add expense' : 'Add to ' + formatDateMY(sheetDate);
-  sheetCents = ''; showSheetAmount(); $('#sNote').value = '';
-  $('#sMore').hidden = true; $('#sMoreToggle').setAttribute('aria-expanded', 'false'); $('#sPad').hidden = false;
+  // editing can move an entry to any day of this cycle up to today
+  const m = cur();
+  $('#sDate').hidden = !editing;
+  if(editing){ $('#sDate').value = sheetDate; $('#sDate').min = m.startDate; $('#sDate').max = m.endDate < t ? m.endDate : t; }
+  $('#sheetTitle').textContent = editing ? 'Edit expense' : sheetDate === t ? 'Add expense' : 'Add to ' + formatDateMY(sheetDate);
+  sheetCents = editing ? String(Math.round(editing.amt * 100)) : ''; $('#sNote').value = editing ? (editing.item || '') : '';
+  showSheetAmount();
+  // a note being edited stays in view; the paid-for-someone switch is only for new expenses
+  $('#sMore').hidden = !(editing && editing.item); $('#sMoreToggle').setAttribute('aria-expanded', String(!$('#sMore').hidden)); $('#sPad').hidden = false;
   $('#sForOther').setAttribute('aria-checked', 'false');
+  $('#sForOther').closest('.switch-row').hidden = !!editing;
+  $('#sDelete').hidden = !editing;
   renderSheetChoices();
+  if(editing) $('#sTpls').hidden = true;
   // the page behind stays still and out of reach (screen readers, keyboard) while the sheet is up
   document.documentElement.classList.add('sheet-open');
   sheetOpener = document.activeElement;
@@ -1490,7 +1508,24 @@ function logEntry(entry){
 function saveSheet(){
   const amt = Number(sheetCents || 0) / 100;
   if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
+  if(sheetEdit){ saveEdit(amt); return; }
   logEntry({ cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
+}
+function saveEdit(amt){
+  if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
+  const { date, entry } = sheetEdit;
+  const from = dayById(date), nd = $('#sDate').value || date, to = dayById(nd);
+  if(!to){ toast('Pick a day inside this cycle'); return; }
+  const before = Object.assign({}, entry);
+  Object.assign(entry, { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
+  const moved = nd !== date, at = from.entries.indexOf(entry);
+  if(moved){ from.entries.splice(at, 1); to.entries.push(entry); }
+  saveState(); closeSheet(); render();
+  toast(moved ? 'Moved to ' + formatDateMY(nd) : 'Updated ' + fmt(amt), 'Undo', ()=>{
+    if(moved){ const k = to.entries.indexOf(entry); if(k >= 0) to.entries.splice(k, 1); from.entries.splice(Math.min(at, from.entries.length), 0, entry); }
+    Object.keys(entry).forEach(k => delete entry[k]); Object.assign(entry, before);
+    saveState(); render();
+  });
 }
 function showMasa(){
   $('#sMasa').innerHTML = `<svg class="i"><use href="#i-clock"/></svg>${sheetMasa === '-' ? 'Any time' : sheetMasa}`;
@@ -1524,6 +1559,12 @@ $('#sNote').addEventListener('keydown', e=>{
 $('#sNote').addEventListener('focus', ()=>{ $('#sPad').hidden = true; });
 $('#sNote').addEventListener('blur', ()=> setTimeout(()=>{ $('#sPad').hidden = false; }, 200));
 $('#sSave').addEventListener('click', saveSheet);
+$('#sDelete').addEventListener('click', ()=>{
+  if(!sheetEdit) return;
+  const { date, entry } = sheetEdit, i = dayById(date).entries.indexOf(entry);
+  closeSheet();
+  if(i >= 0) delEntry(date, i); // delete toasts its own Undo
+});
 $('#sCats').addEventListener('click', e=>{
   const b = e.target.closest('[data-cat]'); if(!b) return;
   sheetCat = b.dataset.cat;
@@ -1565,7 +1606,6 @@ function delEntry(dateStr, entryIdx){
   const day = dayById(dateStr);
   if(!day || !day.entries[entryIdx]) return;
   const gone = day.entries.splice(entryIdx,1)[0];
-  editingEntry = null; // indexes shifted, so an open editor would point at the wrong row
   saveState(); render();
   toast('Deleted ' + (gone.item || gone.cat || 'entry') + ' · ' + fmt(gone.amt), 'Undo', ()=>{
     const d2 = dayById(dateStr);
@@ -1593,13 +1633,10 @@ async function delWholeDay(dateStr){
   const hide = dateStr === lastRevealedFuture(m);
   day.entries = [];
   if(hide) m.manualExtra = Math.max((m.manualExtra||0) - 1, 0);
-  editingEntry = null;
   saveState(); render();
 }
 
 let openWeeks = {};
-// "<date>_<index>" of the entry currently being edited in place, if any
-let editingEntry = null;
 // key of the entry that was just added, so only it animates in
 let freshKey = null;
 let moreStatsOpen = false;
@@ -1672,31 +1709,13 @@ function render(){
           ${day.entries.map((e,j)=>{
             const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
             const key = dateStr+'_'+j;
-            if(editingEntry === key){
-              return `
-            <div class="entry-item" style="display:block;">
-              <div class="entry-grid" style="grid-template-columns:1fr 1fr; margin-bottom:6px;">
-                <select id="ecat_${key}">${CATEGORIES.concat(e.cat && !CATEGORIES.includes(e.cat) ? [e.cat] : []).map(c=>`<option value="${esc(c)}"${c===e.cat?' selected':''}>${esc(c)}</option>`).join('')}</select>
-                <select id="emasa_${key}">${MASA.map(c=>`<option value="${c}"${c===e.masa?' selected':''}>${c}</option>`).join('')}</select>
-              </div>
-              <div class="entry-grid">
-                <input type="text" id="eitem_${key}" value="${esc(e.item)}" placeholder="note (optional)" list="itemSuggest" data-editenter="${key}">
-                <input type="text" inputmode="numeric" autocomplete="off" data-money id="eamt_${key}" value="${moneyStr(e.amt)}" data-editenter="${key}">
-              </div>
-              <input type="date" id="edate_${key}" value="${dateStr}" min="${m.startDate}" max="${m.endDate < todayS ? m.endDate : todayS}" aria-label="Day">
-              <div style="display:flex; gap:6px; margin-top:6px;">
-                <button class="pill active" data-saveedit="${key}" style="flex:1; justify-content:center;">Save</button>
-                <button class="pill" data-canceledit="1" style="justify-content:center;">Cancel</button>
-              </div>
-            </div>`;
-            }
             return `
             <div class="entry-item${key === freshKey ? ' fresh' : ''}" data-key="${key}">
-              ${catTile(e.cat)}<span class="ename" data-editidx="${key}" role="button" title="Tap to edit">
+              ${catTile(e.cat)}<span class="ename" data-editidx="${key}" role="button" tabindex="0" aria-label="Edit ${esc(e.item || e.cat)} ${fmt(e.amt)}">
                 <div style="font-weight:600;">${e.item ? esc(e.item) : esc(e.cat || e.name || 'Expense')}</div>
                 ${(e.item && tag) ? `<div class="rm" style="font-size:11px; margin-top:2px;">${tag}</div>` : ''}
               </span>
-              <span class="eright"><span class="eamt">${fmt(e.amt)}</span><button class="del" data-editidx="${key}" title="Edit" aria-label="Edit">✎</button><button class="del" data-delidx="${key}" title="Delete" aria-label="Delete">✕</button></span>
+              <span class="eright"><span class="eamt">${fmt(e.amt)}</span></span>
             </div>
           `;}).join('') || '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>'}
         </div>
@@ -1735,56 +1754,12 @@ function render(){
   }
 
   todayScreen.querySelectorAll('[data-editidx]').forEach(b=>{
-    b.addEventListener('click', ()=>{ editingEntry = b.dataset.editidx; render(); });
-  });
-  todayScreen.querySelectorAll('[data-editenter]').forEach(inp=>{
-    inp.addEventListener('keydown', (e)=>{
-      if(e.key !== 'Enter') return;
-      e.preventDefault();
-      const btn = todayScreen.querySelector('[data-saveedit="' + inp.dataset.editenter + '"]');
-      if(btn) btn.click();
-    });
-  });
-  todayScreen.querySelectorAll('[data-canceledit]').forEach(b=>{
-    b.addEventListener('click', ()=>{ editingEntry = null; render(); });
-  });
-  todayScreen.querySelectorAll('[data-saveedit]').forEach(b=>{
-    b.addEventListener('click', ()=>{
-      const key = b.dataset.saveedit;
-      const i = key.lastIndexOf('_');
-      const ds = key.slice(0, i), j = parseInt(key.slice(i+1));
-      const day = dayById(ds);
-      const entry = day && day.entries[j];
-      if(!entry) return;
-      const amt = parseFloat(document.getElementById('eamt_'+key).value);
-      if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
-      // moving to another day: only days of this cycle exist to move to
-      const nd = document.getElementById('edate_'+key).value;
-      const to = nd && nd !== ds ? dayById(nd) : null;
-      if(nd && nd !== ds && !to){ toast('Pick a day inside this cycle'); return; }
-      entry.cat = document.getElementById('ecat_'+key).value;
-      entry.masa = document.getElementById('emasa_'+key).value;
-      entry.item = document.getElementById('eitem_'+key).value.trim();
-      entry.amt = amt;
-      if(to){
-        day.entries.splice(j, 1);
-        to.entries.push(entry);
-        toast('Moved to ' + formatDateMY(nd));
-      }
-      editingEntry = null;
-      saveState(); render();
-    });
+    const open = ()=>{ const k = b.dataset.editidx, i = k.lastIndexOf('_'); openSheet(k.slice(0, i), parseInt(k.slice(i+1))); };
+    b.addEventListener('click', open);
+    b.addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); open(); } });
   });
   todayScreen.querySelectorAll('[data-addfor]').forEach(b=>{
     b.addEventListener('click', ()=> openSheet(b.dataset.addfor));
-  });
-  todayScreen.querySelectorAll('[data-delidx]').forEach(b=>{
-    b.addEventListener('click', ()=>{
-      const idx = b.dataset.delidx.lastIndexOf('_');
-      const dateStr = b.dataset.delidx.slice(0, idx);
-      const j = parseInt(b.dataset.delidx.slice(idx+1));
-      delEntry(dateStr, j);
-    });
   });
   todayScreen.querySelectorAll('[data-delwholeday]').forEach(b=>{
     b.addEventListener('click', ()=> delWholeDay(b.dataset.delwholeday));
