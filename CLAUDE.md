@@ -61,7 +61,7 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - **Swipe** an entry left to delete (undo toast), right to log it again today. Rows carry `data-key`; a capture-phase click guard stops the tap that ends a swipe from opening the editor.
 - **First run** (`isFresh()`: no end date, no pay, no history): Today shows a welcome card with pay, next payday and savings instead of the summary.
 - **Colour roles:** Ember (`--warn`) only for over budget, overdue, over limit and delete. Good news (streak, spending less than last cycle) is green; owing on time and spending more than last cycle are neutral. Light-mode `--muted` #5f6d66 and `--warn` #a84d26 are tuned to pass 4.5:1 on paper, white, tray and wash; placeholders use `--muted`. Heatmap states also carry a dot (over) and an aria-label with date, amount and state.
-- **Icons** are inline SVG `<symbol>`s at the top of `<body>`; `catIcon(c)` / `catTile(c)` return them in the category colour. No emoji in the UI. `<option>` text can't hold SVG, so selects show plain names.
+- **Icons** are inline SVG `<symbol>`s at the top of `<body>`; `catIcon(c)` / `catTile(c)` return them in the category colour. No emoji and no text glyphs (▶ ✕ ✓ ↩) in the UI: chevrons, close, check and undo come from the sprite, and every icon-only button has an aria-label. `<option>` text can't hold SVG, so selects show plain names.
 - `allEntries()` = current + archived history entries; it feeds search, note suggestions (`<datalist id="itemSuggest">`) and "vs last" in By category. `renderDue/Suggest/Search` run at the end of `render()`.
 - Old Malay category/time labels are migrated to English by `migrateLabels()` on load.
 
