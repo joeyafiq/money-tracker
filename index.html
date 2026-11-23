@@ -77,7 +77,14 @@
   .day-date{margin-left:8px; font-size:13px; font-weight:500; color:var(--muted);}
   .day-title{font-weight:700; font-size:14.5px;}
   .day-badge{font-size:11.5px; white-space:nowrap; color:var(--muted); background:var(--bg); border:1px solid var(--line); padding:2px 8px; border-radius:20px;}
+  /* today is the card you act on: a full accent ring, a lift and a larger title set it apart
+     from the other days (no tint, which is the recap's, and never a side stripe) */
+  #todayCard{box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent), 0 10px 24px -16px rgba(0,0,0,.45);}
+  #todayCard .day-title{font-size:17px; color:var(--accent); letter-spacing:-0.01em;}
+  #todayCard .day-date{color:var(--muted);}
+  #todayCard .day-badge{color:var(--ink); font-weight:600; border-color:transparent; background:color-mix(in srgb, var(--accent) 14%, var(--surface));}
   .day-badge.over{color:var(--warn); border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--bg)); font-weight:700;}
+  #todayCard .day-badge.over{color:var(--warn); border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--bg)); font-weight:700;}
   .entry-grid{display:grid; grid-template-columns:1fr 110px; gap:8px; margin-bottom:8px;}
   .entry-grid input[type=text], .entry-grid select{
     padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-size:14px; width:100%;
