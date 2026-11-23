@@ -94,6 +94,26 @@ typography:
     fontSize: "26px"
     fontWeight: 600
     fontFeature: "\"tnum\" 1"
+  hero-long:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"
+    fontSize: "44px"
+    fontWeight: 800
+    lineHeight: 1.0
+    fontFeature: "\"tnum\" 1"
+  amount-long:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"
+    fontSize: "40px"
+    fontWeight: 800
+    lineHeight: 1.0
+    fontFeature: "\"tnum\" 1"
+  currency:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"
+    fontSize: "24px"
+    fontWeight: 600
+  input:
+    fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif"
+    fontSize: "16px"
+    fontWeight: 400
 rounded:
   sm: "8px"
   md: "12px"
@@ -287,7 +307,7 @@ Every text pairing passes WCAG AA (4.5:1). Checked values: Ink on Santan 15.5, M
 - **Label** (600, 12px, +0.01em): stat labels, pills, badges, tab labels, chip labels.
 - **Keypad** (600, 26px): the sheet's number keys.
 
-The ramp is 12, 13, 15, 17, 28, 48 and 56px. Odd steps in the current code (10.5, 11, 11.5, 12.5, 13.5, 14.5px) fold into the nearest step.
+The ramp is 12, 13, 15, 17, 28, 48 and 56px, plus four fixed jobs: 16px for every input (the iOS floor), 24px for the "RM" prefix, and 44 / 40px for hero and sheet amounts longer than eight characters.
 
 ### Named Rules
 **The 16px Floor Rule.** Every input renders at 16px or larger, or iOS Safari zooms the page on focus.
@@ -381,15 +401,6 @@ Inline SVG line icons (1.7px stroke, round caps and joins), coloured by category
 - **Don't** use a web font, emoji, or a stripe down the side of a card.
 - **Don't** open the iOS keyboard for an amount; money comes from the sheet's keypad.
 
-## Applying this to the app
+## In the code
 
-This document is the new direction. As of this commit the app (`index.html`) still ships the previous look, "The Calm Ledger" (Ringgit Green, Ledger Paper, Ember). Moving the code over means:
-
-- Swap the CSS tokens on `:root` and both dark blocks: `--accent` becomes Manggis, `--good` becomes Pandan, `--warn` becomes Sambal, and add `--caution` (Kunyit), the washes and the slab colours.
-- Wrap the hero in the slab and move "Move RMx to savings" to the light on-slab pill.
-- Turn buttons into pills (48px primary, 52px Save, 44px soft) and the add button into a 56px circle without the coloured glow.
-- Add the Kunyit caution states (limit at 80%, due within three days, last day of the cycle).
-- Give the active tab its Manggis Wash pill.
-- Fold the odd font sizes into the 12 / 13 / 15 / 17 / 28 / 48 / 56 ramp.
-- Recolour the heatmap and pace bar from the old green to Pandan, and the over states to Sambal.
-- Refresh `.impeccable/design.json` afterwards (it still describes the Calm Ledger palette).
+The CSS tokens on `:root` (and both dark blocks) map to this document: `--bg` Santan, `--surface` Kertas, `--surface-2` Tray, `--ink`, `--muted`, `--line` Rule, `--accent` Manggis (`--accent-ink`, `--accent-wash`), `--good` Pandan (`--good-soft`), `--caution` Kunyit (`--caution-soft`), `--warn` Sambal (`--warn-soft`), `--slab`, `--on-slab`, `--on-slab-muted`, and `--toast-act` for the Undo link on the inverted toast. `.slab` re-points `--ink`, `--muted`, `--good`, `--warn` and `--surface-2` to their on-slab values, so anything rendered inside it (pace bar, "On track", over-budget number) needs no special colours. Selected pills and the per-debt Pay are Manggis Wash, not fills, so the add button stays the one Manggis fill on most screens.
