@@ -1,7 +1,7 @@
 {
    "components" : [
       {
-         "css" : ".ds-slab { width: 340px; background: var(--slab, #3b1832); color: #f7f3ec; border-radius: 20px; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; } .ds-slab-label { font-size: 13px; font-weight: 500; color: #d9c7d3; } .ds-slab-num { font-size: 56px; font-weight: 800; letter-spacing: -.04em; line-height: 1; margin: 6px 0 8px; } .ds-slab-num small { font-size: 24px; font-weight: 600; letter-spacing: 0; color: #d9c7d3; margin-right: 5px; } .ds-slab-sub { font-size: 15px; line-height: 1.45; color: #d9c7d3; } .ds-slab-sub b { color: #f7f3ec; font-weight: 600; } .ds-slab-act { margin-top: 14px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #f7f3ec; color: #3b1832; font: 600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-slab-act:focus-visible { outline: 2px solid #f7f3ec; outline-offset: 2px; }",
+         "css" : ".ds-slab { width: 340px; background: var(--slab, #141416); color: #f2f2f4; border-radius: 20px; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-variant-numeric: tabular-nums; } .ds-slab-label { font-size: 13px; font-weight: 500; color: #b4b4bb; } .ds-slab-num { font-size: 56px; font-weight: 800; letter-spacing: -.04em; line-height: 1; margin: 6px 0 8px; } .ds-slab-num small { font-size: 24px; font-weight: 600; letter-spacing: 0; color: #b4b4bb; margin-right: 5px; } .ds-slab-sub { font-size: 15px; line-height: 1.45; color: #b4b4bb; } .ds-slab-sub b { color: #f2f2f4; font-weight: 600; } .ds-slab-act { margin-top: 14px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: #f2f2f4; color: #141416; font: 600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-slab-act:focus-visible { outline: 2px solid #f2f2f4; outline-offset: 2px; }",
          "description" : "The one dark statement card on Today: label, hero number, subline, pace bar and the light on-slab action.",
          "html" : "<div class=\"ds-slab\"><div class=\"ds-slab-label\">Left to spend today</div><div class=\"ds-slab-num\"><small>RM</small>48.60</div><div class=\"ds-slab-sub\">Daily budget <b>RM91.25</b>. Until payday: <b>RM77.03</b> a day.</div><button class=\"ds-slab-act\">Move RM120 to savings</button></div>",
          "kind" : "card",
@@ -9,15 +9,15 @@
          "refersTo" : "hero-slab"
       },
       {
-         "css" : ".ds-btn-primary { min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--accent, #6d2e5b); color: var(--accent-ink, #ffffff); font: 600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: transform .1s, opacity .1s; } .ds-btn-primary:active { transform: scale(.96); opacity: .85; } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #6d2e5b); outline-offset: 2px; }",
-         "description" : "A Manggis pill for the main action of a form.",
+         "css" : ".ds-btn-primary { min-height: 48px; padding: 0 20px; border: 0; border-radius: 999px; background: var(--accent, #141416); color: var(--accent-ink, #ffffff); font: 600 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; transition: transform .1s, opacity .1s; } .ds-btn-primary:active { transform: scale(.96); opacity: .85; } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #141416); outline-offset: 2px; }",
+         "description" : "A Dakwat pill for the main action of a form.",
          "html" : "<button class=\"ds-btn-primary\">Start new cycle</button>",
          "kind" : "button",
          "name" : "Primary Button",
          "refersTo" : "button-primary"
       },
       {
-         "css" : ".ds-btn-save { width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: var(--accent, #6d2e5b); color: var(--accent-ink, #ffffff); font: 600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-btn-save:disabled { opacity: .35; } .ds-btn-save:focus-visible { outline: 2px solid var(--accent, #6d2e5b); outline-offset: 2px; }",
+         "css" : ".ds-btn-save { width: 100%; min-height: 52px; border: 0; border-radius: 999px; background: var(--accent, #141416); color: var(--accent-ink, #ffffff); font: 600 16px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-btn-save:disabled { opacity: .35; } .ds-btn-save:focus-visible { outline: 2px solid var(--accent, #141416); outline-offset: 2px; }",
          "description" : "The add sheet's full-width Save pill, carrying the amount; dim until an amount exists.",
          "html" : "<button class=\"ds-btn-save\">Save RM10.30</button>",
          "kind" : "button",
@@ -25,7 +25,7 @@
          "refersTo" : "button-save"
       },
       {
-         "css" : ".ds-btn-soft { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface-2, #efe9df); color: var(--ink, #24181f); font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-btn-soft:focus-visible { outline: 2px solid var(--accent, #6d2e5b); outline-offset: 2px; }",
+         "css" : ".ds-btn-soft { min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--surface-2, #ebebee); color: var(--ink, #141416); font: 600 13px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-btn-soft:focus-visible { outline: 2px solid var(--accent, #141416); outline-offset: 2px; }",
          "description" : "Secondary actions on a Tray pill: New cycle, Export, Add all to today.",
          "html" : "<button class=\"ds-btn-soft\">New cycle</button>",
          "kind" : "button",
@@ -41,7 +41,7 @@
          "refersTo" : "status-pill-good"
       },
       {
-         "css" : ".ds-tiles { display: grid; grid-template-columns: repeat(4, 80px); gap: 6px; } .ds-tile { min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px solid transparent; border-radius: 12px; background: var(--surface-2, #efe9df); cursor: pointer; } .ds-tile span { font: 600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--ink, #24181f); } .ds-tile svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ds-tile.is-on { background: var(--surface, #fff); border-color: currentColor; } .ds-tile:focus-visible { outline: 2px solid var(--accent, #6d2e5b); outline-offset: 2px; }",
+         "css" : ".ds-tiles { display: grid; grid-template-columns: repeat(4, 80px); gap: 6px; } .ds-tile { min-height: 60px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px solid transparent; border-radius: 12px; background: var(--surface-2, #ebebee); cursor: pointer; } .ds-tile span { font: 600 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--ink, #141416); } .ds-tile svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ds-tile.is-on { background: var(--surface, #fff); border-color: currentColor; } .ds-tile:focus-visible { outline: 2px solid var(--accent, #141416); outline-offset: 2px; }",
          "description" : "The sheet's 4-column category grid; the selected tile is outlined in its hue.",
          "html" : "<div class=\"ds-tiles\"><button class=\"ds-tile is-on\" style=\"color:#e0915a\"><svg viewBox=\"0 0 24 24\"><path d=\"M5 9h12v4a6 6 0 0 1-12 0z\"/></svg><span>Food &amp; Drink</span></button><button class=\"ds-tile\" style=\"color:#5b9bd5\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 16h16v-4l-2-5H6l-2 5z\"/></svg><span>Transport</span></button></div>",
          "kind" : "chip",
@@ -49,7 +49,7 @@
          "refersTo" : "category-tile"
       },
       {
-         "css" : ".ds-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 280px; } .ds-key { height: 52px; border: 0; border-radius: 16px; background: var(--surface-2, #efe9df); color: var(--ink, #24181f); font: 600 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-key.ds-fn { background: none; color: var(--muted, #6b6168); font-size: 17px; } .ds-key:focus-visible { outline: 2px solid var(--accent, #6d2e5b); outline-offset: 2px; }",
+         "css" : ".ds-pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 280px; } .ds-key { height: 52px; border: 0; border-radius: 16px; background: var(--surface-2, #ebebee); color: var(--ink, #141416); font: 600 26px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; cursor: pointer; } .ds-key.ds-fn { background: none; color: var(--muted, #63636b); font-size: 17px; } .ds-key:focus-visible { outline: 2px solid var(--accent, #141416); outline-offset: 2px; }",
          "description" : "The add sheet's own number pad; the iOS keyboard never opens for an amount.",
          "html" : "<div class=\"ds-pad\"><button class=\"ds-key\">1</button><button class=\"ds-key\">2</button><button class=\"ds-key\">3</button><button class=\"ds-key ds-fn\">00</button><button class=\"ds-key\">0</button><button class=\"ds-key ds-fn\">&#9003;</button></div>",
          "kind" : "custom",
@@ -57,16 +57,16 @@
          "refersTo" : "keypad-key"
       },
       {
-         "css" : ".ds-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; width: 360px; padding: 6px 12px; background: var(--surface, #fff); border-top: 1px solid var(--line, #e4ddd2); } .ds-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; font: 500 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--muted, #6b6168); cursor: pointer; } .ds-tab svg, .ds-add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ds-tab svg { box-sizing: content-box; padding: 3px 14px; border-radius: 999px; } .ds-tab.is-on { color: var(--accent, #6d2e5b); font-weight: 600; } .ds-tab.is-on svg { background: var(--accent-wash, #f3e6ee); } .ds-add { justify-self: center; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--accent, #6d2e5b); color: var(--accent-ink, #fff); display: grid; place-items: center; box-shadow: 0 8px 24px -12px rgba(0,0,0,.45); cursor: pointer; } .ds-add svg { width: 26px; height: 26px; stroke-width: 2.2; } .ds-tab:focus-visible, .ds-add:focus-visible { outline: 2px solid var(--accent, #6d2e5b); outline-offset: 2px; }",
-         "description" : "Bottom navigation; the active tab sits on a Manggis Wash pill, the add button is a Manggis circle.",
+         "css" : ".ds-tabbar { display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; width: 360px; padding: 6px 12px; background: var(--surface, #fff); border-top: 1px solid var(--line, #e1e1e6); } .ds-tab { display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; font: 500 12px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--muted, #63636b); cursor: pointer; } .ds-tab svg, .ds-add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; } .ds-tab svg { box-sizing: content-box; padding: 3px 14px; border-radius: 999px; } .ds-tab.is-on { color: var(--accent, #141416); font-weight: 600; } .ds-tab.is-on svg { background: var(--accent-wash, #e6e6ea); } .ds-add { justify-self: center; width: 56px; height: 56px; border: 0; border-radius: 50%; background: var(--accent, #141416); color: var(--accent-ink, #fff); display: grid; place-items: center; box-shadow: 0 8px 24px -12px rgba(0,0,0,.45); cursor: pointer; } .ds-add svg { width: 26px; height: 26px; stroke-width: 2.2; } .ds-tab:focus-visible, .ds-add:focus-visible { outline: 2px solid var(--accent, #141416); outline-offset: 2px; }",
+         "description" : "Bottom navigation; the active tab sits on a Dakwat Wash pill, the add button is a Dakwat circle.",
          "html" : "<nav class=\"ds-tabbar\"><button class=\"ds-tab is-on\"><svg viewBox=\"0 0 24 24\"><path d=\"M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z\"/></svg>Today</button><button class=\"ds-tab\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8.5\"/></svg>History</button><button class=\"ds-add\" aria-label=\"Add expense\"><svg viewBox=\"0 0 24 24\"><path d=\"M12 5v14M5 12h14\"/></svg></button><button class=\"ds-tab\"><svg viewBox=\"0 0 24 24\"><rect x=\"4\" y=\"8\" width=\"16\" height=\"11\" rx=\"2.5\"/></svg>Money</button><button class=\"ds-tab\"><svg viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"3\"/></svg>Settings</button></nav>",
          "kind" : "nav",
          "name" : "Tab Bar",
          "refersTo" : "tab"
       },
       {
-         "css" : ".ds-card { background: var(--surface, #fff); border-radius: 20px; padding: 16px; width: 320px; font: 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--ink, #24181f); font-variant-numeric: tabular-nums; } .ds-card-title { font-weight: 700; font-size: 17px; margin-bottom: 10px; } .ds-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line, #e4ddd2); } .ds-row:last-child { border-bottom: 0; } .ds-row b { font-weight: 600; }",
-         "description" : "Kertas on Santan; no border, no shadow.",
+         "css" : ".ds-card { background: var(--surface, #fff); border-radius: 20px; padding: 16px; width: 320px; font: 15px -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--ink, #141416); font-variant-numeric: tabular-nums; } .ds-card-title { font-weight: 700; font-size: 17px; margin-bottom: 10px; } .ds-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--line, #e1e1e6); } .ds-row:last-child { border-bottom: 0; } .ds-row b { font-weight: 600; }",
+         "description" : "Kertas on Kabus; no border, no shadow.",
          "html" : "<div class=\"ds-card\"><div class=\"ds-card-title\">By category</div><div class=\"ds-row\"><span>Food &amp; Drink</span><b>RM186.40</b></div><div class=\"ds-row\"><span>Transport</span><b>RM74</b></div></div>",
          "kind" : "card",
          "name" : "Card",
@@ -117,12 +117,12 @@
             "role" : "tertiary"
          },
          "ink" : {
-            "canonical" : "#24181f",
+            "canonical" : "#141416",
             "displayName" : "Ink",
             "role" : "neutral"
          },
          "ink-dark" : {
-            "canonical" : "#f3eef1",
+            "canonical" : "#f2f2f2",
             "displayName" : "Ink (dark mode)",
             "role" : "neutral"
          },
@@ -132,7 +132,7 @@
             "role" : "neutral"
          },
          "kertas-dark" : {
-            "canonical" : "#1c181b",
+            "canonical" : "#18181a",
             "displayName" : "Kertas (dark mode)",
             "role" : "neutral"
          },
@@ -146,33 +146,24 @@
             "displayName" : "Kunyit (dark mode)",
             "role" : "secondary"
          },
-         "manggis" : {
-            "canonical" : "#6d2e5b",
-            "displayName" : "Manggis",
+         "dakwat" : {
+            "canonical" : "#141416",
+            "displayName" : "Dakwat",
             "role" : "primary",
-            "tonalRamp" : [
-               "#24101e",
-               "#3b1832",
-               "#55244a",
-               "#6d2e5b",
-               "#8c4a7a",
-               "#ad719c",
-               "#d1a6c4",
-               "#f3e6ee"
-            ]
+            "tonalRamp" : ["#000000","#0c0c0d","#141416","#1f1f22","#3a3a3f","#63636b","#a1a1a6","#e6e6ea"]
          },
-         "manggis-dark" : {
-            "canonical" : "#e3a8d0",
-            "displayName" : "Manggis (dark mode)",
+         "dakwat-dark" : {
+            "canonical" : "#f2f2f2",
+            "displayName" : "Dakwat (dark mode)",
             "role" : "primary"
          },
          "muted" : {
-            "canonical" : "#6b6168",
+            "canonical" : "#63636b",
             "displayName" : "Muted",
             "role" : "neutral"
          },
          "muted-dark" : {
-            "canonical" : "#a69ba3",
+            "canonical" : "#a1a1a6",
             "displayName" : "Muted (dark mode)",
             "role" : "neutral"
          },
@@ -187,12 +178,12 @@
             "role" : "secondary"
          },
          "rule" : {
-            "canonical" : "#e4ddd2",
+            "canonical" : "#e1e1e6",
             "displayName" : "Rule",
             "role" : "neutral"
          },
          "rule-dark" : {
-            "canonical" : "#2f292e",
+            "canonical" : "#2c2c30",
             "displayName" : "Rule (dark mode)",
             "role" : "neutral"
          },
@@ -206,33 +197,33 @@
             "displayName" : "Sambal (dark mode)",
             "role" : "secondary"
          },
-         "santan" : {
-            "canonical" : "#f7f3ec",
-            "displayName" : "Santan",
+         "kabus" : {
+            "canonical" : "#f2f2f4",
+            "displayName" : "Kabus",
             "role" : "neutral"
          },
-         "santan-dark" : {
-            "canonical" : "#121012",
-            "displayName" : "Santan (dark mode)",
+         "kabus-dark" : {
+            "canonical" : "#0c0c0d",
+            "displayName" : "Kabus (dark mode)",
             "role" : "neutral"
          },
          "slab" : {
-            "canonical" : "#3b1832",
+            "canonical" : "#141416",
             "displayName" : "Slab",
             "role" : "primary"
          },
          "slab-dark" : {
-            "canonical" : "#2a1a26",
+            "canonical" : "#1f1f22",
             "displayName" : "Slab (dark mode)",
             "role" : "primary"
          },
          "tray" : {
-            "canonical" : "#efe9df",
+            "canonical" : "#ebebee",
             "displayName" : "Tray",
             "role" : "neutral"
          },
          "tray-dark" : {
-            "canonical" : "#262126",
+            "canonical" : "#232326",
             "displayName" : "Tray (dark mode)",
             "role" : "neutral"
          }
@@ -327,7 +318,7 @@
    "generatedAt" : "2026-11-23T15:00:00+08:00",
    "narrative" : {
       "donts" : [
-         "Don't use Manggis for good news, or Pandan for a button.",
+         "Don't use Dakwat for good news, or Pandan for a button.",
          "Don't put Kunyit or Sambal on a screen where nothing is close, late or over.",
          "Don't colour chrome with category hues.",
          "Don't add coloured glows, gradients on controls, or shadows on things that scroll.",
@@ -336,7 +327,7 @@
       ],
       "dos" : [
          "Do put the one number that matters on the slab, and keep everything else smaller and quieter.",
-         "Do use Manggis only to say act here or you are here, once per viewport.",
+         "Do use Dakwat only to say act here or you are here, once per viewport.",
          "Do say good, soon and bad with Pandan, Kunyit and Sambal, each with its wash for pills.",
          "Do separate surfaces by tone before reaching for a border or a shadow.",
          "Do give every colour a tuned dark value; dark mode is the daily default.",
@@ -344,16 +335,16 @@
       ],
       "keyCharacteristics" : [
          "One statement slab per screen, holding the hero number on Today.",
-         "The brand colour is a stamp: one Manggis fill per viewport, plus small marks.",
+         "The brand colour is a stamp: one Dakwat fill per viewport, plus small marks.",
          "Good, soon and over each have their own colour family with a wash; none is the brand colour.",
          "Heavy display (800) for the one number; calm system face for the rest.",
          "Pill buttons at 44 to 52px, 20px cards, no shadows on anything that scrolls."
       ],
       "northStar" : "Dompet Tenang (the quiet purse)",
-      "overview" : "Money Tracker is a small, well-made purse you open many times a day. It answers one question, how much can I spend today, on one dark statement slab at the top of the screen, in a heavy number you can read at arm's length. Everything below the slab is calm coconut-cream paper with white cards, and colour only appears when it has something to say.\n\nManggis (mangosteen purple) is the brand: the add button, Save, the active tab, the ring on today's card. It never means good or bad, only act here or you are here. Pandan says money is fine, Kunyit says look soon, Sambal says something is over, late or being removed. Santan and Kertas carry everything else.\n\nLight and dark are equal. The owner uses dark mode daily, so every colour has a dark value chosen for it.",
+      "overview" : "Money Tracker is a small, well-made purse you open many times a day. It answers one question, how much can I spend today, on one dark statement slab at the top of the screen, in a heavy number you can read at arm's length. Everything below the slab is calm soft-grey paper with white cards, and colour only appears when it has something to say.\n\nDakwat (ink: black in light mode, white in dark) is the brand: the add button, Save, the active tab, the ring on today's card. It never means good or bad, only act here or you are here. Pandan says money is fine, Kunyit says look soon, Sambal says something is over, late or being removed. Kabus and Kertas carry everything else.\n\nLight and dark are equal. The owner uses dark mode daily, so every colour has a dark value chosen for it.",
       "rules" : [
          {
-            "body" : "Manggis marks where to act or where you are. One Manggis fill per viewport; it never means good or bad.",
+            "body" : "Dakwat marks where to act or where you are. One Dakwat fill per viewport; it never means good or bad.",
             "name" : "The Stamp Rule",
             "section" : "colors"
          },
