@@ -244,6 +244,9 @@
   .hero-num.neg{color:var(--warn);}
   .hero-sub{font-size:14px; color:var(--muted);}
   .hero-sub b{color:var(--ink); font-weight:600;}
+  .hero-act{margin-top:12px; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px 0 12px; border-radius:20px;
+    background:color-mix(in srgb, var(--accent) 14%, var(--surface)); color:var(--accent); font-size:14px; font-weight:600;}
+  .hero-act svg.i{width:18px; height:18px;}
   #summaryCard .pace{margin-top:16px;}
   #summaryCard .pace-track{height:6px; background:var(--surface-2);}
   #summaryCard .pace-note{font-size:12.5px;}
@@ -1020,7 +1023,14 @@ function totalAvailable(m){ return (m.startAmt||0) + (m.carriedIn||0) + extraInc
 function monthSpent(m){ return m.days.reduce((s,d)=> s + d.entries.reduce((s2,e)=>s2+e.amt,0), 0); }
 function monthBalance(m){ return totalAvailable(m) - monthSpent(m); }
 // money kept out of the daily budget: this cycle's target plus savings carried in
-function reserved(m){ return (m.savingsTarget||0) + (m.savingsCarried||0); }
+// set aside when the cycle was planned: this sets the daily budget
+function plannedReserve(m){ return (m.savingsTarget||0) + (m.savingsCarried||0); }
+// everything kept out of spending: the plan plus what was moved to savings during the cycle
+function reserved(m){ return plannedReserve(m) + movedTotal(m); }
+function movedTotal(m){ return (m.savingsMoves || []).reduce((s, x) => s + x.amt, 0); }
+function movedOn(m, dateStr){ return (m.savingsMoves || []).reduce((s, x) => s + (x.date === dateStr ? x.amt : 0), 0); }
+// offer to save what earlier days left over, in whole ringgit, once it is at least a day's budget
+function surplusOffer(carry, base){ return base > 0 && carry >= base ? Math.floor(carry) : 0; }
 // what a new cycle keeps reserved: last cycle's reserve, minus anything spent out of it
 function carriedSavings(leftover, prev){ return Math.min(Math.max(leftover, 0), reserved(prev)); }
 
@@ -1737,7 +1747,7 @@ function render(){
   const visibleFuture = future.slice(0, manualExtra);
   const visibleDays = withinCutoff.concat(visibleFuture);
 
-  const availForTarget = totalAvailable(m) - reserved(m);
+  const availForTarget = totalAvailable(m) - plannedReserve(m);
   const idealPerDayTarget = m.numDays > 0 ? availForTarget / m.numDays : 0;
   let carryAllowance = 0; // rolls forward: saved yesterday = more today, overspent yesterday = less today
   let todayLeft = null;   // today's budget (base + carry) minus what's logged today
@@ -1747,6 +1757,7 @@ function render(){
   visibleDays.forEach(day=>{
     const dayTotal = day.entries.reduce((s,e)=>s+e.amt,0);
     totalSpent += dayTotal;
+    carryAllowance -= movedOn(m, day.date); // moved to savings: no longer there to spend
     const dayBudget = idealPerDayTarget + carryAllowance;
     const isOver = dayBudget > 0 && dayTotal > dayBudget;
     const carryIn = carryAllowance; // what yesterday left behind, shown on its own
@@ -2033,14 +2044,16 @@ function render(){
   const perDay = perDayAfter(spendableBalance, budgetCtx.days, 0);
   const carryLine = Math.abs(todayCarry) < 0.005 ? ''
     : todayCarry > 0 ? `, plus <b>${fmt(todayCarry)}</b> saved on earlier days` : `, minus <b>${fmt(-todayCarry)}</b> overspent earlier`;
+  const offer = todayLeft === null ? 0 : surplusOffer(todayCarry, idealPerDay);
+  const offerHtml = offer ? `<button class="hero-act" id="moveSurplus" data-amt="${offer}"><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button>` : '';
   const hero = todayLeft === null ? null
     : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days) === 'perday' ? `
     <div class="hero-label">You can spend, every day until payday</div>
     <div class="hero-num"><small>RM</small>${num(perDay)}</div>
-    <div class="hero-sub">Today alone you could spend up to <b>${fmt(todayLeft)}</b>, because you saved <b>${fmt(todayCarry)}</b> on earlier days.</div>` : `
+    <div class="hero-sub">Today alone you could spend up to <b>${fmt(todayLeft)}</b>, because you saved <b>${fmt(todayCarry)}</b> on earlier days.</div>${offerHtml}` : `
     <div class="hero-label">${todayLeft >= 0 ? 'Left to spend today' : 'Over budget today'}</div>
     <div class="hero-num${todayLeft>=0?'':' neg'}"><small>RM</small>${num(todayLeft)}</div>
-    <div class="hero-sub">Daily budget <b>${fmt(idealPerDay)}</b>${carryLine}.${budgetCtx.days > 1 ? ` Until payday: <b>${fmt(perDay)}</b> a day.` : ''}</div>`;
+    <div class="hero-sub">Daily budget <b>${fmt(idealPerDay)}</b>${carryLine}.${budgetCtx.days > 1 ? ` Until payday: <b>${fmt(perDay)}</b> a day.` : ''}</div>${offerHtml}`;
   const heroOrCycle = hero || `
     <div class="hero-label">Left this cycle</div>
     <div class="hero-num${spendableBalance>=0?'':' neg'}"><small>RM</small>${num(spendableBalance)}</div>`;
@@ -2060,6 +2073,7 @@ function render(){
         <div class="stat-row"><span class="stat-label">Days in</span><span class="stat-val">${daysLogged} of ${m.numDays}</span></div>
         <div class="stat-row"><span class="stat-label">A day until payday</span><span class="stat-val ${perDay>=0?'':'neg'}">${budgetCtx.days > 0 ? fmt(perDay) : '—'}</span></div>
         ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">Savings set aside this cycle</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
+        ${movedTotal(m)>0 ? `<div class="stat-row"><span class="stat-label">Moved to savings this cycle</span><span class="stat-val pos">${fmt(movedTotal(m))}</span></div>` : ''}
         ${m.savingsCarried>0 ? `<div class="stat-row"><span class="stat-label">Savings kept from past cycles</span><span class="stat-val pos">${fmt(m.savingsCarried)}</span></div>` : ''}
         <div class="stat-row"><span class="stat-label">Starting daily budget</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
         ${streak>0 ? `<div class="stat-row"><span class="stat-label">Days under budget in a row</span><span class="stat-val pos">${streak}</span></div>` : ''}
@@ -2069,6 +2083,8 @@ function render(){
     </details>
   `;
 
+  const ms = document.getElementById('moveSurplus');
+  if(ms) ms.addEventListener('click', ()=> moveSurplus(Number(ms.dataset.amt)));
   const snb = document.getElementById('startNextBtn');
   if(snb) snb.addEventListener('click', ()=>{
     showTab('settings');
@@ -2342,6 +2358,16 @@ $('#heatGrid').addEventListener('click', e=>{
 });
 
 // yesterday ended under budget: say so once, the first time the app opens today
+// keep what earlier days saved instead of letting it become today's spending; undoable
+function moveSurplus(amt){
+  const m = cur(), move = { date: todayStr(), amt };
+  m.savingsMoves = (m.savingsMoves || []).concat(move);
+  saveState(); render();
+  toast('Moved ' + fmt(amt) + ' to savings', 'Undo', ()=>{
+    m.savingsMoves = (m.savingsMoves || []).filter(x => x !== move);
+    saveState(); render();
+  });
+}
 function celebrateYesterday(){
   const y = addDaysStr(todayStr(), -1), day = dayById(y);
   if(!day || !day.entries.length || state.lastCelebrated === y || !budgetCtx.base) return;

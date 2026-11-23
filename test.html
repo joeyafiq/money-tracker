@@ -46,6 +46,14 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('reserved adds target and carried', w.reserved({ savingsTarget:200, savingsCarried:400 }), 600);
   eq('reserved with nothing set is 0', w.reserved({}), 0);
 
+  // money moved to savings mid-cycle counts as saved, but not in the planned reserve that sets the daily budget
+  const moved = { savingsTarget:200, savingsCarried:150, savingsMoves:[{date:'2026-11-20', amt:100}, {date:'2026-11-23', amt:50}] };
+  eq('reserved includes money moved to savings', w.reserved(moved), 500);
+  eq('plannedReserve leaves moves out', w.plannedReserve(moved), 350);
+  eq('movedOn sums one day', [w.movedOn(moved, '2026-11-23'), w.movedOn(moved, '2026-11-21')], [50, 0]);
+  eq('carriedSavings keeps moved money', w.carriedSavings(900, moved), 500);
+  eq('surplusOffer whole ringgit once a day is saved', [w.surplusOffer(1050.75, 85), w.surplusOffer(60, 85), w.surplusOffer(200, 0)], [1050, 0, 0]);
+
   // savings carried into a new cycle: the reserve, minus what was spent out of it
   const prev = { savingsTarget:200, savingsCarried:400 };
   eq('carriedSavings keeps full reserve', w.carriedSavings(900, prev), 600);
