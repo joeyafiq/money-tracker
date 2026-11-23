@@ -73,10 +73,10 @@
   .stat-label{font-size:13px; color:var(--muted);}
   .stat-val{font-size:15px; font-weight:600;}
   .pos{color:var(--good);} .neg{color:var(--warn);}
-  .day-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;}
+  .day-head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px 8px; margin-bottom:8px;}
   .day-date{margin-left:8px; font-size:13px; font-weight:500; color:var(--muted);}
   .day-title{font-weight:700; font-size:14.5px;}
-  .day-badge{font-size:11.5px; color:var(--muted); background:var(--bg); border:1px solid var(--line); padding:2px 8px; border-radius:20px;}
+  .day-badge{font-size:11.5px; white-space:nowrap; color:var(--muted); background:var(--bg); border:1px solid var(--line); padding:2px 8px; border-radius:20px;}
   .day-badge.over{color:var(--warn); border-color:var(--warn); background:color-mix(in srgb, var(--warn) 12%, var(--bg)); font-weight:700;}
   .entry-grid{display:grid; grid-template-columns:1fr 110px; gap:8px; margin-bottom:8px;}
   .entry-grid input[type=text], .entry-grid select{
@@ -740,6 +740,14 @@ const MASA = ['Morning','Noon','Night','-'];
 function ymd(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// " · 3 days left incl. today · payday Wed": the days counted are the ones the per-day figure
+// is spread over, so the two never disagree. daysToPay: days after today until the pay date
+function cycleCountdown(daysToPay, payDate){
+  if(daysToPay < 0 || !payDate) return '';
+  const left = daysToPay + 1, dow = DOW[new Date(payDate+'T00:00:00').getDay()];
+  if(left === 1) return ' · last day of this cycle · payday today';
+  return ' · ' + left + ' days left incl. today · payday ' + (daysToPay === 1 ? 'tomorrow' : dow);
+}
 // "8 Oct": for ranges, where the weekday adds nothing
 function shortDate(dateStr){
   const d = new Date(dateStr+'T00:00:00');
@@ -1001,7 +1009,7 @@ function syncInputs(){
   $('#savingsTarget').value = moneyStr(cur().savingsTarget);
   $('#savingsCarried').value = moneyStr(cur().savingsCarried);
   $('#monthLabel').textContent = 'Cycle ' + state.monthNum;
-  $('#monthAccLabel').textContent = 'Cycle ' + state.monthNum;
+  $('#monthAccLabel').textContent = 'Other days in Cycle ' + state.monthNum;
 }
 syncInputs();
 $('#savingsTarget').addEventListener('input', e=>{
@@ -1733,7 +1741,7 @@ function render(){
         <div class="day-head">
           <span class="day-title">${isToday ? 'Today<span class="day-date">' + dateLabel + '</span>' : dateLabel}</span>
           <span style="display:flex;align-items:center;gap:8px;">
-            <span class="day-badge${isOver ? ' over' : ''}" title="Daily budget ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? (carryIn > 0 ? ' plus ' + fmt(carryIn) + ' saved on earlier days' : ' minus ' + fmt(-carryIn) + ' overspent earlier') : ''}">${fmt(dayTotal)} of ${fmt(Math.max(dayBudget, 0))}</span>
+            <span class="day-badge${isOver ? ' over' : ''}" title="Daily budget ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? (carryIn > 0 ? ' plus ' + fmt(carryIn) + ' saved on earlier days' : ' minus ' + fmt(-carryIn) + ' overspent earlier') : ''}">${isToday ? fmt(dayTotal) + ' spent · ' + (dayBudget - dayTotal >= 0 ? fmt(dayBudget - dayTotal) + ' left' : fmt(dayTotal - dayBudget) + ' over') : fmt(dayTotal) + ' of ' + fmt(Math.max(dayBudget, 0))}</span>
             ${dayX}
           </span>
         </div>
@@ -1773,7 +1781,7 @@ function render(){
     if(wasOpen) det.setAttribute('open','');
     const wkBudget = idealPerDayTarget * (weekDayCount[wk]||0);
     const wkOver = weekTotals[wk] > wkBudget;
-    det.innerHTML = `<summary>Week ${idx+1} <span class="rm" style="font-weight:600; ${wkOver?'color:var(--warn);':''}">${fmt(weekTotals[wk])} of ${fmt(wkBudget)}</span><span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary><div class="week-days">${weekCards[wk].join('')}</div>`;
+    det.innerHTML = `<summary>Week ${idx+1} <span class="rm" style="font-weight:600; ${wkOver?'color:var(--warn);':''}">${fmt(weekTotals[wk])} spent of ${fmt(wkBudget)}</span><span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary><div class="week-days">${weekCards[wk].join('')}</div>`;
     daysEl.appendChild(det);
   });
 
@@ -1840,7 +1848,7 @@ function render(){
   $('#setupRecap').textContent = (m.startDate && m.endDate) ? (fmt(avail) + ' · ' + m.numDays + ' days') : '';
   // endDate is the day the next pay arrives
   const toPay = m.endDate ? daysBetweenInclusive(todayS, m.endDate) - 1 : -1;
-  $('#todayEyebrow').textContent = formatDateMY(todayS) + (toPay > 1 ? ' · payday in ' + toPay + ' days' : toPay === 1 ? ' · payday tomorrow' : toPay === 0 ? ' · payday today' : '');
+  $('#todayEyebrow').textContent = formatDateMY(todayS) + cycleCountdown(toPay, m.endDate);
   $('#daysNote').textContent = (m.startDate && m.endDate && m.numDays > 0)
     ? (formatDateMY(m.startDate) + ' to ' + formatDateMY(m.endDate) + ' · ' + m.numDays + ' days')
     : 'Set both dates above to work out the number of days';
@@ -1896,7 +1904,7 @@ function render(){
     const diff = (catTotals[c]||0) - (prevCat[c]||0);
     if(Math.abs(diff) < 0.005) return '';
     // spending more than last cycle is information, not a fault; spending less is the good news
-    return ` <span style="font-size:11px; color:${diff>0?'var(--muted)':'var(--good)'};">${diff>0?'+':'−'}${fmt(Math.abs(diff))} vs last</span>`;
+    return ` <span style="font-size:11px; color:${diff>0?'var(--muted)':'var(--good)'};">${fmt(Math.abs(diff))} ${diff>0?'more':'less'} than last</span>`;
   };
   $('#categoryCard').innerHTML = catEntries.length === 0
     ? '<div class="month-title" style="font-size:14.5px; margin-bottom:6px;">By category</div><div class="empty" style="padding:10px 0;">Nothing spent yet</div>'
@@ -2026,7 +2034,7 @@ function render(){
         <div class="stat-row"><span class="stat-label">A day until payday</span><span class="stat-val ${perDay>=0?'':'neg'}">${budgetCtx.days > 0 ? fmt(perDay) : '—'}</span></div>
         ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">Savings set aside this cycle</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
         ${m.savingsCarried>0 ? `<div class="stat-row"><span class="stat-label">Savings kept from past cycles</span><span class="stat-val pos">${fmt(m.savingsCarried)}</span></div>` : ''}
-        <div class="stat-row"><span class="stat-label">Daily budget</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
+        <div class="stat-row"><span class="stat-label">Starting daily budget</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
         ${streak>0 ? `<div class="stat-row"><span class="stat-label">Days under budget in a row</span><span class="stat-val pos">${streak}</span></div>` : ''}
         ${mostDay ? `<div class="stat-row"><span class="stat-label">Biggest day</span><span class="stat-val">${formatDateMY(mostDay.date)} · ${fmt(mostDay.total)}</span></div>` : ''}
         ${leastDay && mostDay && leastDay.date !== mostDay.date ? `<div class="stat-row"><span class="stat-label">Lightest day</span><span class="stat-val">${formatDateMY(leastDay.date)} · ${fmt(leastDay.total)}</span></div>` : ''}
@@ -2123,7 +2131,7 @@ function render(){
       </div>
       <div class="debt-meta">${pctPaid}% of ${fmt(oweTotal)} cleared</div>` : ''}
       ${owedDebts.length ? `
-      <div class="debt-sum-row" style="margin-top:${oweDebts.length?'8px':'0'};"><span style="color:var(--muted);">Paid back to me</span><span class="debt-amt debt-owed">${fmt(owedPaid)} / ${fmt(owedTotal)}</span></div>` : ''}
+      <div class="debt-sum-row" style="margin-top:${oweDebts.length?'8px':'0'};"><span style="color:var(--muted);">Paid back to me</span><span class="debt-amt${owedPaid > 0 ? ' debt-owed' : ''}">${fmt(owedPaid)} of ${fmt(owedTotal)}</span></div>` : ''}
     </div>`;
 
   $('#debtList').querySelectorAll('[data-togglepaid]').forEach(b=>{

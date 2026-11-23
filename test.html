@@ -83,6 +83,12 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('sheetEditChange unchanged edit is 0', w.sheetEditChange(3.5, 3.5), 0);
   eq('sheetEditChange edit down gives money back', w.sheetEditChange(2, 3.5), -1.5);
 
+  // the eyebrow counts the same days the per-day figure is spread over (today included)
+  eq('cycleCountdown 2 days to Wed payday', w.cycleCountdown(2, '2026-11-25'), ' · 3 days left incl. today · payday Wed');
+  eq('cycleCountdown payday tomorrow', w.cycleCountdown(1, '2026-11-25'), ' · 2 days left incl. today · payday tomorrow');
+  eq('cycleCountdown payday today', w.cycleCountdown(0, '2026-11-25'), ' · last day of this cycle · payday today');
+  eq('cycleCountdown no payday set', w.cycleCountdown(-1, ''), '');
+
   // next pay a month on, clamped to short months
   eq('addMonthStr 25 Nov to 25 Dec', w.addMonthStr('2026-11-25', 1), '2026-12-25');
   eq('addMonthStr 31 Jan clamps to 28 Feb', w.addMonthStr('2027-01-31', 1), '2027-02-28');
