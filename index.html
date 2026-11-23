@@ -303,8 +303,12 @@
   @keyframes bump{ 50%{transform:scale(1.035);} }
   .sheet-row{display:flex; gap:8px; align-items:center; margin-bottom:12px;}
   .sheet-row .seg{flex:1; margin:0;}
-  .time-chip{display:flex; align-items:center; gap:6px; padding:9px 12px; border-radius:12px; background:var(--surface-2); color:var(--ink); font-size:14px; white-space:nowrap;}
-  .time-chip svg.i{width:17px; height:17px; color:var(--muted);}
+  .sheet-row .seg-time{flex:0 0 auto; display:flex; gap:2px;}
+  .seg-time button{display:flex; align-items:center; justify-content:center; gap:5px; min-width:40px; min-height:38px; padding:0 9px; font-size:13px;}
+  .seg-time svg.i{width:18px; height:18px;}
+  #sCats{display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; overflow:visible;}
+  #sCats .chip{flex-direction:column; justify-content:center; gap:4px; min-height:58px; padding:8px 2px; border-radius:12px; text-align:center;}
+  #sCats .chip span{font-size:11.5px; line-height:1.2;}
   .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:4px 0 12px;}
   .key{height:52px; padding:0; border-radius:14px; background:var(--surface-2); color:var(--ink); font-size:24px; font-weight:600; display:grid; place-items:center; touch-action:manipulation; -webkit-user-select:none; user-select:none;}
   .key:active{background:var(--line); transform:scale(.96); opacity:1;}
@@ -410,6 +414,8 @@
     <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8.5C13 9 12 10 10.5 10.5 10 8 10.5 5.5 12 3c-4 2-7 6.5-7 11a7 7 0 0 0 7 7z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
+    <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M7 17a5 5 0 0 1 10 0M3 17h18M12 5v4M5.6 10.6 7 12M18.4 10.6 17 12M3 20h18"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
   </defs>
 </svg>
@@ -647,7 +653,7 @@
       <button type="button" aria-pressed="false" data-day="-1">Yesterday</button>
     </div>
     <input type="date" id="sDate" aria-label="Day" hidden>
-    <button type="button" class="time-chip" id="sMasa" aria-label="Time of day, tap to change"></button>
+    <div class="seg seg-time" id="sMasa" role="group" aria-label="Time of day"></div>
   </div>
   <div class="chips" id="sCats" role="group" aria-label="Category"></div>
   <div class="chips" id="sTpls" aria-label="Shortcuts"></div>
@@ -1577,8 +1583,10 @@ function saveEdit(amt){
     saveState(); render();
   });
 }
+// the chosen time names itself; the other two stay as icons so the row fits beside Today/Yesterday
+const MASA_ICON = { Morning:'i-sunrise', Noon:'i-sun', Night:'i-moon' };
 function showMasa(){
-  $('#sMasa').innerHTML = `<svg class="i"><use href="#i-clock"/></svg>${sheetMasa === '-' ? 'Any time' : sheetMasa}`;
+  $('#sMasa').innerHTML = ['Morning','Noon','Night'].map(m => `<button type="button" data-masa="${m}" aria-pressed="${m === sheetMasa}" aria-label="${m}"><svg class="i"><use href="#${MASA_ICON[m]}"/></svg>${m === sheetMasa ? '<span>' + m + '</span>' : ''}</button>`).join('');
 }
 // typing a note opens the iOS keyboard: keep the sheet, and its Save button, above it
 if(window.visualViewport) visualViewport.addEventListener('resize', ()=>{
@@ -1638,8 +1646,10 @@ $('#sDay').addEventListener('click', e=>{
   const b = e.target.closest('[data-day]'); if(!b) return;
   $('#sDay').querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b));
 });
-$('#sMasa').addEventListener('click', ()=>{
-  sheetMasa = MASA[(MASA.indexOf(sheetMasa) + 1) % MASA.length];
+// tapping the chosen time again clears it ("Any time")
+$('#sMasa').addEventListener('click', e=>{
+  const b = e.target.closest('[data-masa]'); if(!b) return;
+  sheetMasa = sheetMasa === b.dataset.masa ? '-' : b.dataset.masa;
   showMasa();
 });
 $('#sMoreToggle').addEventListener('click', ()=>{
