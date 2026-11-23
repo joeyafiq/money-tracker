@@ -151,7 +151,7 @@
     background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:20px;
     max-width:320px; width:100%; box-shadow:0 8px 24px rgba(0,0,0,.25);
   }
-  .modal-box p{margin:0 0 16px; font-size:14.5px; color:var(--ink); line-height:1.4;}
+  .modal-box p{margin:0 0 16px; font-size:14.5px; color:var(--ink); line-height:1.5; white-space:pre-line;}
   .modal-actions{display:flex; gap:8px;}
   .modal-actions button{flex:1;}
   .pill-row{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;}
@@ -755,6 +755,13 @@ function mondayOf(dateStr){
   d.setDate(d.getDate()-offset);
   return ymd(d); // local date: toISOString() would shift a day east of UTC
 }
+// same day n months later, clamped to the month's last day (31 Jan + 1 = 28 Feb)
+function addMonthStr(dateStr, n){
+  const d = new Date(dateStr+'T00:00:00');
+  const day = d.getDate(), target = new Date(d.getFullYear(), d.getMonth() + n, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return ymd(new Date(target.getFullYear(), target.getMonth(), Math.min(day, last)));
+}
 function addDaysStr(dateStr, n){
   const d = new Date(dateStr+'T00:00:00');
   d.setDate(d.getDate()+n);
@@ -1005,7 +1012,7 @@ $('#savingsCarried').addEventListener('input', e=>{
   cur().savingsCarried = parseFloat(e.target.value) || 0;
   render(); saveSoon();
 });
-$('#nmDate').value = todayStr();
+fillNewCycleDefaults();
 
 $('#startAmt').addEventListener('input', e=>{ cur().startAmt = parseFloat(e.target.value)||0; render(); saveSoon(); });
 // moving the cycle dates drops the days that fall outside the new range, so ask
@@ -1029,8 +1036,15 @@ async function changeDate(field, input){
 $('#startDate').addEventListener('change', e=> changeDate('startDate', e.target));
 $('#endDate').addEventListener('change', e=> changeDate('endDate', e.target));
 
+// the next cycle normally starts on the payday this one already knows about
+function fillNewCycleDefaults(){
+  const start = cur().endDate || todayStr();
+  $('#nmDate').value = start;
+  if(!$('#nmEndDate').value || $('#nmEndDate').value <= start) $('#nmEndDate').value = addMonthStr(start, 1);
+}
 $('#toggleNewMonth').addEventListener('click', ()=>{
-  $('#newMonthForm').classList.toggle('show');
+  const open = $('#newMonthForm').classList.toggle('show');
+  if(open) fillNewCycleDefaults();
 });
 
 document.getElementById('recurCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}"${c==='Bills'?' selected':''}>${c}</option>`).join('');
@@ -1321,6 +1335,17 @@ async function delDebt(id){
   saveState(); render();
 }
 
+// what a new cycle does, one fact per line; leftover already includes the savings kept
+function newCycleSummary(o){
+  const lines = [];
+  if(o.early) lines.push('This ends Cycle ' + o.current + ' ' + o.early + ' day' + (o.early === 1 ? '' : 's') + ' before your next pay.');
+  lines.push('Start Cycle ' + o.num + ' on ' + formatDateMY(o.start) + '?');
+  lines.push('Pay: ' + fmt(o.pay));
+  lines.push(o.leftover >= 0 ? 'Carried in: ' + fmt(o.leftover) + (o.keep > 0 ? ', of which ' + fmt(o.keep) + ' stays saved' : '')
+                             : 'Overspent last cycle: ' + fmt(-o.leftover) + ' comes off');
+  if(o.bills.length) lines.push('Bills added: ' + o.bills.map(b => b.item + ' ' + fmt(b.amt)).join(', '));
+  return lines.join('\n');
+}
 $('#confirmNewMonth').addEventListener('click', async ()=>{
   const nmAmt = parseFloat(document.getElementById('nmAmt').value);
   const nmDate = document.getElementById('nmDate').value || todayStr();
@@ -1332,11 +1357,9 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   const leftover = monthBalance(cur());
   const keep = carriedSavings(leftover, cur());
   const bills = state.recurring || [], billSum = bills.reduce((s,r)=> s + r.amt, 0);
-  const ok = await showConfirm('Start Cycle ' + (state.monthNum + 1) + ' on ' + formatDateMY(nmDate) + ' with ' + fmt(nmAmt) + ' pay? '
-    + (leftover >= 0 ? fmt(leftover) + ' left over carries in' : fmt(-leftover) + ' overspent comes off it')
-    + (keep > 0 ? ', ' + fmt(keep) + ' stays saved' : '')
-    + (bills.length ? ', and ' + bills.length + ' recurring bill' + (bills.length === 1 ? '' : 's') + ' (' + fmt(billSum) + ') ' + (bills.length === 1 ? 'is' : 'are') + ' added' : '') + '.',
-    'Start cycle', 'go');
+  const early = cur().endDate && nmDate < cur().endDate ? daysBetweenInclusive(nmDate, cur().endDate) - 1 : 0;
+  const ok = await showConfirm(newCycleSummary({ num: state.monthNum + 1, start: nmDate, pay: nmAmt, leftover, keep, bills, billSum, early, current: state.monthNum }),
+    early ? 'Start early' : 'Start cycle', early ? null : 'go');
   if(!ok) return;
   const before = JSON.stringify(state);
   // archive current month
@@ -2015,7 +2038,7 @@ function render(){
   if(snb) snb.addEventListener('click', ()=>{
     showTab('settings');
     $('#newMonthForm').classList.add('show');
-    document.getElementById('nmDate').value = todayStr();
+    fillNewCycleDefaults();
     $('#newMonthForm').scrollIntoView({ behavior:'smooth', block:'center' });
   });
 
@@ -2231,13 +2254,18 @@ function heatLevel(spent, base){
   return spent > base ? 'over' : spent <= base / 2 ? 'l1' : 'l2';
 }
 
+// money a sheet save takes out of what is left: the whole amount for a new expense,
+// only the difference for an edit (the original is already counted)
+function sheetEditChange(amt, original){ return original == null ? amt : amt - original; }
 function renderAfford(){
   const el = $('#sAfford');
   const { spendable, days } = budgetCtx;
   if(!days){ el.textContent = ''; return; }
   const now = perDayAfter(spendable, days, 0);
-  if(!sheetCents){ el.innerHTML = `Until payday: <b>${fmt(now)}</b> a day`; return; }
-  const after = perDayAfter(spendable, days, Number(sheetCents) / 100);
+  // an edit already counts in what is left, so only the difference changes the day's money
+  const change = sheetEditChange(Number(sheetCents || 0) / 100, sheetEdit && sheetEdit.entry.amt);
+  if(!sheetCents || Math.abs(change) < 0.005){ el.innerHTML = `Until payday: <b>${fmt(now)}</b> a day`; return; }
+  const after = perDayAfter(spendable, days, change);
   el.innerHTML = after < 0
     ? `<span class="neg">This puts you ${fmt(-after * days)} over for the cycle</span>`
     : `Until payday: ${fmt(now)} → <b class="${after < now * 0.8 ? 'neg' : ''}">${fmt(after)}</b> a day`;

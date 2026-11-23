@@ -78,6 +78,20 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('perDayAfter after RM80', w.perDayAfter(1000, 10, 80), 92);
   eq('perDayAfter with no days left', w.perDayAfter(50, 0, 80), -30);
 
+  // editing: only the difference leaves what is left; a new expense takes its whole amount
+  eq('sheetEditChange new expense', w.sheetEditChange(12.5, null), 12.5);
+  eq('sheetEditChange unchanged edit is 0', w.sheetEditChange(3.5, 3.5), 0);
+  eq('sheetEditChange edit down gives money back', w.sheetEditChange(2, 3.5), -1.5);
+
+  // next pay a month on, clamped to short months
+  eq('addMonthStr 25 Nov to 25 Dec', w.addMonthStr('2026-11-25', 1), '2026-12-25');
+  eq('addMonthStr 31 Jan clamps to 28 Feb', w.addMonthStr('2027-01-31', 1), '2027-02-28');
+  eq('addMonthStr across the year', w.addMonthStr('2026-12-31', 1), '2027-01-31');
+
+  // the new-cycle confirm: one fact per line, early start called out first
+  const sum = w.newCycleSummary({ num:3, start:'2026-11-23', pay:1550, leftover:1384.1, keep:350, bills:[{item:'Phone', amt:35}], billSum:35, early:2, current:2 }).split('\n');
+  eq('newCycleSummary lines', sum, ['This ends Cycle 2 2 days before your next pay.', 'Start Cycle 3 on Mon, 23 Nov?', 'Pay: RM1550', 'Carried in: RM1384.10, of which RM350 stays saved', 'Bills added: Phone RM35']);
+
   // which number leads Today: per-day takes over when carry passes 3x the daily budget
   eq('heroMode normal day', w.heroMode(120, 30, 85, 10), 'today');
   eq('heroMode big carry', w.heroMode(864.10, 451, 85, 3), 'perday');
