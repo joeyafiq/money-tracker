@@ -245,6 +245,22 @@
   .eyebrow{font-size:13px; color:var(--muted); font-weight:500; margin:4px 0 6px;}
   .screen-title{font-size:28px; font-weight:700; letter-spacing:-.02em; margin:6px 0 16px;}
   .card-title{font-size:16px; display:block; margin-bottom:10px;}
+  .screen-sub{font-size:15px; color:var(--muted); margin:-8px 0 16px; line-height:1.45; text-wrap:pretty;}
+  .step{margin-top:24px;}
+  .step-head{display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:15px; font-weight:600;}
+  .step-num{width:24px; height:24px; border-radius:50%; display:grid; place-items:center; flex-shrink:0;
+    background:var(--accent-wash); color:var(--accent); font-size:13px; font-weight:700;}
+  .step-opt{font-size:12px; font-weight:500; color:var(--muted);}
+  .step-help{margin-top:8px; font-size:13px;}
+  .field-pair{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px;}
+  .setup-sum{margin-top:24px; background:var(--surface-2); border-radius:16px; padding:14px 16px;}
+  .setup-sum:empty{display:none;}
+  .sum-title{font-size:12px; font-weight:600; color:var(--muted); margin:0 0 8px;}
+  .sum-row{display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--muted); padding:3px 0;}
+  .sum-row b{color:var(--ink); font-weight:600;}
+  .sum-row.total{border-top:1px solid var(--line); margin-top:4px; padding-top:7px;}
+  .sum-day{display:flex; justify-content:space-between; align-items:baseline; gap:12px; border-top:1px solid var(--line); margin-top:8px; padding-top:10px; font-size:13px; color:var(--muted);}
+  .sum-day b{font-size:17px; font-weight:700; color:var(--ink);}
   .month-head .card-title{margin-bottom:0;}
   .field{width:100%; padding:11px 13px; border-radius:12px; border:0; background:var(--surface-2); color:var(--ink); font-family:inherit;}
 
@@ -595,24 +611,39 @@
   <!-- SETTINGS -->
   <section data-screen="settings" hidden>
     <h1 class="screen-title">Settings</h1>
+    <p class="screen-sub">Tell the app about your pay once. It works out what you can spend each day.</p>
     <div class="card" id="setupCard">
       <div class="month-head">
         <span><span class="month-title" id="monthLabel"></span> <span class="rm" id="setupRecap"></span></span>
-        <button class="btn-ghost btn-sm" id="toggleNewMonth" style="border-radius:20px;">New cycle</button>
+        <button class="btn-ghost btn-sm" id="toggleNewMonth">New cycle</button>
       </div>
-      <label for="startAmt">Pay for this cycle (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" style="margin-bottom:10px;">
-      <label for="startDate">When can you start spending it?</label>
-      <input type="date" id="startDate" style="margin-bottom:10px;">
-      <label for="endDate">When does the next pay come in?</label>
-      <input type="date" id="endDate" style="margin-bottom:10px;">
-      <label for="savingsTarget">Savings target by end of cycle (RM) — optional</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:10px;">
-      <label for="savingsCarried">Savings kept from past cycles (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00" aria-describedby="savingsCarriedHelp">
-      <p class="sub" id="savingsCarriedHelp" style="margin-top:4px;">Lower this to move savings back into money you can spend.</p>
-      <div class="carry-note" id="daysNote" style="font-weight:600; color:var(--ink); margin-top:8px;"></div>
-      <div class="carry-note" id="carryNote"></div>
+
+      <div class="step">
+        <h2 class="step-head"><span class="step-num" aria-hidden="true">1</span>Your pay</h2>
+        <label for="startAmt">Pay for this cycle (RM)</label>
+        <input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" placeholder="e.g. 1500.00" aria-describedby="startAmtHelp">
+        <p class="sub step-help" id="startAmtHelp">Only this payday's money. What's left from last cycle is added for you.</p>
+      </div>
+
+      <div class="step">
+        <h2 class="step-head"><span class="step-num" aria-hidden="true">2</span>Your dates</h2>
+        <div class="field-pair">
+          <div><label for="startDate">Start spending</label><input type="date" id="startDate"></div>
+          <div><label for="endDate">Next payday</label><input type="date" id="endDate"></div>
+        </div>
+        <p class="sub step-help" id="daysNote"></p>
+      </div>
+
+      <div class="step">
+        <h2 class="step-head"><span class="step-num" aria-hidden="true">3</span>Savings <span class="step-opt">optional</span></h2>
+        <label for="savingsTarget">Put aside this cycle (RM)</label>
+        <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:12px;">
+        <label for="savingsCarried">Already saved from past cycles (RM)</label>
+        <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00" aria-describedby="savingsCarriedHelp">
+        <p class="sub step-help" id="savingsCarriedHelp">Savings never become daily spending. Lower this to move some back into what you can spend.</p>
+      </div>
+
+      <div class="setup-sum" id="carryNote" aria-live="polite"></div>
 
       <div class="newmonth-form" id="newMonthForm">
         <label for="nmAmt">Money coming in for the new cycle (RM)</label>
@@ -1931,8 +1962,8 @@ function render(){
   $('#todayEyebrow').textContent = formatDateMY(todayS) + cycleCountdown(toPay, m.endDate);
   $('#todayEyebrow').classList.toggle('last', toPay === 1);
   $('#daysNote').textContent = (m.startDate && m.endDate && m.numDays > 0)
-    ? (formatDateMY(m.startDate) + ' to ' + formatDateMY(addDaysStr(m.startDate, m.numDays - 1)) + ' · ' + m.numDays + ' days')
-    : 'Set both dates above to work out the number of days';
+    ? (m.numDays + ' days to spend: ' + formatDateMY(m.startDate) + ' to ' + formatDateMY(addDaysStr(m.startDate, m.numDays - 1)) + '. Payday starts your next cycle.')
+    : 'Pick both dates to see how many days this pay has to last.';
   // template list (management)
   const recurList = $('#recurList');
   const recurs = state.recurring || [];
@@ -2053,12 +2084,8 @@ function render(){
   }
 
   const extraSum = extraIncomeSum(m);
-  const parts = ['pay ' + fmt(m.startAmt)];
-  if(m.carriedIn > 0) parts.push('carried over ' + fmt(m.carriedIn));
-  if(extraSum > 0) parts.push('extra ' + fmt(extraSum));
-  $('#carryNote').textContent = (m.carriedIn > 0 || extraSum > 0)
-    ? ('Total this cycle: ' + fmt(avail) + ' (' + parts.join(' + ') + ')')
-    : '';
+  $('#carryNote').innerHTML = setupSummary({ pay: m.startAmt || 0, carried: m.carriedIn || 0, extra: extraSum,
+    total: avail, saved: plannedReserve(m), days: m.numDays, perDay: idealPerDayTarget });
 
   // compare what's spent with what an even pace would have spent by today
   const spendable = Math.max(avail - reserved(m), 0);
@@ -2402,6 +2429,21 @@ $('#heatGrid').addEventListener('click', e=>{
 });
 
 // yesterday ended under budget: say so once, the first time the app opens today
+// Settings' "how your money is split": pay + carried + extra = total, minus savings = to spend,
+// spread over the cycle's days. Empty until there is pay and a date range
+function setupSummary(o){
+  if(!(o.pay > 0) || !(o.days > 0)) return '';
+  const row = (label, val, cls) => `<div class="sum-row${cls ? ' ' + cls : ''}"><span>${label}</span><b>${val}</b></div>`;
+  const minus = n => '−' + fmt(Math.abs(n));
+  let h = '<p class="sum-title">How your money is split</p>' + row('Pay', fmt(o.pay));
+  if(Math.abs(o.carried) >= 0.005) h += row(o.carried > 0 ? 'Left over from last cycle' : 'Overspent last cycle', o.carried > 0 ? fmt(o.carried) : minus(o.carried));
+  if(o.extra > 0) h += row('Extra income', fmt(o.extra));
+  if(o.carried || o.extra > 0) h += row('Total this cycle', fmt(o.total), 'total');
+  if(o.saved > 0) h += row('Kept as savings', minus(o.saved));
+  h += row('To spend', fmt(o.total - o.saved), 'total');
+  h += `<div class="sum-day"><span>Starting daily budget, ${o.days} days</span><b>${fmt(o.perDay)}</b></div>`;
+  return h;
+}
 // keep what earlier days saved instead of letting it become today's spending; undoable
 function moveSurplus(amt){
   const m = cur(), move = { date: todayStr(), amt };
