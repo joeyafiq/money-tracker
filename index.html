@@ -381,7 +381,7 @@
   .btn-ghost, .pill{min-height:44px;}
   .more-stats > summary, .week-block > summary{min-height:44px;}
   .more-stats > summary{padding-bottom:4px;}
-  .entry-item .ename{min-height:44px; display:flex; flex-direction:column; justify-content:center;}
+  .entry-item .ename[role=button]{min-height:44px; display:flex; flex-direction:column; justify-content:center;}
   .del, .del-x, .paybtn{display:inline-grid; place-items:center;}
   .del svg.i, .del-x svg.i, .paybtn svg.i, .pill svg.i{width:16px; height:16px;}
   .hdr-btn.hdr-text{width:auto; height:32px; padding:0 12px; border-radius:20px; font-size:13px; font-weight:600; white-space:nowrap;}
@@ -2241,7 +2241,7 @@ function render(){
   $('#debtFooter').innerHTML = debts.length === 0 ? '' : `
     <div style="border-top:1px solid var(--line); margin-top:10px; padding-top:10px;">
       ${oweDebts.length ? `
-      <div class="debt-sum-row"><span style="color:var(--muted);">Total paid</span><span class="debt-amt debt-owed">${fmt(owePaid)}</span></div>
+      <div class="debt-sum-row"><span style="color:var(--muted);">Total paid</span><span class="debt-amt${owePaid > 0 ? ' debt-owed' : ''}">${fmt(owePaid)}</span></div>
       <div class="debt-sum-row"><span style="color:var(--muted);">Still owing</span><span class="debt-amt debt-owe">${fmt(owePending)}</span></div>
       <div style="background:var(--line); border-radius:8px; height:6px; overflow:hidden; margin:6px 0 2px;">
         <div style="background:var(--good); width:${pctPaid}%; height:100%;"></div>
@@ -2409,7 +2409,7 @@ function renderStreakAndRecap(streak){
   box.hidden = false;
   box.innerHTML = `<div class="recap-top"><span class="hero-label">Last week</span><button class="icon-btn" id="recapClose" aria-label="Close weekly recap"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="recap-num">${fmt(w.total)}</div>
-    <div class="hero-sub">${w.prevTotal > 0 ? `<b class="${diff > 0 ? '' : 'pos'}">${diff > 0 ? '+' : '−'}${fmt(Math.abs(diff))}</b> vs the week before · ` : ''}most on <b>${esc(w.topCat)}</b> (${fmt(w.topAmt)})</div>`;
+    <div class="hero-sub">${w.prevTotal > 0 ? `<b class="${diff > 0 ? '' : 'pos'}">${fmt(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}</b> than the week before · ` : ''}most on <b>${esc(w.topCat)}</b> (${fmt(w.topAmt)})</div>`;
   $('#recapClose').addEventListener('click', ()=>{ state.recapSeen = monday; saveState(); box.hidden = true; });
 }
 
