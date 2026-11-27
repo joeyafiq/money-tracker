@@ -43,7 +43,7 @@ Keys keep the old `duit_*` names on purpose — renaming them would wipe existin
 - **Days are keyed by `date`**, not array position. `resizeDays()` rebuilds the list from the date range and keeps entries by date.
 - **A cycle's calendar days are never deleted.** The ✕ on a day clears its entries. The only day that can be hidden is the last future day revealed early with "+" (`manualExtra`).
 - **Escape user text** with `esc()` before putting it in `innerHTML`.
-- **Inputs must be 16px** or iOS Safari zooms on focus.
+- **Inputs must be 16px** or iOS Safari zooms on focus. Number, date and money inputs share one style: borderless Tray, 48px, 12px radius. Date inputs also need `appearance:none; min-width:0` and a left-aligned `::-webkit-date-and-time-value`, or iOS Safari makes them wider than the card (invisible in Chrome).
 - **Money fields are bank-style:** `type="text" inputmode="numeric" data-money`. A capture-phase `input` listener runs `centsFormat()`, so 1030 shows 10.30 (no dot typed). Prefill them with `moneyStr(n)`, not the raw number. New RM fields need `data-money` too.
 - **`render()` rebuilds everything** on each change. Open weeks, the "More stats" toggle, the limits toggle and scroll position are saved and restored explicitly. Anything new that the user opens/expands must be preserved the same way.
 - **`const` before use:** a `const` referenced inside the startup `normalize()` IIFE must be declared above it (TDZ broke the whole page once).
