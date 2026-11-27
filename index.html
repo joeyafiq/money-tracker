@@ -194,10 +194,11 @@
   .paybtn{background:none; border:1px solid var(--line); color:var(--muted); border-radius:20px; padding:4px 10px; font-size:12px; font-weight:600;}
   #backupBanner{
     display:none; align-items:center; justify-content:space-between; gap:10px;
-    background:color-mix(in srgb, var(--warn) 12%, var(--surface)); border:1px solid color-mix(in srgb, var(--warn) 30%, var(--line));
-    border-radius:12px; padding:10px 12px; margin-bottom:14px; font-size:12px; color:var(--ink);
+    background:var(--surface-2); border:0;
+    border-radius:12px; padding:2px 4px 2px 14px; margin-bottom:12px; font-size:13px; color:var(--muted);
   }
   #backupBanner.show{display:flex;}
+  .banner-act{background:none; color:var(--ink); font-size:13px; font-weight:600; min-height:44px; padding:0 12px; white-space:nowrap; text-decoration:underline; text-underline-offset:3px;}
   #skeleton{position:fixed; inset:0; background:var(--bg); z-index:200; padding:28px 18px; transition:opacity .25s ease;}
   #skeleton.hide{opacity:0; pointer-events:none;}
   @keyframes pulseSkel{ 0%,100%{opacity:.5;} 50%{opacity:.9;} }
@@ -472,7 +473,7 @@
     <div class="eyebrow" id="todayEyebrow"></div>
     <div id="backupBanner">
       <span id="backupBannerText"></span>
-      <button class="btn-primary btn-sm" id="backupBannerBtn" style="width:auto; white-space:nowrap;">Backup</button>
+      <button class="banner-act" id="backupBannerBtn">Back up now</button>
     </div>
     <div class="cheer" id="cheer" role="status" hidden></div>
     <div class="card welcome" id="welcome" hidden>
@@ -2099,7 +2100,7 @@ function render(){
         <div class="pace-mark" style="left:calc(${timePct}% - 1px)" title="Even pace for today"></div>
       </div>
       <div class="pace-note">
-        <span>${fmt(spendableBalance)} left until payday${reserved(m) > 0 ? ' · ' + fmt(reserved(m)) + ' saved' : ''}</span>
+        <span>Spending pace</span>
         <span style="color:${paceDiff<0?'var(--warn)':'var(--good)'}; font-weight:600;">${paceDiff<0 ? fmt(-paceDiff)+' over plan' : 'On track'}</span>
       </div>
     </div>` : '';
@@ -2121,7 +2122,7 @@ function render(){
     : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days) === 'perday' ? `
     <div class="hero-label">You can spend, every day until payday</div>
     <div class="hero-num"><small>RM</small>${num(perDay)}</div>
-    <div class="hero-sub">Today alone you could spend up to <b>${fmt(todayLeft)}</b>, because you saved <b>${fmt(todayCarry)}</b> on earlier days.</div>${offerHtml}` : `
+    <div class="hero-sub">Today alone you could spend up to <b>${fmt(todayLeft)}</b>, saved up from earlier days.</div>${offerHtml}` : `
     <div class="hero-label">${todayLeft >= 0 ? 'Left to spend today' : 'Over budget today'}</div>
     <div class="hero-num${todayLeft>=0?'':' neg'}"><small>RM</small>${num(todayLeft)}</div>
     <div class="hero-sub">Daily budget <b>${fmt(idealPerDay)}</b>${carryLine}.${budgetCtx.days > 1 ? ` Until payday: <b>${fmt(perDay)}</b> a day.` : ''}</div>${offerHtml}`;
@@ -2140,6 +2141,8 @@ function render(){
       <summary>More stats<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div>
         <div class="stat-row"><span class="stat-label">Spent so far</span><span class="stat-val">${fmt(totalSpent)} · ${Math.round(spentPct)}%</span></div>
+        <div class="stat-row"><span class="stat-label">Left until payday</span><span class="stat-val ${spendableBalance>=0?'':'neg'}">${fmt(spendableBalance)}</span></div>
+        ${reserved(m)>0 ? `<div class="stat-row"><span class="stat-label">Saved in total</span><span class="stat-val pos">${fmt(reserved(m))}</span></div>` : ''}
         <div class="stat-row"><span class="stat-label">Days in</span><span class="stat-val">${daysLogged} of ${m.numDays}</span></div>
         <div class="stat-row"><span class="stat-label">A day until payday</span><span class="stat-val ${perDay>=0?'':'neg'}">${budgetCtx.days > 0 ? fmt(perDay) : '—'}</span></div>
         ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">Savings set aside this cycle</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
