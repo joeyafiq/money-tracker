@@ -785,13 +785,13 @@ const MASA = ['Morning','Noon','Night','-'];
 function ymd(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-// " · 3 days left incl. today · payday Wed": the days counted are the ones the per-day figure
-// is spread over, so the two never disagree. daysToPay: days after today until the pay date
+// " · 3 days left incl. today · payday Thu": the days counted are the ones the per-day figure
+// is spread over (today up to the day before payday). daysToPay: days after today until the pay date
 function cycleCountdown(daysToPay, payDate){
   if(daysToPay < 0 || !payDate) return '';
-  const left = daysToPay + 1, dow = DOW[new Date(payDate+'T00:00:00').getDay()];
-  if(left === 1) return ' · last day of this cycle · payday today';
-  return ' · ' + left + ' days left incl. today · payday ' + (daysToPay === 1 ? 'tomorrow' : dow);
+  if(daysToPay === 0) return ' · payday today';
+  if(daysToPay === 1) return ' · last day of this cycle · payday tomorrow';
+  return ' · ' + daysToPay + ' days left incl. today · payday ' + DOW[new Date(payDate+'T00:00:00').getDay()];
 }
 // "8 Oct": for ranges, where the weekday adds nothing
 function shortDate(dateStr){
@@ -826,9 +826,12 @@ function makeDays(n, startDate){
   for(let i=0;i<n;i++) arr.push({ date: addDaysStr(startDate, i), entries:[] });
   return arr;
 }
+// days you spend from this pay: the start up to the day before the next pay comes in.
+// payday itself is day 1 of the next cycle, so it is never budgeted twice
+function cycleDays(startDate, payDate){ return Math.max(daysBetweenInclusive(startDate, payDate) - 1, 0); }
 function freshMonth(startAmt, startDate, endDate, carriedIn){
   // without an end date there is no cycle yet, so generate no days
-  const n = endDate ? (daysBetweenInclusive(startDate, endDate) || 1) : 0;
+  const n = endDate ? (cycleDays(startDate, endDate) || 1) : 0;
   return {
     startAmt: startAmt, startDate: startDate, endDate: endDate,
     numDays: n,
@@ -866,7 +869,7 @@ function loadState(){
     const old = localStorage.getItem('duit_tracker_v1');
     if(old){
       const o = JSON.parse(old);
-      const end = addDaysStr(o.startDate, (o.numDays||1)-1);
+      const end = addDaysStr(o.startDate, o.numDays||1);
       return { history: [], current: freshMonth(o.startAmt, o.startDate, end, 0), monthNum: 1, _migrated: o.days };
     }
   }catch(e){}
@@ -1024,10 +1027,12 @@ const LEGACY_MASA = {'Pagi':'Morning','Tengahari':'Noon','Malam':'Night'};
   if(!state.lastCat) state.lastCat = CATEGORIES[0];
   if(!state.lastMasa) state.lastMasa = MASA[0];
   if(!m.endDate && m.startDate && m.numDays){
-    m.endDate = addDaysStr(m.startDate, m.numDays-1);
+    m.endDate = addDaysStr(m.startDate, m.numDays);
   }
   if(m.startDate && m.endDate){
-    m.numDays = daysBetweenInclusive(m.startDate, m.endDate);
+    // cycles saved before payday moved to the next cycle still hold a payday day; keep it while it has entries
+    const paydayUsed = (m.days||[]).some(d => d.date >= m.endDate && d.entries && d.entries.length);
+    m.numDays = cycleDays(m.startDate, m.endDate) + (paydayUsed ? 1 : 0);
   }
   if(m.startDate && m.days){
     m.days.forEach((d,i)=>{ if(!d.date) d.date = addDaysStr(m.startDate, i); });
@@ -1081,15 +1086,15 @@ async function changeDate(field, input){
   const m = cur();
   const ns = field === 'startDate' ? input.value : m.startDate;
   const ne = field === 'endDate' ? input.value : m.endDate;
-  const lost = (m.days||[]).filter(d => d.entries.length && (!ns || !ne || d.date < ns || d.date > ne));
+  const lost = (m.days||[]).filter(d => d.entries.length && (!ns || !ne || d.date < ns || d.date >= ne));
   if(lost.length){
     const n = lost.reduce((s,d)=>s+d.entries.length, 0);
     const ok = await showConfirm('These dates leave out ' + lost.length + ' day' + (lost.length===1?'':'s') + ' with ' + n + ' logged entr' + (n===1?'y':'ies') + '. They will be removed.', 'Change dates');
     if(!ok){ input.value = m[field] || ''; return; }
   }
   m[field] = input.value;
-  m.numDays = daysBetweenInclusive(m.startDate, m.endDate);
-  if(m.startDate && m.endDate && m.numDays === 0) toast('The next pay date is before the start date');
+  m.numDays = cycleDays(m.startDate, m.endDate);
+  if(m.startDate && m.endDate && m.numDays === 0) toast('The next pay date must be after the start date');
   resizeDays(m);
   saveState(); render();
 }
@@ -1529,7 +1534,7 @@ function openSheet(dateStr, j){
   // editing can move an entry to any day of this cycle up to today
   const m = cur();
   $('#sDate').hidden = !editing;
-  if(editing){ $('#sDate').value = sheetDate; $('#sDate').min = m.startDate; $('#sDate').max = m.endDate < t ? m.endDate : t; }
+  if(editing){ $('#sDate').value = sheetDate; $('#sDate').min = m.startDate; $('#sDate').max = addDaysStr(m.endDate, -1) < t ? addDaysStr(m.endDate, -1) : t; }
   $('#sheetTitle').textContent = editing ? 'Edit expense' : sheetDate === t ? 'Add expense' : 'Add to ' + formatDateMY(sheetDate);
   sheetCents = editing ? String(Math.round(editing.amt * 100)) : ''; $('#sNote').value = editing ? (editing.item || '') : '';
   showSheetAmount();
@@ -1924,9 +1929,9 @@ function render(){
   // endDate is the day the next pay arrives
   const toPay = m.endDate ? daysBetweenInclusive(todayS, m.endDate) - 1 : -1;
   $('#todayEyebrow').textContent = formatDateMY(todayS) + cycleCountdown(toPay, m.endDate);
-  $('#todayEyebrow').classList.toggle('last', toPay === 0);
+  $('#todayEyebrow').classList.toggle('last', toPay === 1);
   $('#daysNote').textContent = (m.startDate && m.endDate && m.numDays > 0)
-    ? (formatDateMY(m.startDate) + ' to ' + formatDateMY(m.endDate) + ' · ' + m.numDays + ' days')
+    ? (formatDateMY(m.startDate) + ' to ' + formatDateMY(addDaysStr(m.startDate, m.numDays - 1)) + ' · ' + m.numDays + ' days')
     : 'Set both dates above to work out the number of days';
   // template list (management)
   const recurList = $('#recurList');
@@ -2072,10 +2077,10 @@ function render(){
       </div>
     </div>` : '';
 
-  // the cycle is over once the next pay date has passed: point at the next step
-  const ended = !!(m.endDate && todayS > m.endDate);
+  // the cycle is over once the next pay has come in: point at the next step
+  const ended = !!(m.endDate && todayS >= m.endDate);
   const endedHtml = ended ? `
-    <div class="ended"><span>Cycle ended ${formatDateMY(m.endDate)}</span>
+    <div class="ended"><span>Cycle ended ${formatDateMY(addDaysStr(m.endDate, -1))}</span>
       <button class="btn-primary btn-sm" id="startNextBtn" style="width:auto; white-space:nowrap;">Start new cycle</button></div>` : '';
   const reserve = reserved(m);
   const num = n => fmt(Math.abs(n)).replace('RM', '');
@@ -2485,7 +2490,7 @@ $('#wStart').addEventListener('click', ()=>{
   if(!end || end <= todayStr()){ toast('Pick your next payday, after today'); return; }
   const m = cur();
   m.startAmt = amt; m.startDate = todayStr(); m.endDate = end; m.savingsTarget = save;
-  m.numDays = daysBetweenInclusive(m.startDate, m.endDate);
+  m.numDays = cycleDays(m.startDate, m.endDate);
   resizeDays(m);
   saveState();
   $('#startAmt').value = moneyStr(amt); $('#startDate').value = m.startDate; $('#endDate').value = end; $('#savingsTarget').value = moneyStr(save);

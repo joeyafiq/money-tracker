@@ -92,10 +92,15 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('sheetEditChange edit down gives money back', w.sheetEditChange(2, 3.5), -1.5);
 
   // the eyebrow counts the same days the per-day figure is spread over (today included)
-  eq('cycleCountdown 2 days to Wed payday', w.cycleCountdown(2, '2026-11-25'), ' · 3 days left incl. today · payday Wed');
-  eq('cycleCountdown payday tomorrow', w.cycleCountdown(1, '2026-11-25'), ' · 2 days left incl. today · payday tomorrow');
-  eq('cycleCountdown payday today', w.cycleCountdown(0, '2026-11-25'), ' · last day of this cycle · payday today');
+  eq('cycleCountdown 2 days to Wed payday', w.cycleCountdown(2, '2026-11-25'), ' · 2 days left incl. today · payday Wed');
+  eq('cycleCountdown payday tomorrow is the last day', w.cycleCountdown(1, '2026-11-25'), ' · last day of this cycle · payday tomorrow');
+  eq('cycleCountdown payday today', w.cycleCountdown(0, '2026-11-25'), ' · payday today');
   eq('cycleCountdown no payday set', w.cycleCountdown(-1, ''), '');
+
+  // payday is day 1 of the next cycle: 27 Nov to a 28 Dec payday is 31 days, not 32
+  eq('cycleDays leaves payday out', w.cycleDays('2026-11-27', '2026-12-28'), 31);
+  eq('cycleDays pay the next day is 1 day', w.cycleDays('2026-11-27', '2026-11-28'), 1);
+  eq('cycleDays pay on the start day is 0', w.cycleDays('2026-11-27', '2026-11-27'), 0);
 
   // next pay a month on, clamped to short months
   eq('addMonthStr 25 Nov to 25 Dec', w.addMonthStr('2026-11-25', 1), '2026-12-25');
