@@ -102,6 +102,12 @@ document.getElementById('app').addEventListener('load', ()=>{
   const sumText = w.setupSummary({ pay:800, carried:368.4, extra:0, total:1168.4, saved:400, days:31, perDay:24.79 }).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   eq('setupSummary rows', sumText, '|How your money is split|Pay|RM800|Left over from last cycle|RM368.40|Total this cycle|RM1168.40|Kept as savings|−RM400|To spend|RM768.40|Starting daily budget, 31 days|RM24.79|');
 
+  // the save offer leaves room for instalments due before payday (not ones due after it, not ones already paid)
+  const owe = { dir:'owe', date:'2026-10-28', dueDay:30, amt:300, n:3, perAmt:100, payments:[{date:'2026-10-30', amt:100}] };
+  eq('dueBeforePayday counts the next instalment', w.dueBeforePayday([owe], '2026-11-28', '2026-12-15'), 100);
+  eq('dueBeforePayday ignores one due after payday', w.dueBeforePayday([owe], '2026-11-28', '2026-11-30'), 0);
+  eq('dueBeforePayday ignores money owed to me and paid debts', w.dueBeforePayday([{ ...owe, dir:'owed' }, { ...owe, payments:[{date:'x', amt:300}] }], '2026-11-28', '2026-12-15'), 0);
+
   // payday is day 1 of the next cycle: 27 Nov to a 28 Dec payday is 31 days, not 32
   eq('cycleDays leaves payday out', w.cycleDays('2026-11-27', '2026-12-28'), 31);
   eq('cycleDays pay the next day is 1 day', w.cycleDays('2026-11-27', '2026-11-28'), 1);

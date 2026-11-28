@@ -217,7 +217,7 @@
     padding:12px 0 6px; display:flex; align-items:center; justify-content:space-between;
   }
   .more-stats > summary::-webkit-details-marker{display:none;}
-  .more-stats > summary .arrow{font-size:12px; transition:transform .15s; color:var(--line);}
+  .more-stats > summary .arrow{font-size:12px; transition:transform .15s; color:var(--muted);}
   .more-stats[open] > summary .arrow{transform:rotate(90deg);}
   /* 16px stops iOS Safari zooming the page whenever a field is focused */
   input, select, textarea{font-size:16px !important; font-family:inherit;}
@@ -1298,6 +1298,14 @@ function debtPaidCount(d){
   // floor, so a part-payment doesn't count as a whole month cleared
   return Math.min(Math.floor(debtPaidAmt(d) / debtPer(d) + 0.005), debtCount(d));
 }
+// instalments I owe that fall due from today up to the day before payday: money a save offer must leave alone
+function dueBeforePayday(debts, today, payDate){
+  return (debts||[]).reduce((s, d) => {
+    if(d.dir !== 'owe' || debtCount(d) < 2 || debtIsPaid(d)) return s;
+    const due = debtDueDate(d, debtPaidCount(d));
+    return due >= today && due < payDate ? s + Math.min(debtPer(d), debtBaki(d)) : s;
+  }, 0);
+}
 // due date of installment idx (0-based), counted monthly from when it started
 function debtDueDate(d, idx){
   const start = new Date(d.date+'T00:00:00');
@@ -2125,8 +2133,9 @@ function render(){
   const carryLine = Math.abs(todayCarry) < 0.005 ? ''
     : todayCarry > 0 ? `, plus <b>${fmt(todayCarry)}</b> saved on earlier days` : `, minus <b>${fmt(-todayCarry)}</b> overspent earlier`;
   // a late instalment comes before saving: no offer while anything is overdue
-  const offer = todayLeft === null || anyOverdue() ? 0 : surplusOffer(todayCarry, idealPerDay);
-  const offerHtml = offer ? `<button class="hero-act" id="moveSurplus" data-amt="${offer}"><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button><p class="hero-act-note">Keeps it out of daily spending. You can undo it.</p>` : '';
+  const billsSoon = dueBeforePayday(state.debts, todayS, m.endDate);
+  const offer = todayLeft === null || anyOverdue() ? 0 : surplusOffer(todayCarry - billsSoon, idealPerDay);
+  const offerHtml = offer ? `<button class="hero-act" id="moveSurplus" data-amt="${offer}"><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button><p class="hero-act-note">${billsSoon > 0 ? 'Leaves ' + fmt(billsSoon) + ' for bills due before payday. ' : 'Keeps it out of daily spending. '}You can undo it.</p>` : '';
   const hero = todayLeft === null ? null
     : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days) === 'perday' ? `
     <div class="hero-label">You can spend, every day until payday</div>
@@ -2274,8 +2283,8 @@ function render(){
   });
 
   const trendCard = $('#trendCard');
-  const trendMonths = state.history.slice().reverse().map(h=>({label:h.label, spent:h.spent}));
-  trendMonths.push({label:'Cycle '+state.monthNum+' (current)', spent:totalSpent});
+  const trendMonths = state.history.map(h=>({label:h.label, spent:h.spent}));
+  trendMonths.push({label:'Cycle '+state.monthNum+' (current)', spent:totalSpent, now:true});
   if(trendMonths.length > 1){
     trendCard.style.display = 'block';
     const maxSpent = Math.max(...trendMonths.map(x=>x.spent), 1);
@@ -2286,7 +2295,7 @@ function render(){
           <span>${esc(x.label)}</span><span class="stat-val" style="font-size:13px;">${fmt(x.spent)}</span>
         </div>
         <div style="background:var(--line); border-radius:8px; height:7px; overflow:hidden;">
-          <div style="background:var(--good); width:${pct}%; height:100%;"></div>
+          <div style="background:${x.now ? 'var(--ink)' : 'var(--muted)'}; width:${pct}%; height:100%;"></div>
         </div>
       </div>`;
     }).join('');
