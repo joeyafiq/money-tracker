@@ -278,6 +278,8 @@
   .hero-act{margin-top:14px; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px 0 12px; border-radius:999px;
     background:var(--on-slab); color:var(--slab); font-size:15px; font-weight:600;}
   .hero-act svg.i{width:18px; height:18px;}
+  .swipe-tip{margin:8px 0 2px; font-size:13px; color:var(--muted); text-align:center; text-wrap:pretty;}
+  .hero-act-note{margin:8px 0 0; font-size:13px; color:var(--muted);}
   #summaryCard .pace{margin-top:16px;}
   #summaryCard .pace-track{height:6px; background:var(--surface-2);}
   #summaryCard .pace-note{font-size:12px;}
@@ -479,11 +481,12 @@
     <div class="card welcome" id="welcome" hidden>
       <div class="screen-title" style="margin-top:0;">Let's set up your money</div>
       <p class="sub" style="font-size:15px; margin-bottom:14px;">Three things and you're ready. You can change them later in Settings.</p>
-      <label for="wAmt">Money you have until your next pay (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="wAmt" placeholder="e.g. 1500.00" style="margin-bottom:10px;">
-      <label for="wDate">When does your next pay come in?</label>
-      <input type="date" id="wDate" style="margin-bottom:10px;">
-      <label for="wSave">Keep aside as savings (RM), optional</label>
+      <label for="wAmt">Pay for this cycle (RM)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="wAmt" placeholder="e.g. 1500.00" aria-describedby="wAmtHelp">
+      <p class="sub step-help" id="wAmtHelp" style="margin-bottom:12px;">All the money you have to spend until your next pay.</p>
+      <label for="wDate">Next payday</label>
+      <input type="date" id="wDate" style="margin-bottom:12px;">
+      <label for="wSave">Put aside this cycle (RM), optional</label>
       <input type="text" inputmode="numeric" autocomplete="off" data-money id="wSave" placeholder="e.g. 200.00" style="margin-bottom:14px;">
       <button class="btn-primary save" id="wStart">Start tracking</button>
     </div>
@@ -494,7 +497,7 @@
     <div class="card recap" id="recap" hidden></div>
 
     <details class="week-block top-section" id="monthAccordion" open>
-      <summary><span id="monthAccLabel"></span><button class="hdr-btn hdr-text" id="addDayBtn">Show next day</button><span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
+      <summary><span id="monthAccLabel"></span><button class="hdr-btn hdr-text" id="addDayBtn">Log a future day</button><span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div class="week-days"><div id="days"></div></div>
     </details>
   </section>
@@ -1554,7 +1557,10 @@ function pressKey(k){
 function openSheet(dateStr, j){
   const t = todayStr();
   sheetDate = dateStr || t;
-  if(!dayById(sheetDate)){ toast('Today is not in this cycle. Set the dates in Settings'); return; }
+  if(!dayById(sheetDate)){
+    if(isFresh()){ toast('Fill in your pay and next payday first'); $('#wAmt').focus(); return; } // the setup card is right there on Today
+    toast('Today is not in this cycle. Set the dates in Settings'); return;
+  }
   const editing = j != null ? dayById(sheetDate).entries[j] : null;
   if(j != null && !editing) return;
   sheetEdit = editing ? { date: sheetDate, j, entry: editing } : null;
@@ -1871,6 +1877,7 @@ function render(){
             </div>
           `;}).join('') || '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>'}
         </div>
+        ${isToday && day.entries.length && !state.swipeTipDone ? '<p class="swipe-tip">Swipe an expense left to delete it, or right to log it again today.</p>' : ''}
         <button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>
       </div>
     `;
@@ -1946,7 +1953,8 @@ function render(){
   const banner = $('#backupBanner');
   // with the account saving every change there is nothing to nag about
   const daysSinceBackup = state.lastBackupDate ? (daysBetweenInclusive(state.lastBackupDate, todayStr()) - 1) : null;
-  if(!cloud.on && (daysSinceBackup === null || daysSinceBackup >= 7)){
+  const hasData = state.history.length > 0 || (cur().days || []).some(d => d.entries.length);
+  if(!cloud.on && hasData && (daysSinceBackup === null || daysSinceBackup >= 7)){
     banner.classList.add('show');
     $('#backupBannerText').textContent = daysSinceBackup === null
       ? 'You haven\'t backed up yet'
@@ -2116,8 +2124,9 @@ function render(){
   const perDay = perDayAfter(spendableBalance, budgetCtx.days, 0);
   const carryLine = Math.abs(todayCarry) < 0.005 ? ''
     : todayCarry > 0 ? `, plus <b>${fmt(todayCarry)}</b> saved on earlier days` : `, minus <b>${fmt(-todayCarry)}</b> overspent earlier`;
-  const offer = todayLeft === null ? 0 : surplusOffer(todayCarry, idealPerDay);
-  const offerHtml = offer ? `<button class="hero-act" id="moveSurplus" data-amt="${offer}"><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button>` : '';
+  // a late instalment comes before saving: no offer while anything is overdue
+  const offer = todayLeft === null || anyOverdue() ? 0 : surplusOffer(todayCarry, idealPerDay);
+  const offerHtml = offer ? `<button class="hero-act" id="moveSurplus" data-amt="${offer}"><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button><p class="hero-act-note">Keeps it out of daily spending. You can undo it.</p>` : '';
   const hero = todayLeft === null ? null
     : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days) === 'perday' ? `
     <div class="hero-label">You can spend, every day until payday</div>
@@ -2323,6 +2332,10 @@ function allEntries(){
 }
 
 // instalments I owe that are overdue or due within 3 days, shown above everything else
+// any instalment I owe that is past its due date
+function anyOverdue(){
+  return (state.debts||[]).some(d => d.dir === 'owe' && debtCount(d) > 1 && !debtIsPaid(d) && debtDueDate(d, debtPaidCount(d)) < todayStr());
+}
 function renderDue(){
   const soon = addDaysStr(todayStr(), 3);
   const rows = (state.debts||[]).filter(d => d.dir === 'owe' && debtCount(d) > 1 && !debtIsPaid(d))
@@ -2510,6 +2523,7 @@ function endSwipe(e, commit = true){
   row.classList.remove('swiping'); row.style.transform = ''; row.dataset.swipe = '';
   const key = row.dataset.key, i = key.lastIndexOf('_');
   if(!commit) return;
+  if(Math.abs(dx) > 90) state.swipeTipDone = true; // learnt it: the hint goes (saved with the change below)
   if(dx < -90) delEntry(key.slice(0, i), parseInt(key.slice(i+1)));
   else if(dx > 90) repeatEntry(key.slice(0, i), parseInt(key.slice(i+1)));
 }
