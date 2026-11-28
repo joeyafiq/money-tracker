@@ -108,6 +108,19 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('dueBeforePayday ignores one due after payday', w.dueBeforePayday([owe], '2026-11-28', '2026-11-30'), 0);
   eq('dueBeforePayday ignores money owed to me and paid debts', w.dueBeforePayday([{ ...owe, dir:'owed' }, { ...owe, payments:[{date:'x', amt:300}] }], '2026-11-28', '2026-12-15'), 0);
 
+  // recurring bills: due date inside the cycle (31 clamps to a short month), paid once logged by name
+  eq('recurDueDate finds the day in the cycle', w.recurDueDate(28, '2026-11-15', '2026-12-15'), '2026-11-28');
+  eq('recurDueDate 31 clamps to 30 Nov', w.recurDueDate(31, '2026-11-15', '2026-12-15'), '2026-11-30');
+  eq('recurDueDate none without a due day', w.recurDueDate(undefined, '2026-11-15', '2026-12-15'), null);
+  const bill = { item:'Phone', amt:35, dueDay:30 };
+  eq('recurBeforePayday counts an unpaid bill', w.recurBeforePayday([bill], [{date:'2026-11-20', entries:[]}], '2026-11-15', '2026-11-28', '2026-12-15'), 35);
+  eq('recurBeforePayday skips a bill already logged', w.recurBeforePayday([bill], [{date:'2026-11-20', entries:[{item:'phone ', amt:35}]}], '2026-11-15', '2026-11-28', '2026-12-15'), 0);
+
+  // payday forecast: average of past days for the rest of the cycle, today only for what is not spent yet
+  eq('paydayForecast keeps money', w.paydayForecast(1000, 300, 10, 10, 5), 860);
+  eq('paydayForecast runs short', w.paydayForecast(100, 300, 10, 0, 5), -50);
+  eq('paydayForecast needs a full past day', w.paydayForecast(100, 0, 0, 0, 5), null);
+
   // payday is day 1 of the next cycle: 27 Nov to a 28 Dec payday is 31 days, not 32
   eq('cycleDays leaves payday out', w.cycleDays('2026-11-27', '2026-12-28'), 31);
   eq('cycleDays pay the next day is 1 day', w.cycleDays('2026-11-27', '2026-11-28'), 1);

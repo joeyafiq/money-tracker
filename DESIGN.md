@@ -295,7 +295,7 @@ Every text pairing passes WCAG AA (4.5:1). Checked values: Muted on Kabus 5.3, o
 
 **Font:** the phone's own system face (SF Pro on iPhone), with Segoe UI and Roboto as fallbacks. No web fonts: the app must load instantly and work offline.
 
-**Character:** one native family. The hero number is heavy (800) and tight; the rest is calm. Every money figure uses tabular digits so columns of ringgit line up.
+**Character:** one native family. The hero number is heavy (800) and tight; the rest is calm. The big numbers (hero, sheet amount, recap) use `ui-rounded`, the phone's own rounded cut of the system face (SF Pro Rounded on iPhone), so money reads friendly rather than tabular-cold; other devices fall back to the system face. Every money figure uses tabular digits so columns of ringgit line up.
 
 ### Hierarchy
 - **Hero** (800, 56px, line-height 1.0, -0.04em): the number on the slab. "RM" before it at 24px, 600, in On-Slab Muted. Drops to 44px when the amount is longer than eight characters.
