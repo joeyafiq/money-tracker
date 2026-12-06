@@ -323,7 +323,7 @@
   #summaryCard .pace-note{font-size:12px;}
   #summaryCard .more-stats{margin-top:6px;}
 
-  .due{display:flex; align-items:center; gap:10px; background:var(--caution-soft); border-radius:16px; padding:12px 14px; margin-bottom:10px; font-size:15px;}
+  .due{display:flex; align-items:center; gap:10px; background:var(--caution-soft); border-radius:16px; padding:8px 8px 8px 14px; min-height:56px; margin-bottom:10px; font-size:15px; line-height:1.3;}
   .due svg.i{color:var(--caution);}
   .due.late{background:var(--warn-soft);}
   .due.late svg.i{color:var(--warn);}
@@ -436,6 +436,11 @@
   .hero-num.long{font-size:44px;}
   .chip.sugg{border-style:dashed; border-color:color-mix(in srgb, currentColor 45%, transparent);}
   .streak:empty{display:none;}
+  .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
+  .chip-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-4px 0 12px;}
+  .chip-row:not(:has(.streak:not(:empty), .limit-chip)){display:none;}
+  .chip-row #limitList{display:contents;}
+  .chip-row .streak, .chip-row .limit-chip{margin:0;}
   .streak{display:inline-flex; align-items:center; gap:6px; margin:-6px 0 14px; padding:6px 11px 6px 9px; border-radius:20px; font-size:13px; font-weight:600; color:var(--good); background:var(--good-soft);}
   .streak svg.i{width:16px; height:16px;}
   .recap{background:var(--surface-2);}
@@ -534,9 +539,8 @@
       <button class="btn-primary save" id="wStart">Start tracking</button>
     </div>
     <div id="summaryCard"></div>
-    <div class="streak" id="streak"></div>
+    <div class="chip-row"><div class="streak" id="streak"></div><div id="limitList"></div></div>
     <div id="dueList"></div>
-    <div id="limitList"></div>
     <div id="todayBox"></div>
     <div class="card recap" id="recap" hidden></div>
 
@@ -1700,7 +1704,9 @@ function renderSheetChoices(){
 }
 let sheetQuick = [];
 // adds one entry to the sheet's day; "paid for someone" also records a debt owed to you
-function logEntry(entry){
+// tick: saveSheet already shows "Saved" on the button; the entry is saved now and the sheet
+// closes a moment later, so closing it early can never lose the expense
+function logEntry(entry, tick){
   if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
   const target = sheetTarget();
   const day = dayById(target);
@@ -1712,7 +1718,9 @@ function logEntry(entry){
   const debt = sheetForOther ? { id: Date.now(), dir:'owed', name: entry.item || 'Someone', amt: entry.amt,
     note:'paid for them', date: target, paid:false, paidDate:null } : null;
   if(debt){ state.debts.push(debt); msg += ' · added to Debts'; }
-  saveState(); closeSheet(); render();
+  saveState();
+  const finish = ()=>{ $('#sSave').classList.remove('done'); closeSheet(); render(); };
+  if(tick && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(finish, 260); else finish();
   // like delete, any money written can be taken back for a few seconds
   toast(msg, 'Undo', ()=>{
     const d2 = dayById(target), i = d2 ? d2.entries.indexOf(entry) : -1;
@@ -1728,7 +1736,7 @@ function saveSheet(){
   const btn = $('#sSave'), entry = { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt };
   if(btn.classList.contains('done')) return; // the tick is already showing
   btn.classList.add('done'); btn.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Saved';
-  setTimeout(()=>{ btn.classList.remove('done'); logEntry(entry); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
+  logEntry(entry, true);
 }
 function saveEdit(amt){
   if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
@@ -2108,7 +2116,7 @@ function render(){
   const lim = m.categoryTargets || {};
   $('#limitList').innerHTML = CATEGORIES.filter(c => lim[c] > 0 && (catTotals[c]||0) >= lim[c] * 0.8).map(c => {
     const used = catTotals[c] || 0, over = used > lim[c];
-    return `<button class="limit-chip${over ? ' over' : ''}" data-golimits>${catIcon(c)}${esc(c)} ${over ? 'over limit by ' + fmt(used - lim[c]) : 'at ' + Math.round(used / lim[c] * 100) + '% of limit'}</button>`;
+    return `<button class="limit-chip${over ? ' over' : ''}" data-golimits aria-label="${esc(c)} ${over ? 'is over its limit by ' + fmt(used - lim[c]) : 'is at ' + Math.round(used / lim[c] * 100) + '% of its limit'}. Open limits">${catIcon(c)}${esc(c)} ${over ? 'over by ' + fmt(used - lim[c]) : 'at ' + Math.round(used / lim[c] * 100) + '%'}</button>`;
   }).join('');
   $('#limitList').querySelectorAll('[data-golimits]').forEach(b => b.addEventListener('click', ()=> showTab('money')));
   // last cycle's totals per category, only for cycles archived with their entries
@@ -2226,7 +2234,7 @@ function render(){
   // a late instalment comes before saving: no offer while anything is overdue
   const billsSoon = dueBeforePayday(state.debts, todayS, m.endDate) + recurBeforePayday(state.recurring, m.days, m.startDate, todayS, m.endDate);
   const offer = todayLeft === null || anyOverdue() ? 0 : surplusOffer(todayCarry - billsSoon, idealPerDay);
-  const offerHtml = offer ? `<button class="hero-act" id="moveSurplus" data-amt="${offer}"><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button><p class="hero-act-note">${billsSoon > 0 ? 'Leaves ' + fmt(billsSoon) + ' for bills due before payday. ' : 'Keeps it out of daily spending. '}You can undo it.</p>` : '';
+  const offerHtml = offer ? `<button class="hero-act" id="moveSurplus" data-amt="${offer}"><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button><p class="hero-act-note">${billsSoon > 0 ? 'Leaves ' + fmt(billsSoon) + ' for bills. ' : 'Kept out of daily spending. '}Undo anytime.</p>` : '';
   const hero = todayLeft === null ? null
     : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days) === 'perday' ? `
     <div class="hero-label">You can spend, every day until payday</div>
@@ -2622,20 +2630,26 @@ function usualCompare(todaySpent, pastTotals){
   if(Math.abs(diff) < Math.max(2, usual * 0.15)) return { kind:'about', usual, diff };
   return { kind: diff > 0 ? 'more' : 'less', usual, diff };
 }
+// what a day had spent by a time of day: Morning, then Noon, then Night (the whole day);
+// entries with no time count as early, since they could be anything
+function spentBy(entries, masa){
+  const upto = { Morning: 0, Noon: 1, Night: 2 }[masa] ?? 2;
+  return entries.reduce((s, e) => s + ((({ Morning: 0, Noon: 1, Night: 2 })[e.masa] ?? 0) <= upto ? e.amt : 0), 0);
+}
 function usualLine(todaySpent){
-  const today = todayStr(), from = addDaysStr(today, -14), totals = [];
+  const today = todayStr(), from = addDaysStr(today, -14), now = masaNow(), totals = [];
   [cur().days, ...state.history.map(h => h.days || [])].forEach(list => (list || []).forEach(d => {
-    if(d.date >= from && d.date < today) totals.push(d.entries.reduce((s,e)=> s + e.amt, 0));
+    if(d.date >= from && d.date < today) totals.push(spentBy(d.entries, now));
   }));
   const u = usualCompare(todaySpent, totals);
   if(!u) return '';
-  const text = u.kind === 'about' ? 'About a usual day so far' : u.kind === 'more' ? fmt(u.diff) + ' more than a usual day' : fmt(-u.diff) + ' under a usual day so far';
+  const text = u.kind === 'about' ? 'About usual for this time of day' : u.kind === 'more' ? fmt(u.diff) + ' more than usual by now' : fmt(-u.diff) + ' under usual by now';
   return `<p class="usual-line ${u.kind}">${text} (usually ${fmt(u.usual)})</p>`;
 }
 function renderStreakAndRecap(streak){
   const today = todayStr();
   $('#streak').innerHTML = streak >= 2
-    ? `<svg class="i"><use href="#i-flame"/></svg>${streak} days under budget in a row` : '';
+    ? `<svg class="i" aria-hidden="true"><use href="#i-flame"/></svg><span aria-hidden="true">${streak}-day streak</span><span class="sr-only">${streak} days under budget in a row</span>` : '';
   // 7, 14 and 30 days in a row each get one cheer and a flame pulse; a broken run resets them
   const mile = [30, 14, 7].find(n => streak >= n) || 0;
   if(mile > (state.streakCelebrated || 0)){

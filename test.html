@@ -135,6 +135,10 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('usualCompare less', w.usualCompare(5, past7).kind, 'less');
   eq('usualCompare needs a week', w.usualCompare(5, [20, 20]), null);
 
+  // usual by this time of day: Morning, then Noon, then Night; no time counts as early
+  const dayEntries = [{masa:'Morning', amt:4}, {masa:'Noon', amt:10}, {masa:'Night', amt:15}, {masa:'-', amt:2}];
+  eq('spentBy morning, noon, night', [w.spentBy(dayEntries, 'Morning'), w.spentBy(dayEntries, 'Noon'), w.spentBy(dayEntries, 'Night')], [6, 16, 31]);
+
   // payday is day 1 of the next cycle: 27 Nov to a 28 Dec payday is 31 days, not 32
   eq('cycleDays leaves payday out', w.cycleDays('2026-11-27', '2026-12-28'), 31);
   eq('cycleDays pay the next day is 1 day', w.cycleDays('2026-11-27', '2026-11-28'), 1);
