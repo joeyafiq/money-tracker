@@ -298,6 +298,12 @@
   .wd.today .dot{background:none;}
   .wd.future .dot{background:none; color:var(--muted); box-shadow:inset 0 0 0 1px var(--line);}
   .wd.out{opacity:.35;}
+  button.wd{background:none; border:0; padding:0; min-height:44px; border-radius:12px; font-family:inherit;}
+  @keyframes cardFlash{0%,40%{box-shadow:0 0 0 2px var(--accent);} 100%{box-shadow:0 0 0 2px transparent;}}
+  .card.flash{animation:cardFlash 1.2s ease-out;}
+  @keyframes segIn{from{transform:scaleX(0);}}
+  .cat-bar span.new{animation:segIn .4s cubic-bezier(.16,1,.3,1) both; transform-origin:left center;}
+  @media (prefers-reduced-motion: reduce){ .card.flash, .cat-bar span.new{animation:none;} }
   .empty-today{display:flex; align-items:center; justify-content:center; gap:8px;}
   .empty-today svg.i{width:20px; height:20px; color:var(--muted);}
   @keyframes flamePulse{50%{transform:scale(1.3);}}
@@ -1914,7 +1920,7 @@ function render(){
     const dayX = (canHide || day.entries.length)
       ? `<button class="del-x" data-delwholeday="${dateStr}" title="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}" aria-label="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}"><svg class="i"><use href="#${canHide && !day.entries.length ? 'i-x' : 'i-bin'}"/></svg></button>` : '';
     const cardHtml = `
-      <div class="card"${isToday ? ' id="todayCard"' : ''}>
+      <div class="card"${isToday ? ' id="todayCard"' : ''} data-day="${dateStr}">
         <div class="day-head">
           <span class="day-title">${isToday ? 'Today<span class="day-date">' + dateLabel + '</span>' : dateLabel}</span>
           <span style="display:flex;align-items:center;gap:8px;">
@@ -1922,7 +1928,7 @@ function render(){
             ${dayX}
           </span>
         </div>
-        ${isToday && day.entries.length ? catBar(day.entries) : ''}
+        ${isToday && day.entries.length ? catBar(day.entries, freshKey && freshKey.startsWith(dateStr + '_') ? (day.entries[Number(freshKey.slice(dateStr.length + 1))] || {}).cat : null) : ''}
         <div class="entry-list">
           ${day.entries.map((e,j)=>{
             const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
@@ -2544,11 +2550,11 @@ function renderAfford(){
 }
 
 // a coloured bar for today: where today's money went, one segment per category, biggest first
-function catBar(entries){
+function catBar(entries, fresh){
   const by = {};
   entries.forEach(e => { const c = e.cat || 'Other'; by[c] = (by[c] || 0) + e.amt; });
   return `<div class="cat-bar" aria-hidden="true">${Object.entries(by).sort((a,b)=> b[1]-a[1])
-    .map(([c,v]) => `<span style="flex:${v.toFixed(2)}; background:${catColor(c)}"></span>`).join('')}</div>`;
+    .map(([c,v]) => `<span${c === fresh ? ' class="new"' : ''} style="flex:${v.toFixed(2)}; background:${catColor(c)}"></span>`).join('')}</div>`;
 }
 // this week, Monday to Sunday: under / over the starting daily budget, today, future, or outside the cycle
 function weekDots(days, monday, today, base){
@@ -2567,9 +2573,27 @@ function renderWeekDots(today){
   const words = { under:'under budget', over:'over budget', today:'today', future:'still to come', out:'outside this cycle' };
   box.hidden = !states.some(s => s !== 'out');
   box.innerHTML = states.map((s, i) => { const date = addDaysStr(monday, i);
-    return `<span class="wd ${s}${date === today ? ' is-today' : ''}">${'MTWTFSS'[i]}<span class="dot">${Number(date.slice(8))}</span></span>`; }).join('');
+    const inner = `${'MTWTFSS'[i]}<span class="dot">${Number(date.slice(8))}</span>`, cls = `wd ${s}${date === today ? ' is-today' : ''}`;
+    return s === 'future' || s === 'out' ? `<span class="${cls}">${inner}</span>`
+      : `<button type="button" class="${cls}" data-jump="${date}" aria-label="${formatDateMY(date)}, ${words[s]}. Show this day">${inner}</button>`; }).join('');
   box.setAttribute('aria-label', 'This week: ' + states.map((s, i) => DOW[(i + 1) % 7] + ' ' + words[s]).join(', '));
 }
+// scroll to a day's card (opening its week in the cycle list) and flash its outline
+function jumpToDay(date){
+  let card = date === todayStr() ? $('#todayCard') : null;
+  if(!card){
+    const wk = mondayOf(date), det = document.querySelector(`#days [data-weekkey="${wk}"]`);
+    openWeeks[wk] = true; if(det) det.open = true;
+    card = document.querySelector(`#days [data-day="${date}"]`);
+  }
+  if(!card) return;
+  const sc = $('#scroller'), r = card.getBoundingClientRect(), box = sc.getBoundingClientRect();
+  sc.scrollTo({ top: sc.scrollTop + r.top - box.top - Math.max((sc.clientHeight - r.height) / 2, 16),
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+  setTimeout(()=> card.classList.remove('flash'), 1300);
+}
+$('#weekDots').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if(b) jumpToDay(b.dataset.jump); });
 function renderStreakAndRecap(streak){
   const today = todayStr();
   $('#streak').innerHTML = streak >= 2
