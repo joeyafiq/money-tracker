@@ -283,6 +283,23 @@
   .story-rows{margin-top:14px; padding-top:8px; border-top:1px solid color-mix(in srgb, var(--ink) 16%, transparent);}
   .story-row{display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--muted); padding:4px 0;}
   .story-row b{color:var(--ink); font-weight:600;}
+  .cat-bar{display:flex; gap:2px; height:6px; margin:-2px 0 10px; border-radius:999px; overflow:hidden; background:var(--surface-2);}
+  .cat-bar span{display:block; height:100%;}
+  .week-dots{display:flex; gap:12px; margin:-4px 0 14px;}
+  .week-dots[hidden]{display:none;}
+  .wd{display:flex; flex-direction:column; align-items:center; gap:4px; font-size:12px; color:var(--muted);}
+  .wd .dot{width:10px; height:10px; border-radius:50%; background:var(--surface-2);}
+  .wd.under .dot{background:var(--good);}
+  .wd.over .dot{background:var(--warn);}
+  .wd.today .dot{background:none; box-shadow:inset 0 0 0 2px var(--accent);}
+  .wd.today{color:var(--ink); font-weight:600;}
+  .wd.future .dot{background:none; box-shadow:inset 0 0 0 1.5px var(--line);}
+  .wd.out{opacity:.35;}
+  .empty-today{display:flex; align-items:center; justify-content:center; gap:8px;}
+  .empty-today svg.i{width:20px; height:20px; color:var(--muted);}
+  @keyframes flamePulse{50%{transform:scale(1.3);}}
+  .streak.milestone svg.i{animation:flamePulse .6s cubic-bezier(.16,1,.3,1) 2;}
+  @media (prefers-reduced-motion: reduce){ .streak.milestone svg.i{animation:none;} }
   .hero-act-note{margin:8px 0 0; font-size:13px; color:var(--muted);}
   #summaryCard .pace{margin-top:16px;}
   #summaryCard .pace-track{height:6px; background:var(--surface-2);}
@@ -478,6 +495,7 @@
   <!-- TODAY -->
   <section data-screen="today">
     <div class="eyebrow" id="todayEyebrow"></div>
+    <div class="week-dots" id="weekDots" role="img"></div>
     <div id="backupBanner">
       <span id="backupBannerText"></span>
       <button class="banner-act" id="backupBannerBtn">Back up now</button>
@@ -1901,6 +1919,7 @@ function render(){
             ${dayX}
           </span>
         </div>
+        ${isToday && day.entries.length ? catBar(day.entries) : ''}
         <div class="entry-list">
           ${day.entries.map((e,j)=>{
             const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
@@ -1913,7 +1932,9 @@ function render(){
               </span>
               <span class="eright"><span class="eamt">${fmt(e.amt)}</span></span>
             </div>
-          `;}).join('') || '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>'}
+          `;}).join('') || (isToday
+            ? `<div class="empty empty-today" style="padding:12px 0;"><svg class="i" aria-hidden="true"><use href="#i-food"/></svg><span>Nothing yet today. ${({ Morning:'Breakfast first?', Noon:'Lunch time?', Night:'Anything for dinner?' })[masaNow()]}</span></div>`
+            : '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>')}
         </div>
         ${isToday && day.entries.length && !state.swipeTipDone ? '<p class="swipe-tip">Swipe an expense left to delete it, or right to log it again today.</p>' : ''}
         <button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>
@@ -2519,10 +2540,45 @@ function renderAfford(){
     : `Until payday: ${fmt(now)} → <b class="${after < now * 0.8 ? 'neg' : ''}">${fmt(after)}</b> a day`;
 }
 
+// a coloured bar for today: where today's money went, one segment per category, biggest first
+function catBar(entries){
+  const by = {};
+  entries.forEach(e => { const c = e.cat || 'Other'; by[c] = (by[c] || 0) + e.amt; });
+  return `<div class="cat-bar" aria-hidden="true">${Object.entries(by).sort((a,b)=> b[1]-a[1])
+    .map(([c,v]) => `<span style="flex:${v.toFixed(2)}; background:${catColor(c)}"></span>`).join('')}</div>`;
+}
+// this week, Monday to Sunday: under / over the starting daily budget, today, future, or outside the cycle
+function weekDots(days, monday, today, base){
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = addDaysStr(monday, i), d = (days || []).find(x => x.date === date);
+    if(!d) return 'out';
+    if(date > today) return 'future';
+    const t = d.entries.reduce((s,e)=> s + e.amt, 0);
+    if(base > 0 && t > base) return 'over';
+    return date === today ? 'today' : 'under';
+  });
+}
+function renderWeekDots(today){
+  const box = $('#weekDots'), monday = mondayOf(today);
+  const states = isFresh() ? [] : weekDots(cur().days, monday, today, budgetCtx.base);
+  const words = { under:'under budget', over:'over budget', today:'today', future:'still to come', out:'outside this cycle' };
+  box.hidden = !states.some(s => s !== 'out');
+  box.innerHTML = states.map((s, i) => `<span class="wd ${s}"><span class="dot"></span>${'MTWTFSS'[i]}</span>`).join('');
+  box.setAttribute('aria-label', 'This week: ' + states.map((s, i) => DOW[(i + 1) % 7] + ' ' + words[s]).join(', '));
+}
 function renderStreakAndRecap(streak){
   const today = todayStr();
   $('#streak').innerHTML = streak >= 2
     ? `<svg class="i"><use href="#i-flame"/></svg>${streak} days under budget in a row` : '';
+  // 7, 14 and 30 days in a row each get one cheer and a flame pulse; a broken run resets them
+  const mile = [30, 14, 7].find(n => streak >= n) || 0;
+  if(mile > (state.streakCelebrated || 0)){
+    state.streakCelebrated = mile; saveLocal();
+    cheer(`<b>${streak} days under budget in a row</b><br>Keep it going`);
+    const s = $('#streak'); s.classList.add('milestone');
+    setTimeout(()=> s.classList.remove('milestone'), 1300);
+  } else if(streak < 7 && state.streakCelebrated){ state.streakCelebrated = 0; saveLocal(); }
+  renderWeekDots(today);
   // the weekly recap shows from Monday until it is closed
   const monday = mondayOf(today), lastMonday = addDaysStr(monday, -7);
   const w = weekSummary(allEntries(), lastMonday);
