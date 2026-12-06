@@ -316,6 +316,14 @@
   .day-chart .bar.zero{background:var(--line);}
   .day-chart .bar.future{background:none; box-shadow:inset 0 -2px 0 var(--line);}
   .day-chart .line{position:absolute; left:0; right:0; border-top:1.5px dashed var(--muted); pointer-events:none;}
+  @keyframes barUp{from{transform:scaleY(0);}}
+  @keyframes barRight{from{transform:scaleX(0);}}
+  @keyframes slideW{from{width:var(--from);}}
+  .slide{animation:slideW .6s cubic-bezier(.16,1,.3,1);}
+  [data-screen="history"].enter .day-chart .bar{animation:barUp .55s cubic-bezier(.16,1,.3,1) both; transform-origin:bottom;}
+  [data-screen="history"].enter #categoryCard [style*="height:100%"],
+  [data-screen="history"].enter #trendList [style*="height:100%"]{animation:barRight .55s cubic-bezier(.16,1,.3,1) both; transform-origin:left;}
+  @media (prefers-reduced-motion: reduce){ .slide, [data-screen="history"].enter *{animation:none !important;} }
   .day-chart-foot{display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); margin-top:6px;}
   .hero-act-note{margin:8px 0 0; font-size:13px; color:var(--muted);}
   #summaryCard .pace{margin-top:16px;}
@@ -378,6 +386,9 @@
   .more-toggle[aria-expanded="true"] svg.i{transform:rotate(90deg);}
   .more{display:grid; gap:10px; margin-bottom:12px;}
   .switch-row{display:flex; justify-content:space-between; align-items:center; gap:12px; font-size:15px;}
+  #sSplitRow{margin-top:12px;}
+  .seg-split{display:flex; gap:2px; margin:0;}
+  .seg-split button{min-width:40px; min-height:40px; padding:0 10px; font-size:15px;}
   .switch{width:46px; height:28px; padding:0; border-radius:20px; background:var(--line); position:relative; flex-shrink:0;}
   .switch::after{content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25); transition:transform .2s;}
   .switch[aria-checked="true"]{background:var(--accent);}
@@ -779,6 +790,12 @@
   <div class="more" id="sMore" hidden>
     <input class="field" id="sNote" placeholder="Note, e.g. nasi lemak" autocomplete="off" list="itemSuggest">
     <div class="switch-row"><span>Paid for someone (they owe me)</span><button type="button" class="switch" id="sForOther" role="switch" aria-checked="false" aria-label="Paid for someone"></button></div>
+    <div class="switch-row" id="sSplitRow"><span>Split the bill</span>
+      <div class="seg seg-split" id="sSplit" role="group" aria-label="Split the bill between">
+        <button type="button" data-split="1" aria-pressed="true">No</button><button type="button" data-split="2" aria-pressed="false" aria-label="2 people">2</button><button type="button" data-split="3" aria-pressed="false" aria-label="3 people">3</button><button type="button" data-split="4" aria-pressed="false" aria-label="4 people">4</button><button type="button" data-split="5" aria-pressed="false" aria-label="5 people">5</button>
+      </div>
+    </div>
+    <p class="sub step-help" id="sSplitNote" hidden></p>
   </div>
   <!-- the app's own number pad: the iOS keyboard never opens for the amount, so nothing jumps -->
   <div class="keypad" id="sPad" role="group" aria-label="Amount keypad">
@@ -1481,12 +1498,13 @@ function toggleDebtPaid(id){
   d.paidDate = d.paid ? todayStr() : null;
   // money paid for someone was logged as spending, so getting it back is income again;
   // an ordinary loan never left the budget, so it gets nothing
-  if(d.dir === 'owed' && d.note === 'paid for them'){
+  if(d.dir === 'owed' && (d.note === 'paid for them' || d.split)){
     const inc = cur().extraIncome = cur().extraIncome || [];
     if(d.paid) inc.push({ note: 'Paid back: ' + d.name, amt: d.amt, date: todayStr(), debtId: d.id });
     else { const i = inc.findIndex(x => x.debtId === d.id); if(i >= 0) inc.splice(i, 1); }
     toast(d.paid ? fmt(d.amt) + ' back in this cycle' : 'Marked as not paid back');
   }
+  if(d.paid) cheer(d.dir === 'owe' ? `<b>${esc(d.name)} cleared</b><br>${fmt(d.amt)} paid off` : `<b>${esc(d.name)} paid you back</b><br>${fmt(d.amt)}`);
   saveState(); render();
 }
 // paying early just means tapping Bayar before the due date, or more than once
@@ -1500,7 +1518,7 @@ function payInstalment(id){
   let amt = input ? parseFloat(input.value) : debtPer(d);
   if(!amt || amt <= 0) amt = debtPer(d);
   d.payments.push({ date: todayStr(), amt: Math.min(amt, left) });
-  if(debtIsPaid(d)) d.paidDate = todayStr();
+  if(debtIsPaid(d)){ d.paidDate = todayStr(); cheer(`<b>${esc(d.name)} cleared</b><br>${fmt(d.amt)} paid off`); }
   saveState(); render();
 }
 function undoInstalment(id){
@@ -1613,7 +1631,18 @@ function showConfirm(msg, okLabel, tone){
 function dayById(dateStr){ return cur().days.find(d=>d.date===dateStr); }
 // ---- add-expense sheet: one form for every day, opened from the tab bar (+) or a day card
 let sheetDate = null;   // the day the sheet adds to; on today the Today/Yesterday switch can move it back
-let sheetCat = null, sheetMasa = null, sheetForOther = false;
+let sheetCat = null, sheetMasa = null, sheetForOther = false, sheetSplit = 1;
+// a bill split n ways: your share stays your spending, the rest goes to Owed to me (to the sen)
+function splitShare(amt, n){
+  const others = n > 1 ? Math.round(amt * (n - 1) / n * 100) / 100 : 0;
+  return { mine: Math.round((amt - others) * 100) / 100, others };
+}
+function showSplit(){
+  $('#sSplit').querySelectorAll('[data-split]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.split) === sheetSplit));
+  const amt = Number(sheetCents || 0) / 100, sh = splitShare(amt, sheetSplit), note = $('#sSplitNote');
+  note.hidden = sheetSplit < 2;
+  note.textContent = amt > 0 ? 'Your share ' + fmt(sh.mine) + ' · ' + fmt(sh.others) + ' goes to Owed to me' : 'Type the full bill; your share is worked out for you.';
+}
 let sheetCents = '';    // digits typed on the keypad, read as sen
 let sheetEdit = null;   // {date, j, entry} while the sheet edits an existing expense
 function masaNow(){ const h = new Date().getHours(); return h < 11 ? 'Morning' : h < 17 ? 'Noon' : 'Night'; }
@@ -1623,6 +1652,13 @@ function keyCents(cents, k){
   const next = (cents + k).replace(/^0+/, '');
   return next.length > 9 ? cents : next;
 }
+// the category you log most at this time of day over the last 45 days (3 or more times), else null
+function likelyCat(rows, masa, today){
+  const since = addDaysStr(today, -45), n = {};
+  rows.forEach(({date, e}) => { if(date >= since && date < today && e.masa === masa && e.cat) n[e.cat] = (n[e.cat] || 0) + 1; });
+  const top = Object.entries(n).sort((a,b)=> b[1]-a[1])[0];
+  return top && top[1] >= 3 ? top[0] : null;
+}
 function showSheetAmount(){
   const v = Number(sheetCents || 0) / 100;
   const el = $('#sAmtText');
@@ -1631,6 +1667,7 @@ function showSheetAmount(){
   el.classList.toggle('long', el.textContent.length > 8);
   $('#sSave').disabled = !sheetCents;
   $('#sSave').textContent = sheetEdit ? 'Save changes' : sheetCents ? 'Save ' + fmt(v) : 'Save expense';
+  if(sheetSplit > 1) showSplit();
   renderAfford();
 }
 function pressKey(k){
@@ -1649,9 +1686,9 @@ function openSheet(dateStr, j){
   const editing = j != null ? dayById(sheetDate).entries[j] : null;
   if(j != null && !editing) return;
   sheetEdit = editing ? { date: sheetDate, j, entry: editing } : null;
-  sheetCat = editing ? editing.cat : (state.lastCat || CATEGORIES[0]);
+  sheetCat = editing ? editing.cat : (likelyCat(allEntries(), sheetDate === t ? masaNow() : state.lastMasa, t) || state.lastCat || CATEGORIES[0]);
   sheetMasa = editing ? (editing.masa || '-') : sheetDate === t ? masaNow() : (state.lastMasa || '-');
-  sheetForOther = false;
+  sheetForOther = false; sheetSplit = 1;
   $('#sDay').hidden = !!editing || !(sheetDate === t && dayById(addDaysStr(t, -1)));
   $('#sDay').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === '0'));
   // editing can move an entry to any day of this cycle up to today
@@ -1665,6 +1702,7 @@ function openSheet(dateStr, j){
   $('#sMore').hidden = !(editing && editing.item); $('#sMoreToggle').setAttribute('aria-expanded', String(!$('#sMore').hidden)); $('#sPad').hidden = false;
   $('#sForOther').setAttribute('aria-checked', 'false');
   $('#sForOther').closest('.switch-row').hidden = !!editing;
+  $('#sSplitRow').hidden = !!editing; showSplit();
   $('#sDelete').hidden = !editing;
   renderSheetChoices();
   if(editing) $('#sTpls').hidden = true;
@@ -1715,9 +1753,11 @@ function logEntry(entry, tick){
   freshKey = target + '_' + (day.entries.length-1);
   state.lastCat = entry.cat; state.lastMasa = entry.masa;
   let msg = 'Saved ' + fmt(entry.amt) + (target !== todayStr() ? ' to ' + formatDateMY(target) : '');
-  const debt = sheetForOther ? { id: Date.now(), dir:'owed', name: entry.item || 'Someone', amt: entry.amt,
-    note:'paid for them', date: target, paid:false, paidDate:null } : null;
-  if(debt){ state.debts.push(debt); msg += ' · added to Debts'; }
+  const owedBack = sheetForOther ? entry.amt : splitShare(entry.amt, sheetSplit).others;
+  const debt = owedBack > 0 ? { id: Date.now(), dir:'owed', name: entry.item || (sheetForOther ? 'Someone' : 'Split bill'), amt: owedBack,
+    note: sheetForOther ? 'paid for them' : 'split ' + sheetSplit + ' ways', split: sheetForOther ? undefined : sheetSplit,
+    date: target, paid:false, paidDate:null } : null;
+  if(debt){ state.debts.push(debt); msg += ' · ' + fmt(owedBack) + ' to Owed to me'; }
   saveState();
   const finish = ()=>{ $('#sSave').classList.remove('done'); closeSheet(); render(); };
   if(tick && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(finish, 260); else finish();
@@ -1849,6 +1889,13 @@ $('#sMoreToggle').addEventListener('click', ()=>{
 $('#sForOther').addEventListener('click', ()=>{
   sheetForOther = !sheetForOther;
   $('#sForOther').setAttribute('aria-checked', sheetForOther);
+  if(sheetForOther && sheetSplit > 1){ sheetSplit = 1; showSplit(); } // one or the other
+});
+$('#sSplit').addEventListener('click', e=>{
+  const b = e.target.closest('[data-split]'); if(!b) return;
+  sheetSplit = Number(b.dataset.split);
+  if(sheetSplit > 1 && sheetForOther){ sheetForOther = false; $('#sForOther').setAttribute('aria-checked', 'false'); }
+  showSplit();
 });
 // deleting is instant but undoable, which is quicker than confirming every time
 function delEntry(dateStr, entryIdx){
@@ -2198,6 +2245,10 @@ function render(){
   const extraSum = extraIncomeSum(m);
   $('#carryNote').innerHTML = setupSummary({ pay: m.startAmt || 0, carried: m.carriedIn || 0, extra: extraSum,
     total: avail, saved: plannedReserve(m), days: m.numDays, perDay: idealPerDayTarget });
+  // Settings: "To spend" and the daily budget count to their new values as you type
+  const sumSpend = [...$('#carryNote').querySelectorAll('.sum-row.total b')].pop(), sumDay = $('#carryNote .sum-day b');
+  if(sumSpend){ countNum(sumSpend, countShown.spend, avail - plannedReserve(m), fmt); countShown.spend = avail - plannedReserve(m); }
+  if(sumDay){ countNum(sumDay, countShown.day, idealPerDayTarget, fmt); countShown.day = idealPerDayTarget; }
 
   // compare what's spent with what an even pace would have spent by today
   const spendable = Math.max(avail - reserved(m), 0);
@@ -2333,6 +2384,7 @@ function render(){
       }
       const k = debtPaidCount(d);
       const pct = Math.round(debtPaidAmt(d)/d.amt*100);
+      const pctFrom = debtPctShown[d.id] ?? pct; debtPctShown[d.id] = pct;
       const nextDue = done ? null : debtDueDate(d, k);
       const late = nextDue && nextDue < todayStr();
       const soon = !late && nextDue && nextDue <= addDaysStr(todayStr(), 3);
@@ -2350,7 +2402,7 @@ function render(){
           </span>
         </div>
         <div style="background:var(--line); border-radius:8px; height:6px; overflow:hidden; margin:7px 0 6px;">
-          <div style="background:var(--good); width:${pct}%; height:100%;"></div>
+          <div class="slide" style="--from:${pctFrom}%; background:var(--good); width:${pct}%; height:100%;"></div>
         </div>
         <div style="display:flex; gap:6px; align-items:center;">
           ${done?'':`
@@ -2457,12 +2509,16 @@ function allEntries(){
 // instalments I owe that are overdue or due within 3 days, shown above everything else
 // the hero number counts from the value it last showed to the new one (about 0.45s, easing out),
 // so a logged expense is seen leaving. Only within the same hero kind, never on first load or with reduced motion
-var heroShown = null;
+var heroShown = null, debtPctShown = {}, countShown = {};
 function countHero(el, val, kind){
   const from = heroShown && heroShown.kind === kind ? heroShown.val : null;
   heroShown = { kind, val };
-  if(from === null || Math.abs(from - val) < 0.005 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const show = n => fmt(Math.abs(n)).replace('RM', ''), t0 = performance.now(), dur = 450;
+  countNum(el, from, val, n => fmt(Math.abs(n)).replace('RM', ''));
+}
+// count a number on screen from what it showed to its new value; nothing on first show or with reduced motion
+function countNum(el, from, val, show){
+  if(from == null || Math.abs(from - val) < 0.005 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now(), dur = 450;
   const step = now => {
     const p = Math.min((now - t0) / dur, 1);
     el.textContent = show(from + (val - from) * (1 - Math.pow(1 - p, 3)));
@@ -2969,6 +3025,11 @@ function showTab(name){
   document.querySelectorAll('.tab').forEach(t => t.toggleAttribute('aria-current', t.dataset.tab === name));
   document.querySelectorAll('.tab[aria-current]').forEach(t => t.setAttribute('aria-current', 'page'));
   $('#scroller').scrollTop = 0;
+  if(name === 'history'){
+    const h = $('section[data-screen="history"]');
+    h.classList.remove('enter'); void h.offsetWidth; h.classList.add('enter');
+    setTimeout(()=> h.classList.remove('enter'), 900);
+  }
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', ()=> showTab(t.dataset.tab)));
 

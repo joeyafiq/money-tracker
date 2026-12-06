@@ -139,6 +139,17 @@ document.getElementById('app').addEventListener('load', ()=>{
   const dayEntries = [{masa:'Morning', amt:4}, {masa:'Noon', amt:10}, {masa:'Night', amt:15}, {masa:'-', amt:2}];
   eq('spentBy morning, noon, night', [w.spentBy(dayEntries, 'Morning'), w.spentBy(dayEntries, 'Noon'), w.spentBy(dayEntries, 'Night')], [6, 16, 31]);
 
+  // split the bill: your share stays spending, the rest is owed back (exact to the sen)
+  eq('splitShare 60 three ways', w.splitShare(60, 3), { mine: 20, others: 40 });
+  eq('splitShare 10 three ways rounds to the sen', w.splitShare(10, 3), { mine: 3.33, others: 6.67 });
+  eq('splitShare not split', w.splitShare(25, 1), { mine: 25, others: 0 });
+
+  // the sheet starts on the category used most at this time of day (3+ times in 45 days)
+  const catRows = [1,2,3].map(i => ({ date:'2026-12-0' + i, e:{ cat:'Transport', masa:'Night', amt:14 } }))
+    .concat([{ date:'2026-12-04', e:{ cat:'Food & Drink', masa:'Night', amt:9 } }]);
+  eq('likelyCat at night', w.likelyCat(catRows, 'Night', '2026-12-06'), 'Transport');
+  eq('likelyCat needs 3 uses', w.likelyCat(catRows, 'Morning', '2026-12-06'), null);
+
   // payday is day 1 of the next cycle: 27 Nov to a 28 Dec payday is 31 days, not 32
   eq('cycleDays leaves payday out', w.cycleDays('2026-11-27', '2026-12-28'), 31);
   eq('cycleDays pay the next day is 1 day', w.cycleDays('2026-11-27', '2026-11-28'), 1);
