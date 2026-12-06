@@ -128,6 +128,13 @@ document.getElementById('app').addEventListener('load', ()=>{
   ];
   eq('weekDots states', w.weekDots(wkDays, '2026-11-30', '2026-12-03', 50), ['under','over','under','today','future','out','out']);
 
+  // today vs a usual day: needs 7 past days, within 15% (or RM2) is "about"
+  const past7 = [20, 20, 20, 20, 20, 20, 20];
+  eq('usualCompare about', w.usualCompare(21, past7).kind, 'about');
+  eq('usualCompare more', [w.usualCompare(35, past7).kind, w.usualCompare(35, past7).diff], ['more', 15]);
+  eq('usualCompare less', w.usualCompare(5, past7).kind, 'less');
+  eq('usualCompare needs a week', w.usualCompare(5, [20, 20]), null);
+
   // payday is day 1 of the next cycle: 27 Nov to a 28 Dec payday is 31 days, not 32
   eq('cycleDays leaves payday out', w.cycleDays('2026-11-27', '2026-12-28'), 31);
   eq('cycleDays pay the next day is 1 day', w.cycleDays('2026-11-27', '2026-11-28'), 1);

@@ -309,6 +309,14 @@
   @keyframes flamePulse{50%{transform:scale(1.3);}}
   .streak.milestone svg.i{animation:flamePulse .6s cubic-bezier(.16,1,.3,1) 2;}
   @media (prefers-reduced-motion: reduce){ .streak.milestone svg.i{animation:none;} }
+  .usual-line{margin:8px 0 0; font-size:13px; color:var(--muted); text-align:center;}
+  .usual-line.less{color:var(--good);}
+  .day-chart{position:relative; display:flex; align-items:flex-end; gap:2px; height:120px; margin-top:8px;}
+  .day-chart .bar{flex:1; min-width:0; border-radius:8px 8px 0 0; background:var(--muted);}
+  .day-chart .bar.zero{background:var(--line);}
+  .day-chart .bar.future{background:none; box-shadow:inset 0 -2px 0 var(--line);}
+  .day-chart .line{position:absolute; left:0; right:0; border-top:1.5px dashed var(--muted); pointer-events:none;}
+  .day-chart-foot{display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); margin-top:6px;}
   .hero-act-note{margin:8px 0 0; font-size:13px; color:var(--muted);}
   #summaryCard .pace{margin-top:16px;}
   #summaryCard .pace-track{height:6px; background:var(--surface-2);}
@@ -389,7 +397,10 @@
   #sCats .chip span{font-size:12px; line-height:1.2;}
   .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:4px 0 12px;}
   .key{height:52px; padding:0; border-radius:16px; background:var(--surface-2); color:var(--ink); font-size:26px; font-weight:600; display:grid; place-items:center; touch-action:manipulation; -webkit-user-select:none; user-select:none;}
-  .key:active{background:var(--line); transform:scale(.96); opacity:1;}
+  .key{transition:transform .12s cubic-bezier(.16,1,.3,1), background-color .12s;}
+  .key:active{background:var(--line); transform:scale(.9); opacity:1;}
+  .save.done{background:var(--good); color:var(--accent-ink); opacity:1;}
+  .save.done svg.i{width:20px; height:20px; stroke-width:2.6; animation:pop .4s both;}
   .key.fn{background:none; color:var(--muted); font-size:17px;}
   .key.fn svg.i{width:26px; height:26px;}
   .sheet{overscroll-behavior:contain;}
@@ -546,6 +557,11 @@
       <div class="month-title card-title">This cycle, day by day</div>
       <div class="heat-grid" id="heatGrid"></div>
       <div class="heat-legend"><span><i class="heat l1"></i>Light</span><span><i class="heat l2"></i>Within budget</span><span><i class="heat over"></i>Over (dot)</span></div>
+    </div>
+    <div class="card" id="dayChartCard" hidden>
+      <div class="month-title card-title">Spending per day</div>
+      <div class="day-chart" id="dayChart" role="img"></div>
+      <div class="day-chart-foot"><span id="dcStart"></span><span id="dcLine"></span><span id="dcEnd"></span></div>
     </div>
     <div class="card" id="categoryCard"></div>
     <div class="card" id="trendCard" style="display:none;">
@@ -1709,7 +1725,10 @@ function saveSheet(){
   const amt = Number(sheetCents || 0) / 100;
   if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   if(sheetEdit){ saveEdit(amt); return; }
-  logEntry({ cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
+  const btn = $('#sSave'), entry = { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt };
+  if(btn.classList.contains('done')) return; // the tick is already showing
+  btn.classList.add('done'); btn.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Saved';
+  setTimeout(()=>{ btn.classList.remove('done'); logEntry(entry); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 260);
 }
 function saveEdit(amt){
   if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
@@ -1945,6 +1964,7 @@ function render(){
             ? `<div class="empty empty-today" style="padding:12px 0;"><svg class="i" aria-hidden="true"><use href="#i-food"/></svg><span>Nothing yet today. ${({ Morning:'Breakfast first?', Noon:'Lunch time?', Night:'Anything for dinner?' })[masaNow()]}</span></div>`
             : '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>')}
         </div>
+        ${isToday && day.entries.length ? usualLine(dayTotal) : ''}
         ${isToday && day.entries.length && !state.swipeTipDone ? '<p class="swipe-tip">Swipe an expense left to delete it, or right to log it again today.</p>' : ''}
         <button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>
       </div>
@@ -2594,6 +2614,24 @@ function jumpToDay(date){
   setTimeout(()=> card.classList.remove('flash'), 1300);
 }
 $('#weekDots').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if(b) jumpToDay(b.dataset.jump); });
+// today's spending against the average of the last 14 days you tracked (needs 7);
+// within 15% (or RM2) is "about usual"
+function usualCompare(todaySpent, pastTotals){
+  if(pastTotals.length < 7) return null;
+  const usual = pastTotals.reduce((s,x)=> s + x, 0) / pastTotals.length, diff = todaySpent - usual;
+  if(Math.abs(diff) < Math.max(2, usual * 0.15)) return { kind:'about', usual, diff };
+  return { kind: diff > 0 ? 'more' : 'less', usual, diff };
+}
+function usualLine(todaySpent){
+  const today = todayStr(), from = addDaysStr(today, -14), totals = [];
+  [cur().days, ...state.history.map(h => h.days || [])].forEach(list => (list || []).forEach(d => {
+    if(d.date >= from && d.date < today) totals.push(d.entries.reduce((s,e)=> s + e.amt, 0));
+  }));
+  const u = usualCompare(todaySpent, totals);
+  if(!u) return '';
+  const text = u.kind === 'about' ? 'About a usual day so far' : u.kind === 'more' ? fmt(u.diff) + ' more than a usual day' : fmt(-u.diff) + ' under a usual day so far';
+  return `<p class="usual-line ${u.kind}">${text} (usually ${fmt(u.usual)})</p>`;
+}
 function renderStreakAndRecap(streak){
   const today = todayStr();
   $('#streak').innerHTML = streak >= 2
@@ -2622,7 +2660,7 @@ function renderStreakAndRecap(streak){
 
 function renderHeat(){
   const m = cur(), today = todayStr();
-  if(!m.startDate || !m.days.length){ $('#heatCard').hidden = true; return; }
+  if(!m.startDate || !m.days.length){ $('#heatCard').hidden = true; $('#dayChartCard').hidden = true; return; }
   $('#heatCard').hidden = false;
   const lead = (new Date(m.startDate + 'T00:00:00').getDay() + 6) % 7; // blanks before the first Monday-based column
   const cells = Array(lead).fill('<span></span>');
@@ -2632,10 +2670,33 @@ function renderHeat(){
     cells.push(`<button type="button" class="heat ${lvl}${d.date === today ? ' today' : ''}" data-heat="${d.date}" data-spent="${spent}" aria-label="${formatDateMY(d.date)}: ${lvl === 'future' ? 'still to come' : fmt(spent) + ' of ' + fmt(budgetCtx.base) + (lvl === 'over' ? ', over budget' : lvl === 'none' ? ', nothing spent' : ', within budget')}">${Number(d.date.slice(8))}</button>`);
   });
   $('#heatGrid').innerHTML = ['M','T','W','T','F','S','S'].map(x => `<span class="heat-dow">${x}</span>`).join('') + cells.join('');
+  renderDayChart(m, today);
+}
+// one bar per day of the cycle, coloured by the day's biggest category; the dashed line is the starting daily budget
+function renderDayChart(m, today){
+  const card = $('#dayChartCard'), base = budgetCtx.base;
+  card.hidden = false;
+  const rows = m.days.map(d => {
+    const by = {}; d.entries.forEach(e => { by[e.cat || 'Other'] = (by[e.cat || 'Other'] || 0) + e.amt; });
+    const top = Object.entries(by).sort((a,b)=> b[1]-a[1])[0];
+    return { date: d.date, total: d.entries.reduce((s,e)=> s + e.amt, 0), cat: top ? top[0] : null };
+  });
+  const max = Math.max(base, ...rows.map(r => r.total), 1);
+  $('#dayChart').innerHTML = rows.map(r => r.date > today ? '<span class="bar future" style="height:2px"></span>'
+      : r.total <= 0 ? '<span class="bar zero" style="height:2px"></span>'
+      : `<span class="bar" style="height:${Math.max(r.total / max * 100, 3).toFixed(1)}%; background:${catColor(r.cat)}"></span>`).join('')
+    + (base > 0 ? `<span class="line" style="bottom:${(base / max * 100).toFixed(1)}%"></span>` : '');
+  const past = rows.filter(r => r.date <= today), big = past.reduce((a, r) => r.total > (a ? a.total : -1) ? r : a, null);
+  $('#dayChart').setAttribute('aria-label', 'Spending per day this cycle' + (big ? ', highest ' + fmt(big.total) + ' on ' + formatDateMY(big.date) : '') + ', daily budget ' + fmt(base));
+  $('#dcStart').textContent = shortDate(m.days[0].date);
+  $('#dcLine').textContent = base > 0 ? 'Dashed line: ' + fmt(base) + ' a day' : '';
+  $('#dcEnd').textContent = shortDate(m.days[m.days.length - 1].date);
 }
 $('#heatGrid').addEventListener('click', e=>{
   const b = e.target.closest('[data-heat]'); if(!b) return;
-  toast(formatDateMY(b.dataset.heat) + ' · ' + fmt(Number(b.dataset.spent)) + ' of ' + fmt(budgetCtx.base));
+  if(b.dataset.heat > todayStr()){ toast(formatDateMY(b.dataset.heat) + ' is still to come'); return; }
+  showTab('today');
+  requestAnimationFrame(()=> jumpToDay(b.dataset.heat));
 });
 
 // yesterday ended under budget: say so once, the first time the app opens today
