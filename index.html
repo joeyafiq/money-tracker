@@ -390,6 +390,20 @@
   .list-row svg.i{color:var(--accent);}
   .list-row .sub{display:block; font-size:12px; margin-top:1px;}
   .list-row:active{transform:none; opacity:.6;}
+  .list-row svg.chev{margin-left:auto; width:16px; height:16px; color:var(--muted);}
+  .nav-row .ico{width:36px; height:36px; background:var(--surface-2);}
+  .nav-row .ico svg.i{width:18px; height:18px; color:var(--ink);}
+  .nr-main{flex:1; min-width:0;}
+  .nav-row .chev{margin-left:0;}
+  .nr-val{font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap;}
+  .st-acts{display:flex; align-items:center; gap:8px;}
+  .seg.seg-views{grid-template-columns:repeat(4, minmax(0,1fr)); margin:0 0 12px;}
+  .seg.seg-views button{font-size:13px; min-height:40px; padding:0 2px;}
+  [data-screen="history"][data-view="cal"] [data-hview]:not([data-hview="cal"]),
+  [data-screen="history"][data-view="daily"] [data-hview]:not([data-hview="daily"]),
+  [data-screen="history"][data-view="cat"] [data-hview]:not([data-hview="cat"]),
+  [data-screen="history"][data-view="cycles"] [data-hview]:not([data-hview="cycles"]){display:none !important;}
+  .recap-chip{color:var(--ink); background:var(--surface-2);}
 
   .tabbar{
     position:fixed; left:0; right:0; bottom:var(--hide-b, 0px); z-index:60;
@@ -631,51 +645,52 @@
       <button class="btn-primary save" id="wStart">Start tracking</button>
     </div>
     <div id="summaryCard"></div>
-    <div class="chip-row"><div class="streak" id="streak"></div><div id="limitList"></div></div>
+    <div class="chip-row"><div class="streak" id="streak"></div><button type="button" class="limit-chip recap-chip" id="recap" hidden></button><div id="limitList"></div></div>
     <div id="dueList"></div>
     <div id="todayBox"></div>
-    <div class="card recap" id="recap" hidden></div>
 
-    <details class="week-block top-section" id="monthAccordion" open>
+    <details class="week-block top-section" id="monthAccordion">
       <summary><span id="monthAccLabel"></span><button class="hdr-btn hdr-text" id="addDayBtn">Log a future day</button><span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div class="week-days"><div id="days"></div></div>
     </details>
   </section>
 
   <!-- HISTORY -->
-  <section data-screen="history" hidden>
+  <section data-screen="history" data-view="cal" hidden>
     <div class="title-row">
       <h1 class="screen-title">History</h1>
-      <button class="icon-btn" id="searchToggle" aria-label="Search notes" aria-expanded="false" aria-controls="searchCard"><svg class="i"><use href="#i-search"/></svg></button>
+      <span class="st-acts">
+        <button class="icon-btn" id="csvBtn" aria-label="Export this cycle to CSV"><svg class="i"><use href="#i-down"/></svg></button>
+        <button class="icon-btn" id="searchToggle" aria-label="Search notes" aria-expanded="false" aria-controls="searchCard"><svg class="i"><use href="#i-search"/></svg></button>
+      </span>
     </div>
     <div class="card" id="searchCard" hidden>
       <input type="search" id="searchBox" placeholder="Search notes, e.g. grab" aria-label="Search notes" autocomplete="off" class="field">
       <div id="searchResults"></div>
     </div>
     <div class="slab hist-head" id="histHead" hidden></div>
-    <div class="card" id="heatCard" hidden>
+    <div class="seg seg-views" id="histSeg" role="group" aria-label="Show">
+      <button type="button" data-view="cal" aria-pressed="true">Calendar</button><button type="button" data-view="daily" aria-pressed="false">Daily</button><button type="button" data-view="cat" aria-pressed="false">Categories</button><button type="button" data-view="cycles" aria-pressed="false">Cycles</button>
+    </div>
+    <div class="card" id="heatCard" data-hview="cal" hidden>
       <div class="month-title card-title">This cycle, day by day</div>
       <div class="heat-grid" id="heatGrid"></div>
       <div class="heat-legend"><span><i class="heat l2"></i>Under budget</span><span><i class="heat over"></i>Over budget</span><span><i class="heat future"></i>To come</span></div>
     </div>
-    <div class="card" id="dayChartCard" hidden>
+    <div class="card" id="dayChartCard" data-hview="daily" hidden>
       <div class="month-title card-title">Spending per day</div>
       <div class="day-chart" id="dayChart" role="img"></div>
       <div class="day-chart-foot"><span id="dcStart"></span><span id="dcLine"></span><span id="dcEnd"></span></div>
     </div>
-    <div class="card" id="categoryCard"></div>
-    <div class="card" id="trendCard" style="display:none;">
+    <div class="card" id="categoryCard" data-hview="cat"></div>
+    <div class="card" id="trendCard" data-hview="cycles" style="display:none;">
       <div class="month-title card-title">Spending per cycle</div>
       <div id="trendList"></div>
     </div>
-    <div class="card" id="historyCard" style="display:none;">
+    <div class="card" id="cyclesEmpty" data-hview="cycles" hidden></div>
+    <div class="card" id="historyCard" data-hview="cycles" style="display:none;">
       <div class="month-title card-title">Past cycles</div>
       <div id="historyList"></div>
-    </div>
-    <div class="card">
-      <div class="month-title card-title">Export</div>
-      <p class="sub" style="margin-bottom:10px;">Every entry in this cycle as a CSV file for Excel or Google Sheets.</p>
-      <button class="btn-ghost" id="csvBtn" style="width:100%;">Export this cycle to CSV</button>
     </div>
   </section>
 
@@ -683,84 +698,21 @@
   <section data-screen="money" hidden>
     <h1 class="screen-title">Money</h1>
     <div id="debtSummary"></div>
-    <div class="card">
-      <div class="month-head">
-        <span class="month-title card-title">Debts</span>
-        <button class="hdr-btn" id="toggleDebt" title="Add debt" aria-label="Add debt">+</button>
-      </div>
-      <div id="debtList"></div>
-    </div>
-
-    <div class="card">
-      <div class="month-head">
-        <span class="month-title card-title">Recurring bills</span>
-        <button class="hdr-btn" id="toggleRecur" title="Add recurring bill" aria-label="Add recurring bill">+</button>
-      </div>
-      <div id="recurList"></div>
-    </div>
-
-    <div class="card">
-      <div class="month-head">
-        <span class="month-title card-title">Extra income</span>
-        <button class="hdr-btn" id="toggleTopup" title="Add income" aria-label="Add income">+</button>
-      </div>
-      <div id="topupList"></div>
-    </div>
-
-    <div class="card">
-      <div class="month-title card-title">Category limits</div>
-      <div id="targetList"></div>
-    </div>
+    <div class="card list-card" id="moneyNav"></div>
   </section>
 
   <!-- SETTINGS -->
   <section data-screen="settings" hidden>
     <h1 class="screen-title">Settings</h1>
     <p class="screen-sub">Tell the app about your pay once. It works out what you can spend each day.</p>
-    <div class="card" id="setupCard">
-      <div class="month-head">
-        <span><span class="month-title" id="monthLabel"></span> <span class="rm" id="setupRecap"></span></span>
-        <button class="btn-ghost btn-sm" id="toggleNewMonth">New cycle</button>
-      </div>
 
-      <div class="step">
-        <h2 class="step-head"><span class="step-num" aria-hidden="true">1</span>Your pay</h2>
-        <label for="startAmt">Pay for this cycle (RM)</label>
-        <input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" placeholder="e.g. 1500.00" aria-describedby="startAmtHelp">
-        <p class="sub step-help" id="startAmtHelp">Only this payday's money. What's left from last cycle is added for you.</p>
-      </div>
 
-      <div class="step">
-        <h2 class="step-head"><span class="step-num" aria-hidden="true">2</span>Your dates</h2>
-        <div class="field-pair">
-          <div><label for="startDate">Start spending</label><input type="date" id="startDate"></div>
-          <div><label for="endDate">Next payday</label><input type="date" id="endDate"></div>
-        </div>
-        <p class="sub step-help" id="daysNote"></p>
-      </div>
-
-      <div class="step">
-        <h2 class="step-head"><span class="step-num" aria-hidden="true">3</span>Savings <span class="step-opt">optional</span></h2>
-        <label for="savingsTarget">Put aside this cycle (RM)</label>
-        <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:12px;">
-        <label for="savingsCarried">Already saved from past cycles (RM)</label>
-        <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00" aria-describedby="savingsCarriedHelp">
-        <p class="sub step-help" id="savingsCarriedHelp">Savings never become daily spending. Lower this to move some back into what you can spend.</p>
-      </div>
-
-      <div class="setup-sum" id="carryNote" aria-live="polite"></div>
-
+    <h2 class="group-title">Your cycle</h2>
+    <div class="card list-card">
+      <button class="list-row" data-list="setupPanel"><svg class="i"><use href="#i-wallet"/></svg><span>Pay, dates and savings<span class="sub" id="setupLine"></span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="list-row" id="toggleNewMonth"><svg class="i"><use href="#i-trend"/></svg><span>Start a new cycle<span class="sub">When your next pay comes in</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="list-row" data-list="tplPanel"><svg class="i"><use href="#i-spark"/></svg><span>Quick add shortcuts<span class="sub" id="tplLine"></span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div>
-
-    <div class="card">
-      <div class="month-head">
-        <span class="month-title card-title">Quick add shortcuts</span>
-        <button class="hdr-btn" id="toggleTemplate" title="Add shortcut" aria-label="Add shortcut">+</button>
-      </div>
-      <p class="sub" style="margin:-4px 0 8px;">They show as one-tap buttons when you add an expense.</p>
-      <div id="templateList"></div>
-    </div>
-
     <h2 class="group-title">Your data</h2>
     <div class="card list-card">
       <div class="list-row"><svg class="i"><use href="#i-cloud"/></svg><span>Sync<span class="sub" id="cloudLine">On this device only</span></span></div>
@@ -828,7 +780,45 @@
 <!-- one sheet for the smaller forms (debt, bill, income, shortcut) and a debt's details -->
 <section class="sheet" id="fsheet" role="dialog" aria-modal="true" aria-labelledby="fsTitle" tabindex="-1" hidden>
   <div class="grabber"></div>
-  <div class="sheet-top"><h2 id="fsTitle"></h2><button class="icon-btn" id="closeFs" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="sheet-top"><h2 id="fsTitle"></h2><span class="st-acts"><button class="icon-btn" id="fsAdd" aria-label="Add" hidden><svg class="i"><use href="#i-plus"/></svg></button><button class="icon-btn" id="closeFs" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></span></div>
+  <div class="fs-panel fs-list" id="debtsList" hidden><div id="debtList"></div></div>
+  <div class="fs-panel fs-list" id="recurPanel" hidden><div id="recurList"></div></div>
+  <div class="fs-panel fs-list" id="topupPanel" hidden><div id="topupList"></div></div>
+  <div class="fs-panel fs-list" id="limitsPanel" hidden><div id="targetList"></div></div>
+  <div class="fs-panel fs-list" id="tplPanel" hidden><p class="sub" style="font-size:13px; padding-top:6px;">They show as one-tap buttons when you add an expense.</p><div id="templateList"></div></div>
+  <div class="fs-panel fs-list" id="setupPanel" hidden>
+    <div class="month-head">
+      <span><span class="month-title" id="monthLabel"></span> <span class="rm" id="setupRecap"></span></span>
+    </div>
+
+    <div class="step">
+      <h2 class="step-head"><span class="step-num" aria-hidden="true">1</span>Your pay</h2>
+      <label for="startAmt">Pay for this cycle (RM)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" placeholder="e.g. 1500.00" aria-describedby="startAmtHelp">
+      <p class="sub step-help" id="startAmtHelp">Only this payday's money. What's left from last cycle is added for you.</p>
+    </div>
+
+    <div class="step">
+      <h2 class="step-head"><span class="step-num" aria-hidden="true">2</span>Your dates</h2>
+      <div class="field-pair">
+        <div><label for="startDate">Start spending</label><input type="date" id="startDate"></div>
+        <div><label for="endDate">Next payday</label><input type="date" id="endDate"></div>
+      </div>
+      <p class="sub step-help" id="daysNote"></p>
+    </div>
+
+    <div class="step">
+      <h2 class="step-head"><span class="step-num" aria-hidden="true">3</span>Savings <span class="step-opt">optional</span></h2>
+      <label for="savingsTarget">Put aside this cycle (RM)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:12px;">
+      <label for="savingsCarried">Already saved from past cycles (RM)</label>
+      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00" aria-describedby="savingsCarriedHelp">
+      <p class="sub step-help" id="savingsCarriedHelp">Savings never become daily spending. Lower this to move some back into what you can spend.</p>
+    </div>
+
+    <div class="setup-sum" id="carryNote" aria-live="polite"></div>
+
+  </div>
   <div class="fs-panel" id="debtForm" hidden>
     <div class="pill-row" id="debtDirGroup" role="group" aria-label="Who owes">
       <button type="button" class="pill active" data-debtdir="owe">I owe</button>
@@ -1280,7 +1270,7 @@ function syncInputs(){
   $('#savingsTarget').value = moneyStr(cur().savingsTarget);
   $('#savingsCarried').value = moneyStr(cur().savingsCarried);
   $('#monthLabel').textContent = 'Cycle ' + state.monthNum;
-  $('#monthAccLabel').textContent = 'Other days in Cycle ' + state.monthNum;
+  $('#monthAccLabel').textContent = 'All days in Cycle ' + state.monthNum;
 }
 syncInputs();
 $('#savingsTarget').addEventListener('input', e=>{
@@ -1324,7 +1314,6 @@ function fillNewCycleDefaults(){
 $('#toggleNewMonth').addEventListener('click', ()=> openNewCycle());
 
 document.getElementById('recurCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}"${c==='Bills'?' selected':''}>${c}</option>`).join('');
-$('#toggleRecur').addEventListener('click', ()=> openListForm('recur'));
 $('#confirmRecur').addEventListener('click', ()=>{
   const item = document.getElementById('recurItem').value.trim();
   const amt = parseFloat(document.getElementById('recurAmt').value);
@@ -1378,7 +1367,6 @@ function addRecurringNow(){
 document.getElementById('tplCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
 document.getElementById('tplMasa').innerHTML = MASA.map(c=>`<option value="${c}">${c}</option>`).join('');
 
-$('#toggleTemplate').addEventListener('click', ()=> openListForm('tpl'));
 $('#confirmTemplate').addEventListener('click', ()=>{
   const cat = document.getElementById('tplCat').value;
   const masa = document.getElementById('tplMasa').value;
@@ -1403,7 +1391,6 @@ async function delTemplate(idx){
   saveState(); render();
 }
 
-$('#toggleTopup').addEventListener('click', ()=> openListForm('topup'));
 $('#confirmTopup').addEventListener('click', ()=>{
   const note = document.getElementById('topupNote').value.trim() || 'Extra income';
   const amt = parseFloat(document.getElementById('topupAmt').value);
@@ -1517,7 +1504,6 @@ function debtDueDate(d, idx){
   return ymd(new Date(start.getFullYear(), m, Math.min(day, lastDay)));
 }
 
-$('#toggleDebt').addEventListener('click', ()=> openForm('debtForm', 'Add a debt'));
 // the plan can be set either way: pick how many times, or say how much a month
 let debtPerMonth = 0;
 function syncDebtPerNote(){
@@ -1873,8 +1859,11 @@ function raiseSheet(sh){
   sh.focus({ preventScroll:true });
 }
 // closes whichever sheet is up (the expense sheet or the form sheet)
-function closeSheet(){
+// full: the scrim, a drag or Escape closes the whole sheet; otherwise a form opened from a list goes back to it
+function closeSheet(full){
   const sh = document.querySelector('.sheet.show'); if(!sh) return;
+  if(full !== true && sh.id === 'fsheet' && fsBack){ const b = fsBack; fsBack = null; showPanel(b.id, b.title); return; }
+  fsBack = null;
   $('#scrim').classList.remove('show'); sh.classList.remove('show');
   if(document.activeElement && sh.contains(document.activeElement)) document.activeElement.blur();
   document.documentElement.classList.remove('sheet-open');
@@ -1938,6 +1927,7 @@ $('#confirmLimit').addEventListener('click', ()=>{
 $('#limitRemove').addEventListener('click', ()=> saveLimit(0));
 // rows on Money and Settings that open a sheet, and the buttons in empty lists
 function rowAct(el){
+  if(el.dataset.list) return openList(el.dataset.list);
   if(el.dataset.limit) return openLimit(el.dataset.limit);
   if(el.dataset.open) return el.dataset.open === 'debt' ? openForm('debtForm', 'Add a debt') : openListForm(el.dataset.open);
   const [kind, key] = el.dataset.edit.split(':');
@@ -1946,7 +1936,7 @@ function rowAct(el){
   if(t && t.debtId && (state.debts || []).some(d => d.id === t.debtId)) return openDebt(t.debtId);
   openListForm(kind, Number(key));
 }
-document.addEventListener('click', e=>{ const r = e.target.closest('[data-edit], [data-limit], [data-open]'); if(r) rowAct(r); });
+document.addEventListener('click', e=>{ const r = e.target.closest('[data-edit], [data-limit], [data-open], [data-list]'); if(r) rowAct(r); });
 document.addEventListener('keydown', e=>{
   if(e.key !== 'Enter' && e.key !== ' ') return;
   const r = e.target.closest('[data-edit][role=button], [data-limit][role=button]');
@@ -1980,11 +1970,50 @@ function renderNewCycleSum(){
   $('#confirmNewMonth').textContent = 'Start Cycle ' + (state.monthNum + 1) + (early ? ' early' : '');
 }
 ['nmAmt', 'nmDate', 'nmEndDate'].forEach(id => $('#' + id).addEventListener(id === 'nmAmt' ? 'input' : 'change', renderNewCycleSum));
-function openForm(id, title){
+// lists that open in the form sheet from a row on Money or Settings, and what their + adds
+const LIST_TITLE = { debtsList:'Debts', recurPanel:'Recurring bills', topupPanel:'Extra income', limitsPanel:'Category limits', tplPanel:'Quick add shortcuts', setupPanel:'Pay, dates and savings' };
+const LIST_ADD = { debtsList: ()=> openForm('debtForm', 'Add a debt'), recurPanel: ()=> openListForm('recur'), topupPanel: ()=> openListForm('topup'), tplPanel: ()=> openListForm('tpl') };
+let fsBack = null; // the list a form was opened from: Save and the close button go back to it
+function showPanel(id, title){
+  const fs = $('#fsheet');
+  if(document.activeElement && fs.contains(document.activeElement) && document.activeElement !== fs) fs.focus({ preventScroll:true });
   $('#fsTitle').textContent = title;
-  $('#fsheet').querySelectorAll('.fs-panel').forEach(p => p.hidden = p.id !== id);
-  raiseSheet($('#fsheet'));
+  fs.querySelectorAll('.fs-panel').forEach(p => p.hidden = p.id !== id);
+  $('#fsAdd').hidden = !LIST_ADD[id];
+  fs.scrollTop = 0;
 }
+function openForm(id, title){
+  const fs = $('#fsheet'), up = fs.classList.contains('show'), now = up && fs.querySelector('.fs-panel:not([hidden])');
+  fsBack = now && now.id !== id && now.classList.contains('fs-list') ? { id: now.id, title: $('#fsTitle').textContent } : up ? fsBack : null;
+  showPanel(id, title);
+  if(!up) raiseSheet(fs);
+}
+function openList(id){ openForm(id, LIST_TITLE[id]); }
+$('#fsAdd').addEventListener('click', ()=>{ const p = $('#fsheet .fs-panel:not([hidden])'); if(p && LIST_ADD[p.id]) LIST_ADD[p.id](); });
+// Money's rows: each opens its list in the sheet with a one-line summary here
+function renderMoneyNav(){
+  const debts = state.debts || [], open = debts.filter(d => !debtIsPaid(d)).length;
+  const owe = debts.filter(d => d.dir === 'owe').reduce((s,d)=> s + debtBaki(d), 0);
+  const recurs = state.recurring || [], m = cur(), inc = m.extraIncome || [], tg = m.categoryTargets || {};
+  const limited = CATEGORIES.filter(c => tg[c] > 0);
+  const spentOn = c => m.days.reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
+  const over = limited.filter(c => spentOn(c) > tg[c]).length, close = limited.filter(c => spentOn(c) <= tg[c] && spentOn(c) >= tg[c] * 0.8).length;
+  const row = (list, icon, title, sub, val, cls) => `<button class="list-row nav-row" data-list="${list}"><span class="ico" aria-hidden="true"><svg class="i"><use href="#${icon}"/></svg></span><span class="nr-main">${title}<span class="sub${cls ? ' ' + cls : ''}">${sub}</span></span>${val ? `<span class="nr-val">${val}</span>` : ''}<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+  $('#moneyNav').innerHTML =
+      row('debtsList', 'i-wallet', 'Debts', debts.length ? open + ' open' + (debts.length > open ? ' · ' + (debts.length - open) + ' settled' : '') : 'None yet', owe > 0 ? fmt(owe) : '')
+    + row('recurPanel', 'i-bill', 'Recurring bills', recurs.length ? recurs.length + ' a cycle' : 'None yet', recurs.length ? fmt(recurs.reduce((s,r)=> s + r.amt, 0)) : '')
+    + row('topupPanel', 'i-trend', 'Extra income', inc.length ? inc.length + ' this cycle' : 'None this cycle', inc.length ? fmt(inc.reduce((s,t)=> s + t.amt, 0)) : '')
+    + row('limitsPanel', 'i-alarm', 'Category limits', limited.length ? limited.length + ' set' + (over ? ' · ' + over + ' over' : close ? ' · ' + close + ' close to limit' : '') : 'None set', '', over ? 'lim-over' : close ? 'lim-close' : '');
+}
+// History shows one view at a time
+function setHistView(v){
+  const h = $('section[data-screen="history"]');
+  h.dataset.view = v;
+  $('#histSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
+  h.classList.remove('enter'); void h.offsetWidth; h.classList.add('enter');
+  setTimeout(()=> h.classList.remove('enter'), 900);
+}
+$('#histSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-view]'); if(b) setHistView(b.dataset.view); });
 // The page never scrolls (#scroller does), but iOS scrolls it, and the Claude app scrolls this frame,
 // to show a focused note above the keyboard. If the sheet closes before that is undone, the tab bar
 // is left below the screen: once nothing is being typed, put the page back and measure the frame again.
@@ -2009,7 +2038,7 @@ document.querySelectorAll('.sheet').forEach(sh => {
   const end = e=>{
     if(y0 === null) return;
     y0 = null; sh.style.transition = ''; sh.style.transform = '';
-    if(dy > 90 || (dy > 30 && dy / Math.max(1, e.timeStamp - t0) > 0.5)) closeSheet();
+    if(dy > 90 || (dy > 30 && dy / Math.max(1, e.timeStamp - t0) > 0.5)) closeSheet(true);
   };
   sh.addEventListener('pointerup', end);
   sh.addEventListener('pointercancel', end);
@@ -2119,9 +2148,9 @@ if(window.visualViewport) visualViewport.addEventListener('resize', ()=>{
 });
 $('#openSheet').addEventListener('click', ()=> openSheet());
 $('#closeSheet').addEventListener('click', closeSheet);
-$('#scrim').addEventListener('click', closeSheet);
+$('#scrim').addEventListener('click', ()=> closeSheet(true));
 $('#closeFs').addEventListener('click', closeSheet);
-document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && document.querySelector('.sheet.show')) closeSheet(); });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && document.querySelector('.sheet.show')) closeSheet(true); });
 $('#sPad').addEventListener('click', e=>{
   const b = e.target.closest('[data-k]');
   if(b) pressKey(b.dataset.k);
@@ -2706,6 +2735,12 @@ function render(){
   renderStreakAndRecap(streak);
   renderHeat();
   renderWelcome();
+  renderMoneyNav();
+  $('#cyclesEmpty').hidden = state.history.length > 0;
+  if(!state.history.length) $('#cyclesEmpty').innerHTML = emptyState('i-clock', 'Your first cycle', 'Past cycles and how each one compares show here after your first payday.');
+  $('#tplLine').textContent = (state.templates || []).length ? state.templates.length + ' saved' : 'None yet';
+  $('#setupLine').textContent = m.startAmt && m.startDate && m.endDate
+    ? fmt(m.startAmt) + ' pay · ' + shortDate(m.startDate) + ' to ' + shortDate(m.endDate) + ' · ' + fmt(idealPerDayTarget) + ' a day' : 'Not set up yet';
 }
 
 // every entry of the current and past cycles, newest first, each tagged with its date
@@ -2874,6 +2909,7 @@ function renderWeekDots(today){
 }
 // scroll to a day's card (opening its week in the cycle list) and flash its outline
 function jumpToDay(date){
+  if(date !== todayStr()) $('#monthAccordion').open = true;
   let card = date === todayStr() ? $('#todayCard') : null;
   if(!card){
     const wk = mondayOf(date), det = document.querySelector(`#days [data-weekkey="${wk}"]`);
@@ -2928,14 +2964,14 @@ function renderStreakAndRecap(streak){
   // the weekly recap shows from Monday until it is closed
   const monday = mondayOf(today), lastMonday = addDaysStr(monday, -7);
   const w = weekSummary(allEntries(), lastMonday);
+  // a chip: last week's total, and how it compares; tapping it opens History's day by day and marks it seen
   const box = $('#recap');
   if(state.recapSeen === monday || !w.count){ box.hidden = true; return; }
-  const diff = w.total - w.prevTotal;
+  const diff = w.total - w.prevTotal, vs = w.prevTotal > 0 ? fmt(Math.abs(diff)) + ' ' + (diff > 0 ? 'more' : 'less') : '';
   box.hidden = false;
-  box.innerHTML = `<div class="recap-top"><span class="hero-label">Last week</span><button class="icon-btn" id="recapClose" aria-label="Close weekly recap"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <div class="recap-num">${fmt(w.total)}</div>
-    <div class="hero-sub">${w.prevTotal > 0 ? `<b class="${diff > 0 ? '' : 'pos'}">${fmt(Math.abs(diff))} ${diff > 0 ? 'more' : 'less'}</b> than the week before · ` : ''}most on <b>${esc(w.topCat)}</b> (${fmt(w.topAmt)})</div>`;
-  $('#recapClose').addEventListener('click', ()=>{ state.recapSeen = monday; saveState(); box.hidden = true; });
+  box.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span aria-hidden="true">Last week ${fmt(w.total)}${vs ? ' · ' + vs : ''}</span>`;
+  box.setAttribute('aria-label', `Last week you spent ${fmt(w.total)}${vs ? ', ' + vs + ' than the week before' : ''}, most on ${w.topCat}. Show in History`);
+  box.onclick = ()=>{ state.recapSeen = monday; saveState(); box.hidden = true; showTab('history'); setHistView('daily'); };
 }
 
 function renderHeat(){
