@@ -321,6 +321,8 @@
   .hero-act{margin-top:14px; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px 0 12px; border-radius:999px;
     background:var(--on-slab); color:var(--slab); font-size:15px; font-weight:600;}
   .hero-act svg.i{width:18px; height:18px;}
+  .hero-act.soft{background:var(--surface-2); color:var(--ink); font-size:13px; padding:0 14px 0 10px;}
+  .hero-act.soft svg.i{width:16px; height:16px;}
   .swipe-tip{margin:8px 0 2px; font-size:13px; color:var(--muted); text-align:center; text-wrap:pretty;}
   .limit-chip{display:inline-flex; align-items:center; gap:6px; min-height:44px; margin:0 8px 10px 0; padding:0 14px 0 10px; border-radius:999px; font-size:13px; font-weight:600; color:var(--caution); background:var(--caution-soft);}
   .limit-chip svg.i{width:16px; height:16px;}
@@ -553,7 +555,9 @@
   .chip.sugg{border-style:dashed; border-color:color-mix(in srgb, currentColor 45%, transparent);}
   .streak:empty{display:none;}
   .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
-  .chip-row{display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-4px 0 12px;}
+  .chip-row{display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin:-4px -18px 12px; padding:0 18px; overflow-x:auto; scrollbar-width:none;}
+  .chip-row::-webkit-scrollbar{display:none;}
+  .chip-row > *, .chip-row .limit-chip{flex-shrink:0; white-space:nowrap;}
   .chip-row:not(:has(.streak:not(:empty), .limit-chip)){display:none;}
   .chip-row #limitList{display:contents;}
   .chip-row .streak, .chip-row .limit-chip{margin:0;}
@@ -717,7 +721,6 @@
   <!-- SETTINGS -->
   <section data-screen="settings" hidden>
     <h1 class="screen-title">Settings</h1>
-    <p class="screen-sub">Tell the app about your pay once. It works out what you can spend each day.</p>
 
 
     <h2 class="group-title">Your cycle</h2>
@@ -2506,10 +2509,12 @@ function render(){
   const catEntries = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
   // a category at 80% of its limit or over shows on Today too; tap goes to the limits on Money
   const lim = m.categoryTargets || {};
-  $('#limitList').innerHTML = CATEGORIES.filter(c => lim[c] > 0 && (catTotals[c]||0) >= lim[c] * 0.8).map(c => {
-    const used = catTotals[c] || 0, over = used > lim[c];
-    return `<button class="limit-chip${over ? ' over' : ''}" data-golimits aria-label="${esc(c)} ${over ? 'is over its limit by ' + fmt(used - lim[c]) : 'is at ' + Math.round(used / lim[c] * 100) + '% of its limit'}. Open limits">${catIcon(c)}${esc(c)} ${over ? 'over by ' + fmt(used - lim[c]) : 'at ' + Math.round(used / lim[c] * 100) + '%'}</button>`;
-  }).join('');
+  const near = CATEGORIES.filter(c => lim[c] > 0 && (catTotals[c]||0) >= lim[c] * 0.8);
+  const limWords = c => { const used = catTotals[c] || 0; return used > lim[c] ? 'over by ' + fmt(used - lim[c]) : 'at ' + Math.round(used / lim[c] * 100) + '%'; };
+  const nOver = near.filter(c => (catTotals[c]||0) > lim[c]).length;
+  $('#limitList').innerHTML = !near.length ? ''
+    : `<button class="limit-chip${nOver ? ' over' : ''}" data-golimits aria-label="${near.map(c => esc(c) + ' ' + limWords(c)).join(', ')}. Open limits">${near.length === 1 ? catIcon(near[0]) + esc(near[0]) + ' ' + limWords(near[0])
+        : `<svg class="i" aria-hidden="true"><use href="#i-alarm"/></svg>${nOver ? nOver + ' over limit' + (near.length > nOver ? ', ' + (near.length - nOver) + ' close' : '') : near.length + ' limits close'}`}</button>`;
   $('#limitList').querySelectorAll('[data-golimits]').forEach(b => b.addEventListener('click', ()=> showTab('money')));
   // last cycle's totals per category, only for cycles archived with their entries
   const prevDays = state.history[0] && state.history[0].days;
@@ -2619,15 +2624,15 @@ function render(){
   // a late instalment comes before saving: no offer while anything is overdue
   const billsSoon = dueBeforePayday(state.debts, todayS, m.endDate) + recurBeforePayday(state.recurring, m.days, m.startDate, todayS, m.endDate);
   const offer = todayLeft === null || anyOverdue() ? 0 : surplusOffer(todayCarry - billsSoon, idealPerDay);
-  const offerHtml = offer ? `<button class="hero-act" id="moveSurplus" data-amt="${offer}"><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button><p class="hero-act-note">${billsSoon > 0 ? 'Leaves ' + fmt(billsSoon) + ' for bills. ' : 'Kept out of daily spending. '}Undo anytime.</p>` : '';
+  const offerHtml = offer ? `<button class="hero-act soft" id="moveSurplus" data-amt="${offer}" aria-label="Move ${fmt(offer)} to savings. ${billsSoon > 0 ? 'Leaves ' + fmt(billsSoon) + ' for bills.' : 'Kept out of daily spending.'} Undo anytime."><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button>` : '';
   const hero = todayLeft === null ? null
     : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days) === 'perday' ? `
     <div class="hero-label">You can spend, every day until payday</div>
     <div class="hero-num"><small>RM</small><span class="hero-val">${num(perDay)}</span></div>
-    <div class="hero-sub">Today alone you could spend up to <b>${fmt(todayLeft)}</b>, saved up from earlier days.</div>${offerHtml}` : `
+    <div class="hero-sub">Up to <b>${fmt(todayLeft)}</b> today</div>${offerHtml}` : `
     <div class="hero-label">${todayLeft >= 0 ? 'Left to spend today' : 'Over budget today'}</div>
     <div class="hero-num${todayLeft>=0?'':' neg'}"><small>RM</small><span class="hero-val">${num(todayLeft)}</span></div>
-    <div class="hero-sub">Daily budget <b>${fmt(idealPerDay)}</b>${carryLine}.${budgetCtx.days > 1 ? ` Until payday: <b>${fmt(perDay)}</b> a day.` : ''}</div>${offerHtml}`;
+    <div class="hero-sub" title="Daily budget ${fmt(idealPerDay)}${carryLine.replace(/<\/?b>/g, '')}">${budgetCtx.days > 1 ? `<b>${fmt(perDay)}</b> a day until payday` : `Daily budget <b>${fmt(idealPerDay)}</b>`}</div>${offerHtml}`;
   const underDays = m.days.filter(d => d.entries.reduce((s,e)=>s+e.amt,0) <= idealPerDayTarget).length;
   const topCat = catEntries[0];
   const storyHtml = `
