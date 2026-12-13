@@ -159,9 +159,6 @@
   .hist-item:last-child{border-bottom:none;}
   .hist-top{display:flex; justify-content:space-between; font-weight:600; margin-bottom:3px;}
   .hist-sub{color:var(--muted); font-size:12px;}
-  .newmonth-form{display:none; margin-top:10px; padding-top:10px; border-top:1px dashed var(--line);}
-  .newmonth-form.show{display:block;}
-  .carry-note{font-size:12px; color:var(--muted); margin-top:6px;}
   .modal-overlay{
     position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center;
     padding:24px; z-index:100;
@@ -218,8 +215,22 @@
   .debt-pay{display:flex; gap:8px; align-items:center;}
   .debt-pay input[data-money]{text-align:center;}
   /* a debt row opens its details; the row itself is the button */
-  .debt-item[data-debt]{align-items:center; cursor:pointer; border-radius:0;}
-  .debt-item[data-debt]:active{opacity:.6;}
+  .debt-item[role=button]{align-items:center; cursor:pointer; border-radius:0;}
+  .debt-item[role=button]:active{opacity:.6;}
+  .amt-sub{font-size:12px; font-weight:500; color:var(--muted);}
+  .lim-close{color:var(--caution); font-weight:600;}
+  .lim-over{color:var(--warn); font-weight:600;}
+  .limit-info{display:flex; align-items:center; gap:12px; font-size:15px; color:var(--muted); padding-top:8px;}
+  .limit-info b{color:var(--ink);}
+  .nm-lead{font-size:15px; padding-top:6px;}
+  .nm-lead b{color:var(--ink);}
+  #nmSum{margin-top:20px;}
+  /* empty lists: an icon, what the list is for, and the way to fill it */
+  .empty-state{display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; padding:12px 12px 8px;}
+  .empty-state .ico{width:48px; height:48px; border-radius:16px; background:var(--surface-2); color:var(--muted); margin-bottom:4px;}
+  .es-title{margin:0; font-size:15px; font-weight:600; color:var(--ink);}
+  .empty-state .sub{font-size:13px; max-width:32ch; line-height:1.45;}
+  .empty-state .btn-ghost{margin-top:8px;}
   .debt-top{display:flex; justify-content:space-between; align-items:baseline; gap:10px;}
   .debt-item .chev{width:16px; height:16px; color:var(--muted);}
   .debt-item .debt-prog{margin:8px 0 2px;}
@@ -508,7 +519,7 @@
   .hdr-btn.hdr-text{width:auto; height:32px; padding:0 12px; border-radius:20px; font-size:13px; font-weight:600; white-space:nowrap;}
   /* amounts and their buttons never wrap under the label */
   .entry-item > span:last-child:not(:first-child):not(.ename){flex-shrink:0; white-space:nowrap; display:flex; align-items:center; gap:2px;}
-  .sub, .hero-sub, .afford, .carry-note{text-wrap:pretty;}
+  .sub, .hero-sub, .afford{text-wrap:pretty;}
   .chips-label{flex-shrink:0; align-self:center; font-size:12px; color:var(--muted); margin-right:2px;}
   .chip.quick b{font-weight:700; color:var(--ink);}
   .hero-num.long{font-size:44px;}
@@ -739,18 +750,6 @@
 
       <div class="setup-sum" id="carryNote" aria-live="polite"></div>
 
-      <div class="newmonth-form" id="newMonthForm">
-        <label for="nmAmt">Money coming in for the new cycle (RM)</label>
-        <input type="text" inputmode="numeric" autocomplete="off" data-money id="nmAmt" placeholder="e.g. 1550.00">
-        <div style="height:8px;"></div>
-        <label for="nmDate">New cycle starts on</label>
-        <input type="date" id="nmDate">
-        <div style="height:8px;"></div>
-        <label for="nmEndDate">Next pay after that</label>
-        <input type="date" id="nmEndDate">
-        <div style="height:10px;"></div>
-        <button class="btn-primary" id="confirmNewMonth">Start new cycle (leftover carries over)</button>
-      </div>
     </div>
 
     <div class="card">
@@ -871,6 +870,7 @@
     <select id="recurCat"></select>
     <p class="sub step-help">With a due day, Today reminds you 3 days before.</p>
     <button class="btn-primary save" id="confirmRecur">Save bill</button>
+    <button type="button" class="sheet-delete" data-fsdel hidden>Delete this bill</button>
   </div>
   <div class="fs-panel" id="topupForm" hidden>
     <label for="topupNote">What is it</label>
@@ -879,6 +879,7 @@
     <input type="text" inputmode="numeric" autocomplete="off" data-money id="topupAmt" placeholder="0.00">
     <p class="sub step-help">Added to this cycle's money to spend.</p>
     <button class="btn-primary save" id="confirmTopup">Add income</button>
+    <button type="button" class="sheet-delete" data-fsdel hidden>Delete this income</button>
   </div>
   <div class="fs-panel" id="templateForm" hidden>
     <label for="tplItem">Name</label>
@@ -890,8 +891,29 @@
       <div><label for="tplMasa">Time of day</label><select id="tplMasa"></select></div>
     </div>
     <button class="btn-primary save" id="confirmTemplate">Save shortcut</button>
+    <button type="button" class="sheet-delete" data-fsdel hidden>Delete this shortcut</button>
   </div>
   <div class="fs-panel" id="debtDetail" hidden></div>
+  <div class="fs-panel" id="limitForm" hidden>
+    <div class="limit-info" id="limitInfo"></div>
+    <label for="limitAmt">Limit this cycle (RM)</label>
+    <input type="text" inputmode="numeric" autocomplete="off" data-money id="limitAmt" placeholder="0.00">
+    <p class="sub step-help">Today shows a chip at 80% of the limit and when you go over.</p>
+    <button class="btn-primary save" id="confirmLimit">Save limit</button>
+    <button type="button" class="sheet-delete" id="limitRemove" hidden>Remove limit</button>
+  </div>
+  <div class="fs-panel" id="newCycleForm" hidden>
+    <p class="sub nm-lead" id="nmLead"></p>
+    <label for="nmAmt">Pay coming in (RM)</label>
+    <input type="text" inputmode="numeric" autocomplete="off" data-money id="nmAmt" placeholder="0.00">
+    <div class="field-pair">
+      <div><label for="nmDate">Starts on</label><input type="date" id="nmDate"></div>
+      <div><label for="nmEndDate">Next payday</label><input type="date" id="nmEndDate"></div>
+    </div>
+    <div class="setup-sum" id="nmSum" aria-live="polite"></div>
+    <p class="sub step-help" id="nmBills"></p>
+    <button class="btn-primary save" id="confirmNewMonth">Start new cycle</button>
+  </div>
 </section>
 <datalist id="itemSuggest"></datalist>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" style="display:none;"></button></div>
@@ -1299,13 +1321,10 @@ function fillNewCycleDefaults(){
   $('#nmDate').value = start;
   if(!$('#nmEndDate').value || $('#nmEndDate').value <= start) $('#nmEndDate').value = addMonthStr(start, 1);
 }
-$('#toggleNewMonth').addEventListener('click', ()=>{
-  const open = $('#newMonthForm').classList.toggle('show');
-  if(open) fillNewCycleDefaults();
-});
+$('#toggleNewMonth').addEventListener('click', ()=> openNewCycle());
 
 document.getElementById('recurCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}"${c==='Bills'?' selected':''}>${c}</option>`).join('');
-$('#toggleRecur').addEventListener('click', ()=> openForm('recurForm', 'Add a recurring bill'));
+$('#toggleRecur').addEventListener('click', ()=> openListForm('recur'));
 $('#confirmRecur').addEventListener('click', ()=>{
   const item = document.getElementById('recurItem').value.trim();
   const amt = parseFloat(document.getElementById('recurAmt').value);
@@ -1313,7 +1332,9 @@ $('#confirmRecur').addEventListener('click', ()=>{
   if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   state.recurring = state.recurring || [];
   const dueDay = parseInt($('#recurDay').value);
-  state.recurring.push({ id: Date.now(), cat: document.getElementById('recurCat').value, item, amt, dueDay: dueDay >= 1 && dueDay <= 31 ? dueDay : undefined });
+  const rec = { cat: document.getElementById('recurCat').value, item, amt, dueDay: dueDay >= 1 && dueDay <= 31 ? dueDay : undefined };
+  const was = editing('recur'); formEdit = null;
+  if(was){ Object.assign(was, rec); toast('Saved'); } else state.recurring.push(Object.assign({ id: Date.now() }, rec));
   $('#recurDay').value = '';
   document.getElementById('recurItem').value = '';
   document.getElementById('recurAmt').value = '';
@@ -1357,7 +1378,7 @@ function addRecurringNow(){
 document.getElementById('tplCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
 document.getElementById('tplMasa').innerHTML = MASA.map(c=>`<option value="${c}">${c}</option>`).join('');
 
-$('#toggleTemplate').addEventListener('click', ()=> openForm('templateForm', 'Add a shortcut'));
+$('#toggleTemplate').addEventListener('click', ()=> openListForm('tpl'));
 $('#confirmTemplate').addEventListener('click', ()=>{
   const cat = document.getElementById('tplCat').value;
   const masa = document.getElementById('tplMasa').value;
@@ -1366,7 +1387,8 @@ $('#confirmTemplate').addEventListener('click', ()=>{
   if(!item){ toast('Give it a name'); return; }
   if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   state.templates = state.templates || [];
-  state.templates.push({ cat, masa, item, amt });
+  const was = editing('tpl'); formEdit = null;
+  if(was){ Object.assign(was, { cat, masa, item, amt }); toast('Saved'); } else state.templates.push({ cat, masa, item, amt });
   document.getElementById('tplItem').value = '';
   document.getElementById('tplAmt').value = '';
   closeSheet();
@@ -1381,13 +1403,14 @@ async function delTemplate(idx){
   saveState(); render();
 }
 
-$('#toggleTopup').addEventListener('click', ()=> openForm('topupForm', 'Add extra income'));
+$('#toggleTopup').addEventListener('click', ()=> openListForm('topup'));
 $('#confirmTopup').addEventListener('click', ()=>{
   const note = document.getElementById('topupNote').value.trim() || 'Extra income';
   const amt = parseFloat(document.getElementById('topupAmt').value);
   if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   cur().extraIncome = cur().extraIncome || [];
-  cur().extraIncome.push({ note, amt, date: todayStr() });
+  const was = editing('topup'); formEdit = null;
+  if(was){ was.note = note; was.amt = amt; toast('Saved'); } else cur().extraIncome.push({ note, amt, date: todayStr() });
   document.getElementById('topupNote').value = '';
   document.getElementById('topupAmt').value = '';
   closeSheet();
@@ -1692,9 +1715,8 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   const keep = carriedSavings(leftover, cur());
   const bills = state.recurring || [], billSum = bills.reduce((s,r)=> s + r.amt, 0);
   const early = cur().endDate && nmDate < cur().endDate ? daysBetweenInclusive(nmDate, cur().endDate) - 1 : 0;
-  const ok = await showConfirm(newCycleSummary({ num: state.monthNum + 1, start: nmDate, pay: nmAmt, leftover, keep, bills, billSum, early, current: state.monthNum }),
-    early ? 'Start early' : 'Start cycle', early ? 'caution' : 'go');
-  if(!ok) return;
+  // the sheet already shows the sums; only starting before the known payday asks first
+  if(early && !(await showConfirm(newCycleSummary({ num: state.monthNum + 1, start: nmDate, pay: nmAmt, leftover, keep, bills, billSum, early, current: state.monthNum }), 'Start early', 'caution'))) return;
   const before = JSON.stringify(state);
   // archive current month
   state.history.unshift({
@@ -1725,7 +1747,7 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   saveState();
 
   syncInputs();
-  $('#newMonthForm').classList.remove('show');
+  closeSheet();
   document.getElementById('nmAmt').value = '';
   document.getElementById('nmEndDate').value = '';
   render();
@@ -1865,6 +1887,99 @@ function closeSheet(){
     settlePage();
   }, 350);
 }
+// bills, income and shortcuts share one add/edit flow: the same panel, prefilled when editing
+const FORMS = {
+  recur: { panel:'recurForm', add:'Add a recurring bill', edit:'Edit bill', btn:'confirmRecur', label:'Save bill',
+    find: k => (state.recurring||[]).find(x => x.id === k), del: k => delRecur(k),
+    fields: r => ({ recurItem: r ? r.item : '', recurAmt: r ? moneyStr(r.amt) : '', recurDay: r && r.dueDay ? r.dueDay : '', recurCat: r ? r.cat : 'Bills' }) },
+  topup: { panel:'topupForm', add:'Add extra income', edit:'Edit income', btn:'confirmTopup', label:'Add income',
+    find: k => (cur().extraIncome||[])[k], del: k => delTopup(k),
+    fields: t => ({ topupNote: t ? t.note : '', topupAmt: t ? moneyStr(t.amt) : '' }) },
+  tpl: { panel:'templateForm', add:'Add a shortcut', edit:'Edit shortcut', btn:'confirmTemplate', label:'Save shortcut',
+    find: k => (state.templates||[])[k], del: k => delTemplate(k),
+    fields: t => ({ tplItem: t ? t.item : '', tplAmt: t ? moneyStr(t.amt) : '', tplCat: t ? t.cat : CATEGORIES[0], tplMasa: t && t.masa ? t.masa : MASA[0] }) },
+};
+let formEdit = null;
+function openListForm(kind, key){
+  const F = FORMS[kind], item = key == null ? null : F.find(key);
+  formEdit = item ? { kind, key } : null;
+  Object.entries(F.fields(item)).forEach(([id, v]) => { $('#' + id).value = v; });
+  $('#' + F.btn).textContent = item ? 'Save changes' : F.label;
+  $('#' + F.panel + ' [data-fsdel]').hidden = !item;
+  openForm(F.panel, item ? F.edit : F.add);
+}
+function editing(kind){ return formEdit && formEdit.kind === kind ? FORMS[kind].find(formEdit.key) : null; }
+document.querySelectorAll('[data-fsdel]').forEach(b => b.addEventListener('click', ()=>{
+  const e = formEdit; formEdit = null; closeSheet();
+  if(e) FORMS[e.kind].del(e.key); // asks first, then deletes
+}));
+// a category's limit: tap its row on Money
+let limitCat = null;
+function openLimit(c){
+  limitCat = c;
+  const m = cur(), t = (m.categoryTargets || {})[c] || 0;
+  const used = m.days.reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
+  $('#limitInfo').innerHTML = `${catTile(c)}<span>Spent this cycle: <b>${fmt(used)}</b></span>`;
+  $('#limitAmt').value = moneyStr(t);
+  $('#limitRemove').hidden = !t;
+  openForm('limitForm', c + ' limit');
+}
+function saveLimit(amt){
+  const m = cur(); m.categoryTargets = m.categoryTargets || {};
+  m.categoryTargets[limitCat] = amt;
+  saveState(); render(); closeSheet();
+  toast(amt ? limitCat + ' limit ' + fmt(amt) : limitCat + ' limit removed');
+}
+$('#confirmLimit').addEventListener('click', ()=>{
+  const amt = parseFloat($('#limitAmt').value) || 0;
+  if(amt < 0){ toast('Enter an amount above 0'); return; }
+  saveLimit(amt);
+});
+$('#limitRemove').addEventListener('click', ()=> saveLimit(0));
+// rows on Money and Settings that open a sheet, and the buttons in empty lists
+function rowAct(el){
+  if(el.dataset.limit) return openLimit(el.dataset.limit);
+  if(el.dataset.open) return el.dataset.open === 'debt' ? openForm('debtForm', 'Add a debt') : openListForm(el.dataset.open);
+  const [kind, key] = el.dataset.edit.split(':');
+  const t = kind === 'topup' ? (cur().extraIncome || [])[Number(key)] : null;
+  // money paid back on a debt is managed from the debt itself
+  if(t && t.debtId && (state.debts || []).some(d => d.id === t.debtId)) return openDebt(t.debtId);
+  openListForm(kind, Number(key));
+}
+document.addEventListener('click', e=>{ const r = e.target.closest('[data-edit], [data-limit], [data-open]'); if(r) rowAct(r); });
+document.addEventListener('keydown', e=>{
+  if(e.key !== 'Enter' && e.key !== ' ') return;
+  const r = e.target.closest('[data-edit][role=button], [data-limit][role=button]');
+  if(r){ e.preventDefault(); rowAct(r); }
+});
+function emptyState(icon, title, text, open, label){
+  return `<div class="empty-state"><span class="ico" aria-hidden="true"><svg class="i"><use href="#${icon}"/></svg></span><p class="es-title">${title}</p><p class="sub">${text}</p>${open ? `<button type="button" class="btn-ghost btn-sm" data-open="${open}">${label}</button>` : ''}</div>`;
+}
+function listRow(edit, ico, name, meta, amt, label){
+  return `<div class="debt-item" role="button" tabindex="0" data-edit="${edit}" aria-label="${label}. Edit">${ico}
+    <div class="debt-main"><div class="debt-top"><span class="debt-name">${name}</span><span class="debt-amt">${amt}</span></div><div class="debt-meta">${meta}</div></div>
+    <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></div>`;
+}
+// next cycle: pay, dates and what it adds up to, before it starts
+function openNewCycle(){
+  const m = cur(), left = monthBalance(m);
+  fillNewCycleDefaults();
+  $('#nmLead').innerHTML = left >= 0 ? `Cycle ${state.monthNum} ends with <b>${fmt(left)}</b> left over. It carries into the new cycle.`
+                                     : `Cycle ${state.monthNum} ends <b>${fmt(-left)}</b> over. That comes off the new cycle.`;
+  renderNewCycleSum();
+  openForm('newCycleForm', 'New cycle');
+}
+function renderNewCycleSum(){
+  const m = cur(), pay = parseFloat($('#nmAmt').value) || 0, start = $('#nmDate').value, end = $('#nmEndDate').value;
+  const left = monthBalance(m), keep = carriedSavings(left, m), saved = (m.savingsTarget || 0) + keep;
+  const days = start && end && end > start ? cycleDays(start, end) : 0;
+  $('#nmSum').innerHTML = setupSummary({ pay, carried: left, extra: 0, total: pay + left, saved, days, perDay: days ? (pay + left - saved) / days : 0 });
+  const bills = state.recurring || [], billSum = bills.reduce((s,r)=> s + r.amt, 0);
+  $('#nmBills').textContent = bills.length && $('#nmSum').innerHTML ? `Your ${bills.length} recurring bill${bills.length === 1 ? '' : 's'} (${fmt(billSum)}) will be logged on the first day.` : '';
+  const early = m.endDate && start && start < m.endDate;
+  $('#confirmNewMonth').textContent = 'Start Cycle ' + (state.monthNum + 1) + (early ? ' early' : '');
+}
+['nmAmt', 'nmDate', 'nmEndDate'].forEach(id => $('#' + id).addEventListener(id === 'nmAmt' ? 'input' : 'change', renderNewCycleSum));
 function openForm(id, title){
   $('#fsTitle').textContent = title;
   $('#fsheet').querySelectorAll('.fs-panel').forEach(p => p.hidden = p.id !== id);
@@ -2259,16 +2374,9 @@ function render(){
   const topupList = $('#topupList');
   const income = m.extraIncome || [];
   topupList.innerHTML = income.length === 0
-    ? '<div class="empty" style="padding:10px 0;">No extra income yet</div>'
-    : income.map((t,idx)=>`
-        <div class="entry-item">
-          <span>${esc(t.note)} <span class="rm">(${formatDateMY(t.date)})</span></span>
-          <span><span class="rm">${fmt(t.amt)}</span> <button class="del" data-deltopup="${idx}" aria-label="Delete"><svg class="i"><use href="#i-bin"/></svg></button></span>
-        </div>
-      `).join('');
-  topupList.querySelectorAll('[data-deltopup]').forEach(b=>{
-    b.addEventListener('click', ()=> delTopup(parseInt(b.dataset.deltopup)));
-  });
+    ? emptyState('i-trend', 'No extra income this cycle', 'Bonus, side jobs, gifts. It adds to what you can spend.', 'topup', 'Add income')
+    : income.map((t,idx)=> listRow('topup:' + idx, '<span class="ico owed" aria-hidden="true"><svg class="i"><use href="#i-down"/></svg></span>',
+        esc(t.note), formatDateMY(t.date) + (t.debtId ? ' · from a debt' : ''), fmt(t.amt), esc(t.note) + ', ' + fmt(t.amt))).join('');
 
   $('#lastBackupLine').textContent = state.lastBackupDate
     ? ('Last backup ' + formatDateMY(state.lastBackupDate))
@@ -2301,34 +2409,19 @@ function render(){
   const recurs = state.recurring || [];
   const recurTotal = recurs.reduce((s,r)=>s+r.amt,0);
   recurList.innerHTML = recurs.length === 0
-    ? '<div class="empty" style="padding:10px 0;">No recurring bills</div>'
-    : recurs.map(r=>`
-        <div class="entry-item">
-          <span class="ename" style="cursor:default;">${catIcon(r.cat)} ${esc(r.item)} <span class="rm" style="font-size:12px;">${esc(r.cat)}${r.dueDay ? ' · due day ' + r.dueDay : ''}</span></span>
-          <span class="eright"><span class="rm">${fmt(r.amt)}</span> <button class="del" data-delrecur="${r.id}" aria-label="Delete"><svg class="i"><use href="#i-bin"/></svg></button></span>
-        </div>`).join('')
+    ? emptyState('i-bill', 'No recurring bills', 'Phone, rent, subscriptions. With a due day, Today reminds you before they are due.', 'recur', 'Add a bill')
+    : recurs.map(r => listRow('recur:' + r.id, catTile(r.cat), esc(r.item), esc(r.cat) + (r.dueDay ? ' · due day ' + r.dueDay : ''), fmt(r.amt), esc(r.item) + ', ' + fmt(r.amt))).join('')
       + `<div class="debt-sum-row" style="border-top:1px solid var(--line); margin-top:6px; padding-top:8px;">
            <span style="color:var(--muted);">Total per cycle</span><span class="stat-val">${fmt(recurTotal)}</span></div>
          <button class="btn-ghost btn-sm" id="addRecurNow" style="width:100%; margin-top:8px;">Add all to today</button>`;
-  recurList.querySelectorAll('[data-delrecur]').forEach(b=>{
-    b.addEventListener('click', ()=> delRecur(parseInt(b.dataset.delrecur)));
-  });
   const arn = document.getElementById('addRecurNow');
   if(arn) arn.addEventListener('click', addRecurringNow);
 
   const tplList = $('#templateList');
   const tpls = state.templates || [];
   tplList.innerHTML = tpls.length === 0
-    ? '<div class="empty" style="padding:10px 0;">No shortcuts yet</div>'
-    : tpls.map((t,idx)=>`
-        <div class="entry-item">
-          <span>${catIcon(t.cat)} ${esc(t.item)} <span class="rm">(${esc(t.cat)}${t.masa&&t.masa!=='-' ? ' · '+esc(t.masa) : ''})</span></span>
-          <span><span class="rm">${fmt(t.amt)}</span> <button class="del" data-deltpl="${idx}" aria-label="Delete"><svg class="i"><use href="#i-bin"/></svg></button></span>
-        </div>
-      `).join('');
-  tplList.querySelectorAll('[data-deltpl]').forEach(b=>{
-    b.addEventListener('click', ()=> delTemplate(parseInt(b.dataset.deltpl)));
-  });
+    ? emptyState('i-spark', 'No shortcuts yet', 'Save what you buy often and log it in one tap.', 'tpl', 'Add a shortcut')
+    : tpls.map((t,idx)=> listRow('tpl:' + idx, catTile(t.cat), esc(t.item), esc(t.cat) + (t.masa && t.masa !== '-' ? ' · ' + esc(t.masa) : ''), fmt(t.amt), esc(t.item) + ', ' + fmt(t.amt))).join('');
 
   // category breakdown (all entries logged so far this month)
   const catTotals = {};
@@ -2358,7 +2451,7 @@ function render(){
     return ` <span style="font-size:12px; color:${diff>0?'var(--muted)':'var(--good)'};">${fmt(Math.abs(diff))} ${diff>0?'more':'less'} than last</span>`;
   };
   $('#categoryCard').innerHTML = catEntries.length === 0
-    ? '<div class="month-title" style="font-size:15px; margin-bottom:6px;">By category</div><div class="empty" style="padding:10px 0;">Nothing spent yet</div>'
+    ? '<div class="month-title" style="font-size:15px; margin-bottom:6px;">By category</div>' + emptyState('i-trend', 'Nothing spent yet', 'Your spending by category shows here once you log an expense.')
     : '<div class="month-title" style="font-size:15px; margin-bottom:10px;">By category</div>' +
       catEntries.map(([c,amt])=>{
         const pct = catGrand>0 ? Math.round(amt/catGrand*100) : 0;
@@ -2385,33 +2478,22 @@ function render(){
   // only categories with a limit stay on show; the rest live behind "Set limits"
   const hasLimit = c => ((m.categoryTargets && m.categoryTargets[c]) || 0) > 0;
   const limitRow = c => {
-    const target = (m.categoryTargets && m.categoryTargets[c]) || 0;
-    const used = catTotals[c] || 0;
-    const pct = target>0 ? Math.min(Math.round(used/target*100),100) : 0;
-    const over = target>0 && used>target;
-    const close = !over && target>0 && used >= target * 0.8;
-    return `<div style="margin-bottom:${target>0?'10px':'4px'};">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
-        <span style="font-size:13px; flex:1;">${catIcon(c)} ${c}</span>
-        <input type="text" inputmode="numeric" autocomplete="off" data-money class="tgt-input" data-tgtcat="${c}" value="${moneyStr(target)}" placeholder="—" style="width:72px; padding:5px 8px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-size:12px; text-align:right;">
+    const target = (m.categoryTargets && m.categoryTargets[c]) || 0, used = catTotals[c] || 0;
+    if(!(target > 0)) return listRow('', catTile(c), c, 'No limit', '', c + ', no limit').replace('data-edit=""', `data-limit="${c}"`).replace('. Edit"', '. Set a limit"');
+    const pct = Math.min(Math.round(used/target*100),100), over = used > target, close = !over && used >= target * 0.8;
+    const meta = `<span class="${over ? 'lim-over' : close ? 'lim-close' : ''}">${fmt(used)} of ${fmt(target)}${over ? ' · over by ' + fmt(used - target) : close ? ' · close to limit' : ''}</span>`;
+    return `<div class="debt-item" role="button" tabindex="0" data-limit="${c}" aria-label="${c}: ${fmt(used)} of ${fmt(target)}${over ? ', over limit' : ''}. Change limit">${catTile(c)}
+      <div class="debt-main">
+        <div class="debt-top"><span class="debt-name">${c}</span><span class="debt-amt${over ? ' lim-over' : ''}">${fmt(Math.abs(target - used))}<span class="amt-sub"> ${over ? 'over' : 'left'}</span></span></div>
+        <div class="debt-meta">${meta}</div>
+        <div class="debt-prog"><div style="width:${pct}%; background:${over ? 'var(--warn)' : close ? 'var(--caution)' : catColor(c)}"></div></div>
       </div>
-      ${target>0 ? `<div style="background:var(--line); border-radius:8px; height:7px; overflow:hidden;">
-        <div style="background:${over?'var(--warn)':close?'var(--caution)':catColor(c)}; width:${pct}%; height:100%;"></div>
-      </div>
-      <div style="font-size:12px; color:${over?'var(--warn)':close?'var(--caution)':'var(--muted)'}; margin-top:3px;">${fmt(used)} of ${fmt(target)}${over?' · over limit':close?' · close to limit':''}</div>` : ''}
-    </div>`;
+      <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></div>`;
   };
   const setCats = CATEGORIES.filter(hasLimit), unsetCats = CATEGORIES.filter(c=>!hasLimit(c));
   tgtList.innerHTML =
-    (setCats.length ? setCats.map(limitRow).join('') : '<div class="empty" style="padding:6px 0;">No limits set</div>')
-    + (unsetCats.length ? `<details class="more-stats"${limitsOpen?' open':''}><summary>Set limits<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary><div style="padding-top:6px;">${unsetCats.map(limitRow).join('')}</div></details>` : '');
-  tgtList.querySelectorAll('[data-tgtcat]').forEach(inp=>{
-    inp.addEventListener('change', ()=>{
-      m.categoryTargets = m.categoryTargets || {};
-      m.categoryTargets[inp.dataset.tgtcat] = parseFloat(inp.value) || 0;
-      saveState(); render();
-    });
-  });
+    (setCats.length ? setCats.map(limitRow).join('') : '<p class="sub" style="font-size:13px; margin-bottom:4px;">Set a limit and Today warns you at 80% and when you go over.</p>')
+    + (unsetCats.length ? `<details class="more-stats"${limitsOpen?' open':''}><summary>${setCats.length ? 'More categories' : 'Set a limit'}<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary><div>${unsetCats.map(limitRow).join('')}</div></details>` : '');
 
   // streak: consecutive past/today days within the daily target, most recent first
   let streak = 0;
@@ -2522,12 +2604,7 @@ function render(){
   const ms = document.getElementById('moveSurplus');
   if(ms) ms.addEventListener('click', ()=> moveSurplus(Number(ms.dataset.amt)));
   const snb = document.getElementById('startNextBtn');
-  if(snb) snb.addEventListener('click', ()=>{
-    showTab('settings');
-    $('#newMonthForm').classList.add('show');
-    fillNewCycleDefaults();
-    $('#newMonthForm').scrollIntoView({ behavior:'smooth', block:'center' });
-  });
+  if(snb) snb.addEventListener('click', openNewCycle);
 
   const debts = state.debts || [];
   const owePending = debts.filter(d=>d.dir==='owe').reduce((s,d)=>s+debtBaki(d),0);
@@ -2553,7 +2630,7 @@ function render(){
   // unpaid first, then most recent
   const sortedDebts = debts.slice().sort((a,b)=> (debtIsPaid(a)?1:0)-(debtIsPaid(b)?1:0) || b.id-a.id);
   $('#debtList').innerHTML = debts.length === 0
-    ? '<div class="empty" style="padding:10px 0;">No debts recorded</div>'
+    ? emptyState('i-wallet', 'No debts', 'Money you owe or are owed, one-off or in instalments.', 'debt', 'Add a debt')
     : sortedDebts.map(d=>{
       const n = debtCount(d), done = debtIsPaid(d), baki = debtBaki(d), k = debtPaidCount(d);
       const side = d.dir==='owe' ? 'debt-owe' : 'debt-owed';
