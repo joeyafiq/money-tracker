@@ -308,7 +308,11 @@
   .month-head .card-title{margin-bottom:0;}
   .field{width:100%; padding:11px 13px; border-radius:12px; border:0; background:var(--surface-2); color:var(--ink); font-family:inherit;}
 
-  #summaryCard{padding:6px 0 18px;}
+  #summaryCard{padding:6px 0 10px;}
+  .today-foot{display:flex; align-items:center; gap:8px; min-height:44px; margin:-4px 0 -10px;}
+  .today-foot .usual-line{margin:0; text-align:left; flex:1;}
+  .show-all{display:flex; align-items:center; gap:2px; min-height:44px; margin-left:auto; padding:0 0 0 12px; font-size:13px; font-weight:600; color:var(--ink); background:none; border:0;}
+  .show-all svg.i{width:14px; height:14px;}
   .slab{background:var(--slab); border-radius:20px; padding:20px; box-shadow:var(--slab-edge, none);
     --ink:var(--on-slab); --muted:var(--on-slab-muted); --good:#6cc28f; --warn:#f08a80;
     --surface-2:rgba(242,242,244,.16); color:var(--ink);}
@@ -334,7 +338,7 @@
   .cat-bar{display:flex; gap:2px; height:6px; margin:-2px 0 10px; border-radius:999px; overflow:hidden; background:var(--surface-2);}
   .cat-bar span{display:block; height:100%;}
   /* this week as a calendar strip: weekday letter over a date circle tinted by how the day went */
-  .week-dots{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; margin:2px 0 16px;}
+  .week-dots{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; margin:2px 0 8px;}
   .week-dots[hidden]{display:none;}
   .wd{display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12px; font-weight:500; color:var(--muted);}
   .wd .dot{width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:var(--surface-2); color:var(--ink);
@@ -374,10 +378,10 @@
   @media (prefers-reduced-motion: reduce){ .slide, [data-screen="history"].enter *{animation:none !important;} }
   .day-chart-foot{display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--muted); margin-top:6px;}
   .hero-act-note{margin:8px 0 0; font-size:13px; color:var(--muted);}
-  #summaryCard .pace{margin-top:16px;}
+  #summaryCard .pace{margin-top:12px;}
   #summaryCard .pace-track{height:6px; background:var(--surface-2);}
   #summaryCard .pace-note{font-size:12px;}
-  #summaryCard .more-stats{margin-top:6px;}
+  #summaryCard .more-stats{margin-top:2px;}
 
   .due{display:flex; align-items:center; gap:10px; background:var(--caution-soft); border-radius:16px; padding:8px 8px 8px 14px; min-height:56px; margin-bottom:10px; font-size:15px; line-height:1.3;}
   .due svg.i{color:var(--caution);}
@@ -555,7 +559,7 @@
   .chip.sugg{border-style:dashed; border-color:color-mix(in srgb, currentColor 45%, transparent);}
   .streak:empty{display:none;}
   .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
-  .chip-row{display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin:-4px -18px 12px; padding:0 18px; overflow-x:auto; scrollbar-width:none;}
+  .chip-row{display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin:-4px -18px 10px; padding:0 18px; overflow-x:auto; scrollbar-width:none;}
   .chip-row::-webkit-scrollbar{display:none;}
   .chip-row > *, .chip-row .limit-chip{flex-shrink:0; white-space:nowrap;}
   .chip-row:not(:has(.streak:not(:empty), .limit-chip)){display:none;}
@@ -2346,8 +2350,10 @@ function render(){
     const dayX = (canHide || day.entries.length)
       ? `<button class="del-x" data-delwholeday="${dateStr}" title="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}" aria-label="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}"><svg class="i"><use href="#${canHide && !day.entries.length ? 'i-x' : 'i-bin'}"/></svg></button>` : '';
     const badge = `<span class="day-badge${isOver ? ' over' : ''}" title="Daily budget ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? (carryIn > 0 ? ' plus ' + fmt(carryIn) + ' saved on earlier days' : ' minus ' + fmt(-carryIn) + ' overspent earlier') : ''}">${isToday ? fmt(dayTotal) + ' spent · ' + (dayBudget - dayTotal >= 0 ? fmt(dayBudget - dayTotal) + ' left' : fmt(dayTotal - dayBudget) + ' over') : fmt(dayTotal) + ' of ' + fmt(Math.max(dayBudget, 0))}</span>`;
-    const entriesHtml = `<div class="entry-list">
+    // today's card keeps its newest expense; the sheet (and every other day) gets them all
+    const entriesOf = todayFull => `<div class="entry-list">
           ${day.entries.map((e,j)=>{
+            if(isToday && !todayFull && j < day.entries.length - 1) return '';
             const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
             const key = dateStr+'_'+j;
             return `
@@ -2359,12 +2365,13 @@ function render(){
               <span class="eright"><span class="eamt">${fmt(e.amt)}</span></span>
             </div>
           `;}).join('') || (isToday
-            ? `<div class="empty empty-today" style="padding:12px 0;"><svg class="i" aria-hidden="true"><use href="#i-food"/></svg><span>Nothing yet today. ${({ Morning:'Breakfast first?', Noon:'Lunch time?', Night:'Anything for dinner?' })[masaNow()]}</span></div>`
+            ? `<div class="empty empty-today" style="padding:12px 0;"><svg class="i" aria-hidden="true"><use href="#i-food"/></svg><span>Nothing yet today. ${({ Morning:'Breakfast first?', Noon:'Lunch time?', Night:'Anything for dinner?' })[masaNow()]} Tap + to add.</span></div>`
             : '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>')}
         </div>`;
+    const entriesHtml = entriesOf(false);
     const n = day.entries.length;
     // a past (or revealed future) day is one row until it is opened: date, what was bought, its badge
-    if(!isToday) dayBodies[dateStr] = { title: dateLabel, html: `<div class="dp-head">${badge}</div>${entriesHtml}<div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>` };
+    dayBodies[dateStr] = { title: isToday ? 'Today' : dateLabel, html: `<div class="dp-head">${badge}</div>${entriesOf(true)}<div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>` };
     const foldHtml = `
       <details class="card day-fold" data-day="${dateStr}"${openDays[dateStr] ? ' open' : ''}>
         <summary>
@@ -2388,9 +2395,7 @@ function render(){
         </div>
         ${isToday && day.entries.length ? catBar(day.entries, freshKey && freshKey.startsWith(dateStr + '_') ? (day.entries[Number(freshKey.slice(dateStr.length + 1))] || {}).cat : null) : ''}
         ${entriesHtml}
-        ${isToday && day.entries.length ? usualLine(dayTotal) : ''}
-        ${isToday && day.entries.length && !state.swipeTipDone ? '<p class="swipe-tip">Swipe an expense left to delete it, or right to log it again today.</p>' : ''}
-        <button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>
+        ${day.entries.length ? `<div class="today-foot">${usualLine(dayTotal)}${day.entries.length > 1 ? `<button type="button" class="show-all" id="todayAll" aria-label="Show all ${day.entries.length} expenses today">All ${day.entries.length}<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>` : ''}</div>` : ''}
       </div>
     ` : foldHtml;
     // today's card leads the Today screen; the cycle list keeps every other day
@@ -2432,6 +2437,7 @@ function render(){
   todayScreen.querySelectorAll('[data-addfor]').forEach(b=>{
     b.addEventListener('click', ()=> openSheet(b.dataset.addfor));
   });
+  const ta = $('#todayAll'); if(ta) ta.onclick = ()=> openDay(todayS, true);
   todayScreen.querySelectorAll('[data-delwholeday]').forEach(b=>{
     b.addEventListener('click', ()=> delWholeDay(b.dataset.delwholeday));
   });
@@ -2975,8 +2981,8 @@ function jumpToDay(date){
 $('#weekDots').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if(b) openDay(b.dataset.jump); });
 // a past day in the form sheet: its badge, expenses, + Add expense and the clear bin
 let dayOpen = null;
-function openDay(date){
-  if(date === todayStr() || !dayBodies[date]) return jumpToDay(date);
+function openDay(date, sheet){
+  if(!dayBodies[date] || (date === todayStr() && !sheet)) return jumpToDay(date);
   dayOpen = date;
   $('#dayPanel').innerHTML = dayBodies[date].html;
   openForm('dayPanel', dayBodies[date].title);
@@ -3015,7 +3021,8 @@ function usualLine(todaySpent){
   const u = usualCompare(todaySpent, totals);
   if(!u) return '';
   const text = u.kind === 'about' ? 'About usual for this time of day' : u.kind === 'more' ? fmt(u.diff) + ' more than usual by now' : fmt(-u.diff) + ' under usual by now';
-  return `<p class="usual-line ${u.kind}">${text} (usually ${fmt(u.usual)})</p>`;
+  const short = u.kind === 'about' ? 'About usual by now' : u.kind === 'more' ? fmt(u.diff) + ' more than usual' : fmt(-u.diff) + ' under usual';
+  return `<p class="usual-line ${u.kind}" title="${text} (usually ${fmt(u.usual)})"><span aria-hidden="true">${short}</span><span class="sr-only">${text}, usually ${fmt(u.usual)}</span></p>`;
 }
 function renderStreakAndRecap(streak){
   const today = todayStr();
