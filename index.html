@@ -1876,7 +1876,7 @@ function raiseSheet(sh){
 // full: the scrim, a drag or Escape closes the whole sheet; otherwise a form opened from a list goes back to it
 function closeSheet(full){
   const sh = document.querySelector('.sheet.show'); if(!sh) return;
-  if(full !== true && sh.id === 'fsheet' && fsBack){ const b = fsBack; fsBack = null; showPanel(b.id, b.title); return; }
+  if(full !== true && sh.id === 'fsheet' && fsBack){ const b = fsBack; fsBack = null; showPanel(b.id, b.title); settleSoon(); return; }
   fsBack = null;
   $('#scrim').classList.remove('show'); sh.classList.remove('show');
   if(document.activeElement && sh.contains(document.activeElement)) document.activeElement.blur();
@@ -1887,7 +1887,7 @@ function closeSheet(full){
   setTimeout(()=>{
     if(!sh.classList.contains('show')) sh.hidden = true;
     if(!document.querySelector('.sheet.show')) $('#scrim').hidden = true;
-    settlePage();
+    settleSoon();
   }, 350);
 }
 // bills, income and shortcuts share one add/edit flow: the same panel, prefilled when editing
@@ -2040,7 +2040,14 @@ function settlePage(){
   refitFrame();
 }
 let refitFrame = ()=>{};
-document.addEventListener('focusout', ()=> setTimeout(settlePage, 300));
+// the keyboard and the Claude app's frame take a moment to settle after a save or close, so measure again a few times
+let settleTimers = [];
+function settleSoon(){
+  settleTimers.forEach(clearTimeout);
+  settleTimers = [0, 150, 400, 800, 1500].map(ms => setTimeout(settlePage, ms));
+}
+document.addEventListener('focusout', settleSoon);
+window.addEventListener('resize', settleSoon);
 // drag the sheet down by its top edge (grabber or title row) to close it, like any iOS sheet
 document.querySelectorAll('.sheet').forEach(sh => {
   let y0 = null, dy = 0, t0 = 0;
@@ -2158,7 +2165,7 @@ if(window.visualViewport) visualViewport.addEventListener('resize', ()=>{
     sh.style.bottom = 'max(' + Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px, var(--hide-b, 0px))';
     sh.style.maxHeight = 'calc(' + (vv.height - 12) + 'px - var(--hide-b, 0px) - var(--hide-t, 0px))';
   });
-  if(vv.height > innerHeight * 0.85) settlePage(); // keyboard gone
+  if(vv.height > innerHeight * 0.85) settleSoon(); // keyboard gone
 });
 $('#openSheet').addEventListener('click', ()=> openSheet());
 $('#closeSheet').addEventListener('click', closeSheet);
