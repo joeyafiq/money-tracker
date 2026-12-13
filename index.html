@@ -27,6 +27,7 @@
       --caution:#f0c060; --caution-soft:#33281a; --shadow:0 1px 2px rgba(0,0,0,.3);
       --surface-2:#232326; --scrim:rgba(0,0,0,.6); --toast-act:#1f6b3f;
       --slab:#1f1f22; --on-slab:#f2f2f2; --on-slab-muted:#a1a1a6;
+      --slab-edge:inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(255,255,255,.05);
       color-scheme: dark;
     }
   }
@@ -37,6 +38,7 @@
       --caution:#f0c060; --caution-soft:#33281a; --shadow:0 1px 2px rgba(0,0,0,.3);
       --surface-2:#232326; --scrim:rgba(0,0,0,.6); --toast-act:#1f6b3f;
       --slab:#1f1f22; --on-slab:#f2f2f2; --on-slab-muted:#a1a1a6;
+      --slab-edge:inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px rgba(255,255,255,.05);
     color-scheme: dark;
   }
   *{box-sizing:border-box;}
@@ -179,18 +181,48 @@
   }
   .pill.active{background:var(--accent-wash); color:var(--accent); border-color:transparent;}
   .pill{border-radius:999px;}
-  .debt-item{display:flex; justify-content:space-between; align-items:flex-start; gap:10px; padding:10px 0; border-bottom:1px solid var(--line);}
+  .debt-item{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid var(--line);}
   .debt-item:last-child{border-bottom:none;}
   .debt-item.paid{opacity:.45;}
   .debt-item.paid .debt-name{text-decoration:line-through;}
-  .debt-name{font-weight:600; font-size:13px;}
+  .debt-name{font-weight:600; font-size:15px;}
   .debt-meta{font-size:12px; color:var(--muted); margin-top:2px;}
   .debt-right{flex-shrink:0; display:flex; align-items:center; gap:6px; white-space:nowrap;}
-  .debt-amt{font-weight:700; font-size:13px;}
+  .debt-amt{font-weight:700; font-size:15px; font-variant-numeric:tabular-nums;}
   .debt-owe{color:var(--ink);} /* owing on time is a fact, not a problem; overdue rows say so in Ember */
   .debt-owed{color:var(--good);}
   .debt-sum-row{display:flex; justify-content:space-between; font-size:13px; padding:6px 0;}
-  .debt-sum-wrap{border-bottom:1px solid var(--line); margin-bottom:8px; padding-bottom:4px;}
+  /* Money's slab: what you owe and what is owed to you, then how much of your debt is cleared */
+  .money-slab{margin-bottom:12px;}
+  .ms-cols{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .ms-num{font:700 28px/1.1 ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing:-.02em; margin-top:4px; font-variant-numeric:tabular-nums;}
+  .ms-num small{font-size:15px; font-weight:600; color:var(--muted); margin-right:3px; letter-spacing:0;}
+  .ms-num.pos{color:var(--good);}
+  .ms-num.zero{color:var(--muted);}
+  .ms-bar{height:6px; border-radius:999px; background:var(--surface-2); overflow:hidden; margin:16px 0 8px;}
+  .ms-bar span{display:block; height:100%; background:var(--good); border-radius:999px;}
+  .ms-foot{font-size:13px; color:var(--muted);}
+  .ms-foot + .ms-foot{margin-top:2px;}
+  .ms-foot b{color:var(--ink); font-weight:600;}
+  /* one debt: icon tile, name and facts, amount on the right; instalments add a bar and a pay row */
+  .debt-item .ico{width:36px; height:36px;}
+  .debt-item .ico svg.i{width:18px; height:18px;}
+  .ico.owe{background:var(--surface-2); color:var(--ink);}
+  .ico.owed{background:var(--good-soft); color:var(--good);}
+  .debt-main{flex:1; min-width:0;}
+  .debt-due{font-weight:600;}
+  .debt-due.soon{color:var(--caution);}
+  .debt-due.late{color:var(--warn);}
+  .debt-prog{height:6px; border-radius:999px; background:var(--surface-2); overflow:hidden; margin:10px 0;}
+  .debt-prog > div{height:100%; background:var(--good); border-radius:999px;}
+  .debt-pay{display:flex; gap:8px; align-items:center;}
+  .debt-pay input[data-money]{width:120px; flex:none; text-align:center;}
+  .debt-pay .pill{flex:1; justify-content:center; min-height:48px; margin:0;}
+  .debt-pay .pill.undo{flex:none; width:48px; padding:0;}
+  .debt-left{display:block; font-size:12px; font-weight:500; color:var(--muted); text-align:right;}
+  .group-title{font-size:13px; font-weight:600; color:var(--muted); margin:24px 4px 8px;}
+  .hist-head{margin-bottom:12px;}
+  .hist-head .hero-num{font-size:48px;}
   .paybtn{background:none; border:1px solid var(--line); color:var(--muted); border-radius:20px; padding:4px 10px; font-size:12px; font-weight:600;}
   #backupBanner{
     display:none; align-items:center; justify-content:space-between; gap:10px;
@@ -263,7 +295,7 @@
   .field{width:100%; padding:11px 13px; border-radius:12px; border:0; background:var(--surface-2); color:var(--ink); font-family:inherit;}
 
   #summaryCard{padding:6px 0 18px;}
-  .slab{background:var(--slab); border-radius:20px; padding:20px;
+  .slab{background:var(--slab); border-radius:20px; padding:20px; box-shadow:var(--slab-edge, none);
     --ink:var(--on-slab); --muted:var(--on-slab-muted); --good:#6cc28f; --warn:#f08a80;
     --surface-2:rgba(242,242,244,.16); color:var(--ink);}
   .hero-label{font-size:13px; color:var(--muted); font-weight:500;}
@@ -368,6 +400,23 @@
     transform:translateY(105%); transition:transform .35s cubic-bezier(.2,.9,.2,1); box-shadow:0 -10px 40px rgba(0,0,0,.18);
   }
   .sheet.show{transform:none;}
+  /* the sheet's top edge drags down to close it */
+  .grabber{position:relative; touch-action:none;}
+  .grabber::before{content:""; position:absolute; inset:-14px -80px -10px;}
+  .sheet-top{touch-action:none;}
+  /* compact title that slides in once the big one scrolls away, like iOS */
+  .mini-title{position:fixed; left:0; right:0; top:var(--hide-t, 0px); z-index:50; pointer-events:none;
+    padding:calc(env(safe-area-inset-top,0px) + 12px) 16px 12px; text-align:center; font-size:17px; font-weight:600;
+    background:color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    border-bottom:1px solid var(--line); opacity:0; transform:translateY(-8px); transition:opacity .2s, transform .2s;}
+  .mini-title.show{opacity:1; transform:none;}
+  /* switching tabs fades the new screen in instead of a hard cut */
+  @keyframes screenIn{from{opacity:0; transform:translateY(6px);}}
+  section[data-screen].tab-in{animation:screenIn .22s cubic-bezier(.16,1,.3,1);}
+  @media (prefers-reduced-motion: reduce){ section[data-screen].tab-in{animation:none;} .mini-title{transition:none;} }
+  .title-row{display:flex; align-items:center; justify-content:space-between; gap:12px;}
+  .title-row .icon-btn{margin-top:-10px;}
+  .title-row .icon-btn[aria-expanded="true"]{background:var(--accent-wash);}
   .grabber{width:38px; height:5px; border-radius:8px; background:var(--line); margin:0 auto 10px;}
   .sheet-top{display:flex; justify-content:space-between; align-items:center;}
   .sheet-top h2{margin:0; font-size:17px;}
@@ -465,19 +514,21 @@
   .cheer-check svg.i{width:20px; height:20px; stroke-width:2.6;}
   @keyframes cheerIn{from{opacity:0; transform:translateY(-8px) scale(.97);} to{opacity:1; transform:none;}}
   @keyframes pop{from{transform:scale(0);} 70%{transform:scale(1.15);} to{transform:scale(1);}}
-  .heat-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:6px;}
-  .heat-dow{font-size:12px; color:var(--muted); text-align:center;}
-  .heat{aspect-ratio:1; max-width:100%; padding:0; border-radius:12px; font-size:12px; font-weight:600; display:grid; place-items:center;
-    background:var(--surface-2); color:var(--muted);}
-  .heat.l1{background:color-mix(in srgb, var(--good) 22%, var(--surface-2)); color:var(--ink);}
-  .heat.l2{background:color-mix(in srgb, var(--good) 68%, var(--surface-2)); color:var(--ink);}
-  .heat.over{position:relative;}
-  .heat.over::after{content:""; position:absolute; bottom:4px; width:5px; height:5px; border-radius:50%; background:var(--ink);}
-  .heat.over{background:color-mix(in srgb, var(--warn) 55%, var(--surface-2)); color:var(--ink);}
-  .heat.future{background:none; border:1px dashed var(--line);}
-  .heat.today{outline:2px solid var(--accent); outline-offset:1px;}
-  .heat-legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:12px;}
-  .heat-legend i.heat{display:inline-block; width:12px; height:12px; border-radius:8px; margin-right:5px; vertical-align:-1px; aspect-ratio:auto;}
+  /* the cycle as a calendar of date circles, drawn like the week strip on Today */
+  .heat-grid{display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:8px 4px; justify-items:center;}
+  .heat-dow{font-size:12px; color:var(--muted); text-align:center; font-weight:500;}
+  .heat{width:38px; height:38px; padding:0; border:0; border-radius:50%; display:grid; place-items:center; position:relative;
+    font:600 15px/1 ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-variant-numeric:tabular-nums;
+    background:var(--surface-2); color:var(--ink);}
+  .heat.none, .heat.l1, .heat.l2{background:var(--good-soft); color:var(--good);}
+  .heat.over{background:var(--warn-soft); color:var(--warn);}
+  .heat.over::after{content:""; position:absolute; bottom:5px; width:4px; height:4px; border-radius:50%; background:currentColor;}
+  .heat.future{background:none; color:var(--muted); box-shadow:inset 0 0 0 1px var(--line);}
+  .heat.today{box-shadow:inset 0 0 0 2px var(--accent);}
+  .heat.today:not(.over){background:none; color:var(--ink);}
+  .heat-legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:14px;}
+  .heat-legend i.heat{display:inline-block; width:12px; height:12px; margin-right:5px; vertical-align:-1px;}
+  .heat-legend i.heat.over::after{display:none;}
   .entry-item[data-key]{touch-action:pan-y; position:relative; transition:transform .2s ease, background .15s;}
   .entry-item.swiping{transition:none; border-radius:12px;}
   .entry-item[data-swipe="del"]{background:color-mix(in srgb, var(--warn) 18%, transparent);}
@@ -518,6 +569,7 @@
     <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7h16M10 7V5h4v2M6.5 7l.9 11.1a1 1 0 0 0 1 .9h7.2a1 1 0 0 0 1-.9L17.5 7M10.5 11v5M13.5 11v5"/></symbol>
     <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5-6z"/><path d="m12 10 4 4M16 10l-4 4"/></symbol>
     <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8.5C13 9 12 10 10.5 10.5 10 8 10.5 5.5 12 3c-4 2-7 6.5-7 11a7 7 0 0 0 7 7z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18.5z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
@@ -563,15 +615,19 @@
 
   <!-- HISTORY -->
   <section data-screen="history" hidden>
-    <h1 class="screen-title">History</h1>
-    <div class="card">
-      <input type="search" id="searchBox" placeholder="Search notes, e.g. grab" autocomplete="off" class="field">
+    <div class="title-row">
+      <h1 class="screen-title">History</h1>
+      <button class="icon-btn" id="searchToggle" aria-label="Search notes" aria-expanded="false" aria-controls="searchCard"><svg class="i"><use href="#i-search"/></svg></button>
+    </div>
+    <div class="card" id="searchCard" hidden>
+      <input type="search" id="searchBox" placeholder="Search notes, e.g. grab" aria-label="Search notes" autocomplete="off" class="field">
       <div id="searchResults"></div>
     </div>
+    <div class="slab hist-head" id="histHead" hidden></div>
     <div class="card" id="heatCard" hidden>
       <div class="month-title card-title">This cycle, day by day</div>
       <div class="heat-grid" id="heatGrid"></div>
-      <div class="heat-legend"><span><i class="heat l1"></i>Light</span><span><i class="heat l2"></i>Within budget</span><span><i class="heat over"></i>Over (dot)</span></div>
+      <div class="heat-legend"><span><i class="heat l2"></i>Under budget</span><span><i class="heat over"></i>Over budget</span><span><i class="heat future"></i>To come</span></div>
     </div>
     <div class="card" id="dayChartCard" hidden>
       <div class="month-title card-title">Spending per day</div>
@@ -597,14 +653,13 @@
   <!-- MONEY -->
   <section data-screen="money" hidden>
     <h1 class="screen-title">Money</h1>
+    <div id="debtSummary"></div>
     <div class="card">
       <div class="month-head">
         <span class="month-title card-title">Debts</span>
         <button class="hdr-btn" id="toggleDebt" title="Add debt" aria-label="Add debt">+</button>
       </div>
-      <div id="debtSummary"></div>
       <div id="debtList"></div>
-      <div id="debtFooter"></div>
       <div class="newmonth-form" id="debtForm">
         <div class="pill-row" id="debtDirGroup">
           <button type="button" class="pill active" data-debtdir="owe">I owe</button>
@@ -748,18 +803,23 @@
       </div>
     </div>
 
+    <h2 class="group-title">Your data</h2>
     <div class="card list-card">
       <div class="list-row"><svg class="i"><use href="#i-cloud"/></svg><span>Sync<span class="sub" id="cloudLine">On this device only</span></span></div>
       <button class="list-row" id="exportBtn"><svg class="i"><use href="#i-down"/></svg><span>Back up<span class="sub" id="lastBackupLine"></span></span></button>
       <button class="list-row" id="importBtn"><svg class="i"><use href="#i-up"/></svg><span>Restore from a backup</span></button>
       <button class="list-row" id="undoBtn" style="display:none;"><svg class="i"><use href="#i-undo"/></svg><span>Undo last restore</span></button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
+    </div>
+    <h2 class="group-title">Look</h2>
+    <div class="card list-card">
       <button class="list-row" id="themeBtn"><svg class="i"><use href="#i-moon"/></svg><span>Appearance<span class="sub" id="themeLabel"></span></span></button>
     </div>
   </section>
 </div>
 </div>
 
+<div class="mini-title" id="miniTitle" aria-hidden="true"></div>
 <nav class="tabbar" aria-label="Sections">
   <div class="tabbar-inner">
     <button class="tab" data-tab="today" aria-current="page"><svg class="i"><use href="#i-home"/></svg>Today</button>
@@ -1723,8 +1783,37 @@ function closeSheet(){
   $('#scroller').inert = false; $('.tabbar').inert = false;
   if(sheetOpener && document.contains(sheetOpener)) sheetOpener.focus({ preventScroll:true });
   sheetOpener = null;
-  setTimeout(()=>{ $('#scrim').hidden = true; $('#sheet').hidden = true; }, 350);
+  setTimeout(()=>{ $('#scrim').hidden = true; $('#sheet').hidden = true; settlePage(); }, 350);
 }
+// The page never scrolls (#scroller does), but iOS scrolls it, and the Claude app scrolls this frame,
+// to show a focused note above the keyboard. If the sheet closes before that is undone, the tab bar
+// is left below the screen: once nothing is being typed, put the page back and measure the frame again.
+function settlePage(){
+  const a = document.activeElement;
+  if(a && a.matches('input:not([type=date]), textarea')) return;
+  if(window.scrollY || document.documentElement.scrollTop || document.body.scrollTop){
+    window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0;
+  }
+  refitFrame();
+}
+let refitFrame = ()=>{};
+document.addEventListener('focusout', ()=> setTimeout(settlePage, 300));
+// drag the sheet down by its top edge (grabber or title row) to close it, like any iOS sheet
+(function(){
+  const sh = $('#sheet'); let y0 = null, dy = 0, t0 = 0;
+  sh.addEventListener('pointerdown', e=>{
+    if(!e.target.closest('.grabber, .sheet-top') || e.target.closest('button') || sh.scrollTop > 0) return;
+    y0 = e.clientY; dy = 0; t0 = e.timeStamp; sh.style.transition = 'none'; sh.setPointerCapture(e.pointerId);
+  });
+  sh.addEventListener('pointermove', e=>{ if(y0 === null) return; dy = Math.max(0, e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
+  const end = e=>{
+    if(y0 === null) return;
+    y0 = null; sh.style.transition = ''; sh.style.transform = '';
+    if(dy > 90 || (dy > 30 && dy / Math.max(1, e.timeStamp - t0) > 0.5)) closeSheet();
+  };
+  sh.addEventListener('pointerup', end);
+  sh.addEventListener('pointercancel', end);
+})();
 function sheetTarget(){
   const back = $('#sDay').hidden ? 0 : parseInt($('#sDay').querySelector('[aria-pressed="true"]').dataset.day);
   return addDaysStr(sheetDate, back);
@@ -1810,18 +1899,21 @@ function showMasa(){
   probe.style.cssText = 'position:fixed; top:0; bottom:0; left:0; width:1px; opacity:0; pointer-events:none;';
   document.body.appendChild(probe);
   const root = document.documentElement.style;
-  new IntersectionObserver(([e]) => {
+  const io = new IntersectionObserver(([e]) => {
     if(!e.isIntersecting) return;
     const r = e.boundingClientRect, v = e.intersectionRect;
     root.setProperty('--hide-t', Math.max(0, Math.round(v.top - r.top)) + 'px');
     root.setProperty('--hide-b', Math.max(0, Math.round(r.bottom - v.bottom)) + 'px');
-  }, { threshold: Array.from({ length: 201 }, (_, i) => i / 200) }).observe(probe);
+  }, { threshold: Array.from({ length: 201 }, (_, i) => i / 200) });
+  io.observe(probe);
+  refitFrame = ()=>{ io.unobserve(probe); io.observe(probe); }; // observing again reports the current size
 })();
 // typing a note opens the iOS keyboard: keep the sheet, and its Save button, above it
 if(window.visualViewport) visualViewport.addEventListener('resize', ()=>{
   const vv = window.visualViewport;
   $('#sheet').style.bottom = 'max(' + Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px, var(--hide-b, 0px))';
   $('#sheet').style.maxHeight = 'calc(' + (vv.height - 12) + 'px - var(--hide-b, 0px) - var(--hide-t, 0px))';
+  if(vv.height > innerHeight * 0.85) settlePage(); // keyboard gone
 });
 $('#openSheet').addEventListener('click', ()=> openSheet());
 $('#closeSheet').addEventListener('click', closeSheet);
@@ -2352,15 +2444,24 @@ function render(){
   const debts = state.debts || [];
   const owePending = debts.filter(d=>d.dir==='owe').reduce((s,d)=>s+debtBaki(d),0);
   const owedPending = debts.filter(d=>d.dir==='owed').reduce((s,d)=>s+debtBaki(d),0);
+  // running totals across every debt, so progress is visible at a glance
+  const paidSoFar = d => debtCount(d) === 1 ? (d.paid ? d.amt : 0) : debtPaidAmt(d);
+  const oweDebts = debts.filter(d=>d.dir==='owe'), owedDebts = debts.filter(d=>d.dir==='owed');
+  const owePaid = oweDebts.reduce((s,d)=>s+paidSoFar(d),0), oweTotal = oweDebts.reduce((s,d)=>s+d.amt,0);
+  const owedPaid = owedDebts.reduce((s,d)=>s+paidSoFar(d),0), owedTotal = owedDebts.reduce((s,d)=>s+d.amt,0);
+  const pctPaid = oweTotal > 0 ? Math.round(owePaid/oweTotal*100) : 0;
+  const msNum = (v, cls) => `<div class="ms-num${v <= 0 ? ' zero' : cls}"><small>RM</small>${v.toFixed(2)}</div>`;
   $('#debtSummary').innerHTML = debts.length === 0 ? '' : `
-    <div class="debt-sum-wrap">
-      <div class="debt-sum-row"><span style="color:var(--muted);">I owe</span><span class="debt-amt debt-owe">${fmt(owePending)}</span></div>
-      <div class="debt-sum-row"><span style="color:var(--muted);">Owed to me</span><span class="debt-amt debt-owed">${fmt(owedPending)}</span></div>
-      <div class="debt-sum-row" style="border-top:1px dashed var(--line); margin-top:4px; padding-top:8px;">
-        <span style="font-weight:600;">Net</span>
-        <span class="debt-amt ${owedPending-owePending>=0?'debt-owed':'debt-owe'}">${fmt(owedPending - owePending)}</span>
+    <div class="slab money-slab">
+      <div class="ms-cols">
+        <div><div class="hero-label">You owe</div>${msNum(owePending, '')}</div>
+        <div><div class="hero-label">Owed to you</div>${msNum(owedPending, ' pos')}</div>
       </div>
+      ${oweTotal > 0 ? `<div class="ms-bar" role="img" aria-label="${pctPaid}% of your debt cleared"><span class="slide" style="--from:${debtPctShown.all ?? pctPaid}%; width:${pctPaid}%"></span></div>
+      <div class="ms-foot"><b>${pctPaid}%</b> of ${fmt(oweTotal)} cleared · ${fmt(owePaid)} paid</div>` : ''}
+      ${owedTotal > 0 ? `<div class="ms-foot"${oweTotal > 0 ? '' : ' style="margin-top:14px"'}>${fmt(owedPaid)} of ${fmt(owedTotal)} paid back to you</div>` : ''}
     </div>`;
+  debtPctShown.all = pctPaid;
   // unpaid first, then most recent
   const sortedDebts = debts.slice().sort((a,b)=> (debtIsPaid(a)?1:0)-(debtIsPaid(b)?1:0) || b.id-a.id);
   $('#debtList').innerHTML = debts.length === 0
@@ -2368,10 +2469,13 @@ function render(){
     : sortedDebts.map(d=>{
       const n = debtCount(d), done = debtIsPaid(d), baki = debtBaki(d);
       const side = d.dir==='owe' ? 'debt-owe' : 'debt-owed';
+      const ico = d.dir==='owe' ? '<span class="ico owe" aria-hidden="true"><svg class="i"><use href="#i-up"/></svg></span>'
+                                : '<span class="ico owed" aria-hidden="true"><svg class="i"><use href="#i-down"/></svg></span>';
       if(n === 1){
         return `
       <div class="debt-item${done?' paid':''}">
-        <span style="flex:1; min-width:0;">
+        ${ico}
+        <span class="debt-main">
           <div class="debt-name">${esc(d.name)}</div>
           <div class="debt-meta">${d.dir==='owe'?'I owe them':'they owe me'} · ${formatDateMY(d.date)}${d.note?' · '+esc(d.note):''}${done?' · settled '+formatDateMY(d.paidDate):''}</div>
         </span>
@@ -2389,51 +2493,30 @@ function render(){
       const late = nextDue && nextDue < todayStr();
       const soon = !late && nextDue && nextDue <= addDaysStr(todayStr(), 3);
       return `
-      <div class="debt-item${done?' paid':''}" style="display:block;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-          <span style="flex:1; min-width:0;">
-            <div class="debt-name">${esc(d.name)}</div>
-            <div class="debt-meta">${k}/${n} paid · ${fmt(debtPer(d))}/month · ${fmt(debtPaidAmt(d))} so far${d.note?' · '+esc(d.note):''}</div>
-            <div class="debt-meta" style="${late?'color:var(--warn); font-weight:700;':soon?'color:var(--caution); font-weight:700;':''}">${done ? 'cleared '+formatDateMY(d.paidDate) : (late?'overdue — was due ':'due ')+formatDateMY(nextDue)}</div>
-          </span>
-          <span class="debt-right">
-            <span class="debt-amt ${side}">${fmt(baki)}</span>
-            <button class="del" data-deldebt="${d.id}" aria-label="Delete"><svg class="i"><use href="#i-bin"/></svg></button>
-          </span>
-        </div>
-        <div style="background:var(--line); border-radius:8px; height:6px; overflow:hidden; margin:7px 0 6px;">
-          <div class="slide" style="--from:${pctFrom}%; background:var(--good); width:${pct}%; height:100%;"></div>
-        </div>
-        <div style="display:flex; gap:6px; align-items:center;">
-          ${done?'':`
-            <input type="text" inputmode="numeric" autocomplete="off" data-money id="payamt_${d.id}" value="${moneyStr(Math.min(debtPer(d), baki))}"
-              style="width:86px; padding:7px 9px; border:1px solid var(--line); border-radius:20px; background:var(--bg); color:var(--ink); font-size:12px; text-align:center;">
-            <button class="pill active" data-payinstal="${d.id}" style="flex:1; justify-content:center;">Pay</button>`}
-          ${k>0?`<button class="pill" data-undoinstal="${d.id}" style="justify-content:center;" aria-label="Undo last payment"><svg class="i"><use href="#i-undo"/></svg></button>`:''}
+      <div class="debt-item${done?' paid':''}">
+        ${ico}
+        <div class="debt-main">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+            <span style="min-width:0;">
+              <div class="debt-name">${esc(d.name)}</div>
+              <div class="debt-meta">${k} of ${n} paid · ${fmt(debtPer(d))} a month${d.note?' · '+esc(d.note):''}</div>
+              <div class="debt-meta debt-due${late?' late':soon?' soon':''}">${done ? 'Cleared '+formatDateMY(d.paidDate) : (late?'Overdue, was due ':'Next due ')+formatDateMY(nextDue)}</div>
+            </span>
+            <span class="debt-right">
+              <span><span class="debt-amt ${side}">${fmt(baki)}</span><span class="debt-left">left</span></span>
+              <button class="del" data-deldebt="${d.id}" aria-label="Delete"><svg class="i"><use href="#i-bin"/></svg></button>
+            </span>
+          </div>
+          <div class="debt-prog" role="img" aria-label="${pct}% paid"><div class="slide" style="--from:${pctFrom}%; width:${pct}%;"></div></div>
+          ${done && k === 0 ? '' : `<div class="debt-pay">
+            ${done?'':`
+            <input type="text" inputmode="numeric" autocomplete="off" data-money id="payamt_${d.id}" value="${moneyStr(Math.min(debtPer(d), baki))}" aria-label="Amount to pay for ${esc(d.name)}">
+            <button class="pill active" data-payinstal="${d.id}">Pay</button>`}
+            ${k>0?`<button class="pill undo" data-undoinstal="${d.id}" aria-label="Undo last payment"><svg class="i"><use href="#i-undo"/></svg></button>`:''}
+          </div>`}
         </div>
       </div>`;
     }).join('');
-  // running totals across every debt, so progress is visible at a glance
-  const paidSoFar = d => debtCount(d) === 1 ? (d.paid ? d.amt : 0) : debtPaidAmt(d);
-  const oweDebts = debts.filter(d=>d.dir==='owe');
-  const owedDebts = debts.filter(d=>d.dir==='owed');
-  const owePaid = oweDebts.reduce((s,d)=>s+paidSoFar(d),0);
-  const oweTotal = oweDebts.reduce((s,d)=>s+d.amt,0);
-  const owedPaid = owedDebts.reduce((s,d)=>s+paidSoFar(d),0);
-  const owedTotal = owedDebts.reduce((s,d)=>s+d.amt,0);
-  const pctPaid = oweTotal > 0 ? Math.round(owePaid/oweTotal*100) : 0;
-  $('#debtFooter').innerHTML = debts.length === 0 ? '' : `
-    <div style="border-top:1px solid var(--line); margin-top:10px; padding-top:10px;">
-      ${oweDebts.length ? `
-      <div class="debt-sum-row"><span style="color:var(--muted);">Total paid</span><span class="debt-amt${owePaid > 0 ? ' debt-owed' : ''}">${fmt(owePaid)}</span></div>
-      <div class="debt-sum-row"><span style="color:var(--muted);">Still owing</span><span class="debt-amt debt-owe">${fmt(owePending)}</span></div>
-      <div style="background:var(--line); border-radius:8px; height:6px; overflow:hidden; margin:6px 0 2px;">
-        <div style="background:var(--good); width:${pctPaid}%; height:100%;"></div>
-      </div>
-      <div class="debt-meta">${pctPaid}% of ${fmt(oweTotal)} cleared</div>` : ''}
-      ${owedDebts.length ? `
-      <div class="debt-sum-row" style="margin-top:${oweDebts.length?'8px':'0'};"><span style="color:var(--muted);">Paid back to me</span><span class="debt-amt${owedPaid > 0 ? ' debt-owed' : ''}">${fmt(owedPaid)} of ${fmt(owedTotal)}</span></div>` : ''}
-    </div>`;
 
   $('#debtList').querySelectorAll('[data-togglepaid]').forEach(b=>{
     b.addEventListener('click', ()=> toggleDebtPaid(parseInt(b.dataset.togglepaid)));
@@ -2730,8 +2813,14 @@ function renderStreakAndRecap(streak){
 
 function renderHeat(){
   const m = cur(), today = todayStr();
-  if(!m.startDate || !m.days.length){ $('#heatCard').hidden = true; $('#dayChartCard').hidden = true; return; }
+  if(!m.startDate || !m.days.length){ $('#heatCard').hidden = true; $('#dayChartCard').hidden = true; $('#histHead').hidden = true; return; }
   $('#heatCard').hidden = false;
+  const spent = m.days.reduce((s,d)=> s + d.entries.reduce((t,e)=> t + e.amt, 0), 0);
+  const gone = m.days.filter(d => d.date <= today).length, ended = m.endDate && today >= m.endDate;
+  const hh = $('#histHead'); hh.hidden = false;
+  hh.innerHTML = `<div class="hero-label">Cycle ${state.monthNum}${ended ? '' : ' so far'}</div>
+    <div class="hero-num"><small>RM</small>${spent.toFixed(2)}</div>
+    <div class="hero-sub">${ended ? m.days.length + ' days' : 'Day ' + gone + ' of ' + m.days.length}${gone ? ` · <b>${fmt(spent / gone)}</b> a day on average` : ''}</div>`;
   const lead = (new Date(m.startDate + 'T00:00:00').getDay() + 6) % 7; // blanks before the first Monday-based column
   const cells = Array(lead).fill('<span></span>');
   m.days.forEach(d => {
@@ -3024,7 +3113,9 @@ function showTab(name){
   document.querySelectorAll('[data-screen]').forEach(s => s.hidden = s.dataset.screen !== name);
   document.querySelectorAll('.tab').forEach(t => t.toggleAttribute('aria-current', t.dataset.tab === name));
   document.querySelectorAll('.tab[aria-current]').forEach(t => t.setAttribute('aria-current', 'page'));
-  $('#scroller').scrollTop = 0;
+  $('#scroller').scrollTop = 0; $('#miniTitle').classList.remove('show');
+  const sec = document.querySelector(`[data-screen="${name}"]`);
+  sec.classList.remove('tab-in'); void sec.offsetWidth; sec.classList.add('tab-in');
   if(name === 'history'){
     const h = $('section[data-screen="history"]');
     h.classList.remove('enter'); void h.offsetWidth; h.classList.add('enter');
@@ -3032,6 +3123,19 @@ function showTab(name){
   }
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', ()=> showTab(t.dataset.tab)));
+// the compact title shows once the screen's big title (or Today's date line) has scrolled under the top
+$('#scroller').addEventListener('scroll', ()=>{
+  const sec = document.querySelector('section[data-screen]:not([hidden])'); if(!sec) return;
+  const show = $('#scroller').scrollTop > 48, mt = $('#miniTitle');
+  if(show) mt.textContent = sec.dataset.screen === 'today' ? 'Today' : sec.querySelector('.screen-title').textContent;
+  mt.classList.toggle('show', show);
+}, { passive:true });
+$('#searchToggle').addEventListener('click', ()=>{
+  const card = $('#searchCard'), open = card.hidden;
+  card.hidden = !open; $('#searchToggle').setAttribute('aria-expanded', String(open));
+  if(open) $('#searchBox').focus();
+  else if($('#searchBox').value){ $('#searchBox').value = ''; renderSearch(); }
+});
 
 document.addEventListener('toggle', (e)=>{
   if(e.target.tagName !== 'DETAILS' || !e.target.open) return;
