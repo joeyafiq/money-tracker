@@ -382,6 +382,18 @@
   .due.late{background:var(--warn-soft);}
   .due.late svg.i{color:var(--warn);}
   #todayEyebrow.last{color:var(--caution); font-weight:600;}
+  /* other days fold to one row; opening one shows its expenses */
+  .week-days:has(> .day-fold){gap:6px;}
+  details.card.day-fold{padding:0;}
+  .day-fold > summary{list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; padding:10px 14px 10px 16px; min-height:56px;}
+  .day-fold > summary::-webkit-details-marker{display:none;}
+  .df-main{flex:1; min-width:0; display:flex; flex-direction:column;}
+  .df-sub{font-size:12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .day-fold .chev{width:16px; height:16px; color:var(--muted); flex-shrink:0; transition:transform .15s;}
+  .day-fold[open] .chev{transform:rotate(90deg);}
+  .df-body{padding:0 16px 12px;}
+  .df-acts{display:flex; align-items:center; gap:8px;}
+  .df-acts .add-day{flex:1;}
   .add-day{width:100%; margin-top:4px; background:transparent; color:var(--muted); border:1px dashed var(--line); border-radius:12px;}
 
   .list-card{padding:4px 16px;}
@@ -2256,7 +2268,7 @@ async function delWholeDay(dateStr){
   saveState(); render();
 }
 
-let openWeeks = {};
+let openWeeks = {}, openDays = {};
 // key of the entry that was just added, so only it animates in
 let freshKey = null;
 let moreStatsOpen = false;
@@ -2265,6 +2277,7 @@ function captureOpenWeeks(){
   document.querySelectorAll('#days [data-weekkey]').forEach(d=>{
     openWeeks[d.dataset.weekkey] = d.open;
   });
+  document.querySelectorAll('#days details[data-day]').forEach(d=>{ openDays[d.dataset.day] = d.open; });
 }
 function render(){
   const m = cur();
@@ -2317,17 +2330,8 @@ function render(){
     const canHide = dateStr === lastFuture;
     const dayX = (canHide || day.entries.length)
       ? `<button class="del-x" data-delwholeday="${dateStr}" title="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}" aria-label="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}"><svg class="i"><use href="#${canHide && !day.entries.length ? 'i-x' : 'i-bin'}"/></svg></button>` : '';
-    const cardHtml = `
-      <div class="card"${isToday ? ' id="todayCard"' : ''} data-day="${dateStr}">
-        <div class="day-head">
-          <span class="day-title">${isToday ? 'Today<span class="day-date">' + dateLabel + '</span>' : dateLabel}</span>
-          <span style="display:flex;align-items:center;gap:8px;">
-            <span class="day-badge${isOver ? ' over' : ''}" title="Daily budget ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? (carryIn > 0 ? ' plus ' + fmt(carryIn) + ' saved on earlier days' : ' minus ' + fmt(-carryIn) + ' overspent earlier') : ''}">${isToday ? fmt(dayTotal) + ' spent · ' + (dayBudget - dayTotal >= 0 ? fmt(dayBudget - dayTotal) + ' left' : fmt(dayTotal - dayBudget) + ' over') : fmt(dayTotal) + ' of ' + fmt(Math.max(dayBudget, 0))}</span>
-            ${dayX}
-          </span>
-        </div>
-        ${isToday && day.entries.length ? catBar(day.entries, freshKey && freshKey.startsWith(dateStr + '_') ? (day.entries[Number(freshKey.slice(dateStr.length + 1))] || {}).cat : null) : ''}
-        <div class="entry-list">
+    const badge = `<span class="day-badge${isOver ? ' over' : ''}" title="Daily budget ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? (carryIn > 0 ? ' plus ' + fmt(carryIn) + ' saved on earlier days' : ' minus ' + fmt(-carryIn) + ' overspent earlier') : ''}">${isToday ? fmt(dayTotal) + ' spent · ' + (dayBudget - dayTotal >= 0 ? fmt(dayBudget - dayTotal) + ' left' : fmt(dayTotal - dayBudget) + ' over') : fmt(dayTotal) + ' of ' + fmt(Math.max(dayBudget, 0))}</span>`;
+    const entriesHtml = `<div class="entry-list">
           ${day.entries.map((e,j)=>{
             const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
             const key = dateStr+'_'+j;
@@ -2342,12 +2346,37 @@ function render(){
           `;}).join('') || (isToday
             ? `<div class="empty empty-today" style="padding:12px 0;"><svg class="i" aria-hidden="true"><use href="#i-food"/></svg><span>Nothing yet today. ${({ Morning:'Breakfast first?', Noon:'Lunch time?', Night:'Anything for dinner?' })[masaNow()]}</span></div>`
             : '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>')}
+        </div>`;
+    const n = day.entries.length;
+    // a past (or revealed future) day is one row until it is opened: date, what was bought, its badge
+    const foldHtml = `
+      <details class="card day-fold" data-day="${dateStr}"${openDays[dateStr] ? ' open' : ''}>
+        <summary>
+          <span class="df-main"><span class="day-title">${dateLabel}</span><span class="df-sub">${n === 0 ? 'Nothing logged' : n === 1 ? esc(day.entries[0].item || day.entries[0].cat || 'Expense') : n + ' expenses'}</span></span>
+          ${badge}
+          <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg>
+        </summary>
+        <div class="df-body">
+          ${entriesHtml}
+          <div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>
         </div>
+      </details>`;
+    const cardHtml = isToday ? `
+      <div class="card" id="todayCard" data-day="${dateStr}">
+        <div class="day-head">
+          <span class="day-title">Today<span class="day-date">${dateLabel}</span></span>
+          <span style="display:flex;align-items:center;gap:8px;">
+            ${badge}
+            ${dayX}
+          </span>
+        </div>
+        ${isToday && day.entries.length ? catBar(day.entries, freshKey && freshKey.startsWith(dateStr + '_') ? (day.entries[Number(freshKey.slice(dateStr.length + 1))] || {}).cat : null) : ''}
+        ${entriesHtml}
         ${isToday && day.entries.length ? usualLine(dayTotal) : ''}
         ${isToday && day.entries.length && !state.swipeTipDone ? '<p class="swipe-tip">Swipe an expense left to delete it, or right to log it again today.</p>' : ''}
         <button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>
       </div>
-    `;
+    ` : foldHtml;
     // today's card leads the Today screen; the cycle list keeps every other day
     if(isToday) todayHtml = cardHtml; else weekCards[wk].push(cardHtml);
   });
@@ -2915,6 +2944,7 @@ function jumpToDay(date){
     const wk = mondayOf(date), det = document.querySelector(`#days [data-weekkey="${wk}"]`);
     openWeeks[wk] = true; if(det) det.open = true;
     card = document.querySelector(`#days [data-day="${date}"]`);
+    if(card){ openDays[date] = true; card.open = true; }
   }
   if(!card) return;
   const sc = $('#scroller'), r = card.getBoundingClientRect(), box = sc.getBoundingClientRect();
