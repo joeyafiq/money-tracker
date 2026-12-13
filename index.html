@@ -394,6 +394,7 @@
   .df-body{padding:0 16px 12px;}
   .df-acts{display:flex; align-items:center; gap:8px;}
   .df-acts .add-day{flex:1;}
+  .dp-head{display:flex; justify-content:flex-start; padding:4px 0 4px;}
   .add-day{width:100%; margin-top:4px; background:transparent; color:var(--muted); border:1px dashed var(--line); border-radius:12px;}
 
   .list-card{padding:4px 16px;}
@@ -793,6 +794,7 @@
 <section class="sheet" id="fsheet" role="dialog" aria-modal="true" aria-labelledby="fsTitle" tabindex="-1" hidden>
   <div class="grabber"></div>
   <div class="sheet-top"><h2 id="fsTitle"></h2><span class="st-acts"><button class="icon-btn" id="fsAdd" aria-label="Add" hidden><svg class="i"><use href="#i-plus"/></svg></button><button class="icon-btn" id="closeFs" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></span></div>
+  <div class="fs-panel" id="dayPanel" hidden></div>
   <div class="fs-panel fs-list" id="debtsList" hidden><div id="debtList"></div></div>
   <div class="fs-panel fs-list" id="recurPanel" hidden><div id="recurList"></div></div>
   <div class="fs-panel fs-list" id="topupPanel" hidden><div id="topupList"></div></div>
@@ -2269,6 +2271,8 @@ async function delWholeDay(dateStr){
 }
 
 let openWeeks = {}, openDays = {};
+// each past day's badge and body, kept by render() for the day sheet
+let dayBodies = {};
 // key of the entry that was just added, so only it animates in
 let freshKey = null;
 let moreStatsOpen = false;
@@ -2289,6 +2293,7 @@ function render(){
   daysEl.innerHTML = '';
   let totalSpent = 0;
 
+  dayBodies = {};
   const weekCards = {}; // mondayKey -> array of card html
   const weekOrder = []; // chronological list of mondayKeys
   const weekTotals = {}; // mondayKey -> sum of day totals
@@ -2349,6 +2354,7 @@ function render(){
         </div>`;
     const n = day.entries.length;
     // a past (or revealed future) day is one row until it is opened: date, what was bought, its badge
+    if(!isToday) dayBodies[dateStr] = { title: dateLabel, html: `<div class="dp-head">${badge}</div>${entriesHtml}<div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>` };
     const foldHtml = `
       <details class="card day-fold" data-day="${dateStr}"${openDays[dateStr] ? ' open' : ''}>
         <summary>
@@ -2419,6 +2425,7 @@ function render(){
   todayScreen.querySelectorAll('[data-delwholeday]').forEach(b=>{
     b.addEventListener('click', ()=> delWholeDay(b.dataset.delwholeday));
   });
+  refreshDay();
 
   const avail = totalAvailable(m);
   const balance = avail - totalSpent;
@@ -2953,7 +2960,27 @@ function jumpToDay(date){
   card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
   setTimeout(()=> card.classList.remove('flash'), 1300);
 }
-$('#weekDots').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if(b) jumpToDay(b.dataset.jump); });
+$('#weekDots').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if(b) openDay(b.dataset.jump); });
+// a past day in the form sheet: its badge, expenses, + Add expense and the clear bin
+let dayOpen = null;
+function openDay(date){
+  if(date === todayStr() || !dayBodies[date]) return jumpToDay(date);
+  dayOpen = date;
+  $('#dayPanel').innerHTML = dayBodies[date].html;
+  openForm('dayPanel', dayBodies[date].title);
+}
+function refreshDay(){
+  if(!dayOpen || $('#dayPanel').hidden || !$('#fsheet').classList.contains('show')) return;
+  if(dayBodies[dayOpen]) $('#dayPanel').innerHTML = dayBodies[dayOpen].html;
+}
+$('#dayPanel').addEventListener('click', e=>{
+  const ed = e.target.closest('[data-editidx]'), add = e.target.closest('[data-addfor]'), del = e.target.closest('[data-delwholeday]');
+  if(del) return delWholeDay(del.dataset.delwholeday);
+  if(!ed && !add) return;
+  closeSheet(true);
+  // the expense sheet opens once the day sheet has slid away
+  setTimeout(()=>{ if(add) openSheet(add.dataset.addfor); else { const k = ed.dataset.editidx, i = k.lastIndexOf('_'); openSheet(k.slice(0, i), parseInt(k.slice(i + 1))); } }, 320);
+});
 // today's spending against the average of the last 14 days you tracked (needs 7);
 // within 15% (or RM2) is "about usual"
 function usualCompare(todaySpent, pastTotals){
@@ -3047,8 +3074,8 @@ function renderDayChart(m, today){
 $('#heatGrid').addEventListener('click', e=>{
   const b = e.target.closest('[data-heat]'); if(!b) return;
   if(b.dataset.heat > todayStr()){ toast(formatDateMY(b.dataset.heat) + ' is still to come'); return; }
-  showTab('today');
-  requestAnimationFrame(()=> jumpToDay(b.dataset.heat));
+  if(b.dataset.heat === todayStr()){ showTab('today'); requestAnimationFrame(()=> jumpToDay(b.dataset.heat)); }
+  else openDay(b.dataset.heat);
 });
 
 // yesterday ended under budget: say so once, the first time the app opens today
@@ -3154,7 +3181,7 @@ function renderWelcome(){
   const fresh = isFresh();
   $('#welcome').hidden = !fresh;
   $('#summaryCard').hidden = fresh;
-  $('#monthAccordion').hidden = fresh;
+  $('#monthAccordion').hidden = true; // past days open in the day sheet from the week strip or History's calendar
   if(fresh && !$('#wDate').value) $('#wDate').min = addDaysStr(todayStr(), 1);
 }
 $('#wStart').addEventListener('click', ()=>{
