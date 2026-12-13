@@ -216,10 +216,13 @@
   .debt-prog{height:6px; border-radius:999px; background:var(--surface-2); overflow:hidden; margin:10px 0;}
   .debt-prog > div{height:100%; background:var(--good); border-radius:999px;}
   .debt-pay{display:flex; gap:8px; align-items:center;}
-  .debt-pay input[data-money]{width:120px; flex:none; text-align:center;}
-  .debt-pay .pill{flex:1; justify-content:center; min-height:48px; margin:0;}
-  .debt-pay .pill.undo{flex:none; width:48px; padding:0;}
-  .debt-left{display:block; font-size:12px; font-weight:500; color:var(--muted); text-align:right;}
+  .debt-pay input[data-money]{text-align:center;}
+  /* a debt row opens its details; the row itself is the button */
+  .debt-item[data-debt]{align-items:center; cursor:pointer; border-radius:0;}
+  .debt-item[data-debt]:active{opacity:.6;}
+  .debt-top{display:flex; justify-content:space-between; align-items:baseline; gap:10px;}
+  .debt-item .chev{width:16px; height:16px; color:var(--muted);}
+  .debt-item .debt-prog{margin:8px 0 2px;}
   .group-title{font-size:13px; font-weight:600; color:var(--muted); margin:24px 4px 8px;}
   .hist-head{margin-bottom:12px;}
   .hist-head .hero-num{font-size:48px;}
@@ -420,6 +423,21 @@
   .grabber{width:38px; height:5px; border-radius:8px; background:var(--line); margin:0 auto 10px;}
   .sheet-top{display:flex; justify-content:space-between; align-items:center;}
   .sheet-top h2{margin:0; font-size:17px;}
+  /* the form sheet: labelled fields in the same 48px tray style as the rest of the app */
+  .fs-panel{padding-bottom:4px;}
+  #debtDetail{padding-top:10px;}
+  .fs-panel label, .fs-label{display:block; font-size:13px; color:var(--muted); margin:16px 0 6px;}
+  .fs-panel .pill-row{margin:12px 0 0;}
+  .fs-panel .field, .fs-panel select{min-height:48px; padding:12px 14px; border:0; border-radius:12px; background:var(--surface-2); color:var(--ink);}
+  .fs-panel .save{width:100%; margin-top:24px;}
+  .dd-num{font:700 48px/1.05 ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing:-.03em; margin:6px 0 8px; font-variant-numeric:tabular-nums;}
+  .dd-num small{font-size:24px; font-weight:600; color:var(--muted); margin-right:5px; letter-spacing:0;}
+  .dd-num.pos{color:var(--good);}
+  .dd-title{font-size:13px; font-weight:600; color:var(--muted); margin:24px 0 4px;}
+  .dd-wide{width:100%; min-height:48px; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:6px;}
+  .dd-wide svg.i{width:18px; height:18px;}
+  .fs-panel .debt-pay input[data-money]{flex:1; width:auto;}
+  .fs-panel .debt-pay .btn-primary{width:auto; flex:none; min-width:112px;}
   .amount{display:flex; align-items:baseline; justify-content:center; gap:6px; padding:16px 0 12px;}
   .amount-rm{font-size:24px; font-weight:600; color:var(--muted);}
   .seg{display:grid; grid-template-columns:1fr 1fr; background:var(--surface-2); border-radius:12px; padding:3px; margin-bottom:12px;}
@@ -660,38 +678,6 @@
         <button class="hdr-btn" id="toggleDebt" title="Add debt" aria-label="Add debt">+</button>
       </div>
       <div id="debtList"></div>
-      <div class="newmonth-form" id="debtForm">
-        <div class="pill-row" id="debtDirGroup">
-          <button type="button" class="pill active" data-debtdir="owe">I owe</button>
-          <button type="button" class="pill" data-debtdir="owed">Owed to me</button>
-        </div>
-        <div class="pill-row" id="debtModeGroup">
-          <button type="button" class="pill active" data-debtmode="once">One-off</button>
-          <button type="button" class="pill" data-debtmode="instal">Instalments</button>
-        </div>
-        <div class="entry-grid" style="grid-template-columns:1fr 100px;">
-          <input type="text" id="debtName" placeholder="name / item">
-          <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtAmt" placeholder="total RM">
-        </div>
-        <div id="debtInstalFields" hidden>
-          <div class="pill-row" id="debtNGroup" style="margin-top:8px;">
-            <button type="button" class="pill active" data-debtn="3">3×</button>
-            <button type="button" class="pill" data-debtn="6">6×</button>
-            <button type="button" class="pill" data-debtn="12">12×</button>
-          </div>
-          <div class="entry-grid" style="grid-template-columns:1fr 100px; margin-top:4px;">
-            <span style="font-size:12px; color:var(--muted); align-self:center;">or set RM per month</span>
-            <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtPerMonth" placeholder="e.g. 50.00">
-          </div>
-          <div class="entry-grid" style="grid-template-columns:1fr 100px; margin-top:4px;">
-            <span style="font-size:12px; color:var(--muted); align-self:center;">Due each month on day</span>
-            <input type="number" id="debtDueDay" value="1" min="1" max="31" step="1">
-          </div>
-          <div class="carry-note" id="debtPerNote"></div>
-        </div>
-        <input type="text" id="debtNote" placeholder="note (optional)" class="field" style="margin-top:8px;">
-        <button class="btn-primary" id="confirmDebt" style="margin-top:8px;">Add debt</button>
-      </div>
     </div>
 
     <div class="card">
@@ -700,15 +686,6 @@
         <button class="hdr-btn" id="toggleRecur" title="Add recurring bill" aria-label="Add recurring bill">+</button>
       </div>
       <div id="recurList"></div>
-      <div class="newmonth-form" id="recurForm">
-        <select id="recurCat"></select>
-        <div class="entry-grid" style="margin-top:8px;">
-          <input type="text" id="recurItem" placeholder="e.g. phone bill">
-          <input type="text" inputmode="numeric" autocomplete="off" data-money id="recurAmt" placeholder="RM">
-        </div>
-        <input type="number" inputmode="numeric" id="recurDay" min="1" max="31" placeholder="Due day of the month, optional" style="margin-top:8px;">
-        <button class="btn-primary" id="confirmRecur" style="margin-top:8px;">Save recurring</button>
-      </div>
     </div>
 
     <div class="card">
@@ -717,13 +694,6 @@
         <button class="hdr-btn" id="toggleTopup" title="Add income" aria-label="Add income">+</button>
       </div>
       <div id="topupList"></div>
-      <div class="newmonth-form" id="topupForm">
-        <div class="entry-grid" style="grid-template-columns:1fr 100px;">
-          <input type="text" id="topupNote" placeholder="e.g. bonus, gift">
-          <input type="text" inputmode="numeric" autocomplete="off" data-money id="topupAmt" placeholder="RM">
-        </div>
-        <button class="btn-primary" id="confirmTopup" style="margin-top:6px;">Add</button>
-      </div>
     </div>
 
     <div class="card">
@@ -790,17 +760,6 @@
       </div>
       <p class="sub" style="margin:-4px 0 8px;">They show as one-tap buttons when you add an expense.</p>
       <div id="templateList"></div>
-      <div class="newmonth-form" id="templateForm">
-        <select id="tplCat"></select>
-        <div style="height:8px;"></div>
-        <select id="tplMasa"></select>
-        <div style="height:8px;"></div>
-        <div class="entry-grid">
-          <input type="text" id="tplItem" placeholder="e.g. Gardenia bread">
-          <input type="text" inputmode="numeric" autocomplete="off" data-money id="tplAmt" placeholder="RM">
-        </div>
-        <button class="btn-primary" id="confirmTemplate" style="margin-top:8px;">Save shortcut</button>
-      </div>
     </div>
 
     <h2 class="group-title">Your data</h2>
@@ -866,6 +825,73 @@
   </div>
   <button class="btn-primary save" id="sSave" disabled>Save expense</button>
   <button type="button" class="sheet-delete" id="sDelete" hidden>Delete this expense</button>
+</section>
+<!-- one sheet for the smaller forms (debt, bill, income, shortcut) and a debt's details -->
+<section class="sheet" id="fsheet" role="dialog" aria-modal="true" aria-labelledby="fsTitle" tabindex="-1" hidden>
+  <div class="grabber"></div>
+  <div class="sheet-top"><h2 id="fsTitle"></h2><button class="icon-btn" id="closeFs" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></div>
+  <div class="fs-panel" id="debtForm" hidden>
+    <div class="pill-row" id="debtDirGroup" role="group" aria-label="Who owes">
+      <button type="button" class="pill active" data-debtdir="owe">I owe</button>
+      <button type="button" class="pill" data-debtdir="owed">Owed to me</button>
+    </div>
+    <div class="pill-row" id="debtModeGroup" role="group" aria-label="How it is paid">
+      <button type="button" class="pill active" data-debtmode="once">One-off</button>
+      <button type="button" class="pill" data-debtmode="instal">Instalments</button>
+    </div>
+    <label for="debtName">Who or what</label>
+    <input type="text" class="field" id="debtName" placeholder="e.g. Ali, phone" autocomplete="off">
+    <label for="debtAmt">Total (RM)</label>
+    <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtAmt" placeholder="0.00">
+    <div id="debtInstalFields" hidden>
+      <span class="fs-label" id="debtNLabel">How many months</span>
+      <div class="pill-row" id="debtNGroup" role="group" aria-labelledby="debtNLabel">
+        <button type="button" class="pill active" data-debtn="3">3</button>
+        <button type="button" class="pill" data-debtn="6">6</button>
+        <button type="button" class="pill" data-debtn="12">12</button>
+      </div>
+      <div class="field-pair">
+        <div><label for="debtPerMonth">Or RM a month</label><input type="text" inputmode="numeric" autocomplete="off" data-money id="debtPerMonth" placeholder="0.00"></div>
+        <div><label for="debtDueDay">Due on day</label><input type="number" inputmode="numeric" id="debtDueDay" value="1" min="1" max="31" step="1"></div>
+      </div>
+      <p class="sub step-help" id="debtPerNote"></p>
+    </div>
+    <label for="debtNote">Note, optional</label>
+    <input type="text" class="field" id="debtNote" autocomplete="off">
+    <button class="btn-primary save" id="confirmDebt">Add debt</button>
+  </div>
+  <div class="fs-panel" id="recurForm" hidden>
+    <label for="recurItem">Name</label>
+    <input type="text" class="field" id="recurItem" placeholder="e.g. Phone bill" autocomplete="off">
+    <div class="field-pair">
+      <div><label for="recurAmt">Amount (RM)</label><input type="text" inputmode="numeric" autocomplete="off" data-money id="recurAmt" placeholder="0.00"></div>
+      <div><label for="recurDay">Due day, optional</label><input type="number" inputmode="numeric" id="recurDay" min="1" max="31" placeholder="1 to 31"></div>
+    </div>
+    <label for="recurCat">Category</label>
+    <select id="recurCat"></select>
+    <p class="sub step-help">With a due day, Today reminds you 3 days before.</p>
+    <button class="btn-primary save" id="confirmRecur">Save bill</button>
+  </div>
+  <div class="fs-panel" id="topupForm" hidden>
+    <label for="topupNote">What is it</label>
+    <input type="text" class="field" id="topupNote" placeholder="e.g. bonus, gift" autocomplete="off">
+    <label for="topupAmt">Amount (RM)</label>
+    <input type="text" inputmode="numeric" autocomplete="off" data-money id="topupAmt" placeholder="0.00">
+    <p class="sub step-help">Added to this cycle's money to spend.</p>
+    <button class="btn-primary save" id="confirmTopup">Add income</button>
+  </div>
+  <div class="fs-panel" id="templateForm" hidden>
+    <label for="tplItem">Name</label>
+    <input type="text" class="field" id="tplItem" placeholder="e.g. Gardenia bread" autocomplete="off">
+    <label for="tplAmt">Amount (RM)</label>
+    <input type="text" inputmode="numeric" autocomplete="off" data-money id="tplAmt" placeholder="0.00">
+    <div class="field-pair">
+      <div><label for="tplCat">Category</label><select id="tplCat"></select></div>
+      <div><label for="tplMasa">Time of day</label><select id="tplMasa"></select></div>
+    </div>
+    <button class="btn-primary save" id="confirmTemplate">Save shortcut</button>
+  </div>
+  <div class="fs-panel" id="debtDetail" hidden></div>
 </section>
 <datalist id="itemSuggest"></datalist>
 <div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" style="display:none;"></button></div>
@@ -1279,7 +1305,7 @@ $('#toggleNewMonth').addEventListener('click', ()=>{
 });
 
 document.getElementById('recurCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}"${c==='Bills'?' selected':''}>${c}</option>`).join('');
-$('#toggleRecur').addEventListener('click', ()=>{ $('#recurForm').classList.toggle('show'); });
+$('#toggleRecur').addEventListener('click', ()=> openForm('recurForm', 'Add a recurring bill'));
 $('#confirmRecur').addEventListener('click', ()=>{
   const item = document.getElementById('recurItem').value.trim();
   const amt = parseFloat(document.getElementById('recurAmt').value);
@@ -1291,7 +1317,7 @@ $('#confirmRecur').addEventListener('click', ()=>{
   $('#recurDay').value = '';
   document.getElementById('recurItem').value = '';
   document.getElementById('recurAmt').value = '';
-  $('#recurForm').classList.remove('show');
+  closeSheet();
   saveState(); render();
 });
 async function delRecur(id){
@@ -1331,9 +1357,7 @@ function addRecurringNow(){
 document.getElementById('tplCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
 document.getElementById('tplMasa').innerHTML = MASA.map(c=>`<option value="${c}">${c}</option>`).join('');
 
-$('#toggleTemplate').addEventListener('click', ()=>{
-  $('#templateForm').classList.toggle('show');
-});
+$('#toggleTemplate').addEventListener('click', ()=> openForm('templateForm', 'Add a shortcut'));
 $('#confirmTemplate').addEventListener('click', ()=>{
   const cat = document.getElementById('tplCat').value;
   const masa = document.getElementById('tplMasa').value;
@@ -1345,7 +1369,7 @@ $('#confirmTemplate').addEventListener('click', ()=>{
   state.templates.push({ cat, masa, item, amt });
   document.getElementById('tplItem').value = '';
   document.getElementById('tplAmt').value = '';
-  $('#templateForm').classList.remove('show');
+  closeSheet();
   saveState(); render();
 });
 async function delTemplate(idx){
@@ -1357,9 +1381,7 @@ async function delTemplate(idx){
   saveState(); render();
 }
 
-$('#toggleTopup').addEventListener('click', ()=>{
-  $('#topupForm').classList.toggle('show');
-});
+$('#toggleTopup').addEventListener('click', ()=> openForm('topupForm', 'Add extra income'));
 $('#confirmTopup').addEventListener('click', ()=>{
   const note = document.getElementById('topupNote').value.trim() || 'Extra income';
   const amt = parseFloat(document.getElementById('topupAmt').value);
@@ -1368,7 +1390,7 @@ $('#confirmTopup').addEventListener('click', ()=>{
   cur().extraIncome.push({ note, amt, date: todayStr() });
   document.getElementById('topupNote').value = '';
   document.getElementById('topupAmt').value = '';
-  $('#topupForm').classList.remove('show');
+  closeSheet();
   saveState(); render();
 });
 async function delTopup(idx){
@@ -1472,9 +1494,7 @@ function debtDueDate(d, idx){
   return ymd(new Date(start.getFullYear(), m, Math.min(day, lastDay)));
 }
 
-$('#toggleDebt').addEventListener('click', ()=>{
-  $('#debtForm').classList.toggle('show');
-});
+$('#toggleDebt').addEventListener('click', ()=> openForm('debtForm', 'Add a debt'));
 // the plan can be set either way: pick how many times, or say how much a month
 let debtPerMonth = 0;
 function syncDebtPerNote(){
@@ -1548,7 +1568,7 @@ $('#confirmDebt').addEventListener('click', ()=>{
   document.getElementById('debtPerMonth').value = '';
   debtPerMonth = 0;
   $('#debtPerNote').textContent = '';
-  $('#debtForm').classList.remove('show');
+  closeSheet();
   saveState(); render();
 });
 function toggleDebtPaid(id){
@@ -1597,6 +1617,57 @@ async function delDebt(id){
   state.debts = list.filter(x=>x.id !== id);
   saveState(); render();
 }
+
+// a debt's own sheet: what is left, its payments, pay or settle, rename, delete
+let fsDebt = null;
+function openDebt(id){ fsDebt = id; openForm('debtDetail', ''); renderDebtDetail(); }
+function renderDebtDetail(){
+  const d = (state.debts||[]).find(x => x.id === fsDebt); if(!d) return;
+  const n = debtCount(d), done = debtIsPaid(d), k = debtPaidCount(d), left = debtBaki(d);
+  $('#fsTitle').textContent = d.name;
+  // these notes are how "paid for someone" and split debts are recognised, so they are not editable
+  const fixedNote = d.dir === 'owed' && (d.note === 'paid for them' || d.split);
+  const nextDue = n > 1 && !done ? debtDueDate(d, k) : null, t = todayStr();
+  const pays = n > 1 ? (d.payments || []) : done && d.paidDate ? [{ date: d.paidDate, amt: d.amt }] : [];
+  $('#debtDetail').innerHTML = `
+    <div class="hero-label">${d.dir === 'owe' ? 'You owe' : 'Owed to you'}${done ? ', all settled' : n > 1 ? ', still left' : ''}</div>
+    <div class="dd-num${d.dir === 'owed' && !done ? ' pos' : ''}"><small>RM</small>${(done ? d.amt : left).toFixed(2)}</div>
+    <div class="sub">${n > 1 ? `${k} of ${n} paid · ${fmt(debtPer(d))} a month · ${fmt(d.amt)} in total` : d.dir === 'owe' ? 'One-off, you owe them' : 'One-off, they owe you'} · since ${formatDateMY(d.date)}${d.note ? ' · ' + esc(d.note) : ''}</div>
+    ${nextDue ? `<div class="sub debt-due${nextDue < t ? ' late' : nextDue <= addDaysStr(t, 3) ? ' soon' : ''}" style="margin-top:4px">${nextDue < t ? 'Overdue, was due ' : 'Next due '}${formatDateMY(nextDue)}</div>` : ''}
+    ${n > 1 ? `<div class="debt-prog" role="img" aria-label="${Math.round(debtPaidAmt(d) / d.amt * 100)}% paid"><div style="width:${Math.round(debtPaidAmt(d) / d.amt * 100)}%"></div></div>` : ''}
+    ${done ? '' : n > 1 ? `<label for="payamt_${d.id}">Pay now (RM)</label>
+      <div class="debt-pay"><input type="text" inputmode="numeric" autocomplete="off" data-money id="payamt_${d.id}" value="${moneyStr(Math.min(debtPer(d), left))}"><button class="btn-primary" id="ddPay">Pay</button></div>`
+      : `<button class="btn-primary save" id="ddPaid">${d.dir === 'owe' ? 'Mark as paid' : 'Mark as paid back'}</button>`}
+    ${done && n === 1 ? '<button class="btn-ghost dd-wide" id="ddPaid">Mark as not paid</button>' : ''}
+    ${pays.length ? '<div class="dd-title">Payments</div>' + pays.slice().reverse().map(p => `<div class="stat-row"><span class="stat-label">${formatDateMY(p.date)}</span><span class="stat-val">${fmt(p.amt)}</span></div>`).join('') : ''}
+    ${n > 1 && pays.length ? '<button class="btn-ghost dd-wide" id="ddUndo"><svg class="i"><use href="#i-undo"/></svg>Undo last payment</button>' : ''}
+    <div class="dd-title">Details</div>
+    <label for="ddName">Name</label><input type="text" class="field" id="ddName" value="${esc(d.name)}" autocomplete="off">
+    ${fixedNote ? '' : `<label for="ddNote">Note</label><input type="text" class="field" id="ddNote" value="${esc(d.note || '')}" autocomplete="off">`}
+    <button class="btn-ghost dd-wide" id="ddSave">Save changes</button>
+    <button type="button" class="sheet-delete" id="ddDel">Delete this debt</button>`;
+}
+$('#debtDetail').addEventListener('click', e=>{
+  const b = e.target.closest('button'), id = fsDebt, d = (state.debts||[]).find(x => x.id === id);
+  if(!b || !d) return;
+  if(b.id === 'ddPay'){
+    const before = (d.payments || []).length;
+    payInstalment(id); closeSheet();
+    if((d.payments || []).length > before) toast('Paid ' + fmt(d.payments[before].amt) + ' to ' + d.name, 'Undo', ()=> undoInstalment(id));
+  } else if(b.id === 'ddPaid'){ toggleDebtPaid(id); closeSheet(); }
+  else if(b.id === 'ddUndo'){ undoInstalment(id); renderDebtDetail(); }
+  else if(b.id === 'ddSave'){
+    const name = $('#ddName').value.trim();
+    if(!name){ toast('Give it a name'); return; }
+    d.name = name; if($('#ddNote')) d.note = $('#ddNote').value.trim();
+    saveState(); render(); closeSheet(); toast('Saved');
+  } else if(b.id === 'ddDel'){ closeSheet(); delDebt(id); }
+});
+$('#debtList').addEventListener('click', e=>{ const r = e.target.closest('[data-debt]'); if(r) openDebt(Number(r.dataset.debt)); });
+$('#debtList').addEventListener('keydown', e=>{
+  const r = e.target.closest('[data-debt]');
+  if(r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openDebt(Number(r.dataset.debt)); }
+});
 
 // what a new cycle does, one fact per line; leftover already includes the savings kept
 function newCycleSummary(o){
@@ -1766,24 +1837,38 @@ function openSheet(dateStr, j){
   $('#sDelete').hidden = !editing;
   renderSheetChoices();
   if(editing) $('#sTpls').hidden = true;
-  // the page behind stays still and out of reach (screen readers, keyboard) while the sheet is up
+  raiseSheet($('#sheet'));
+}
+let sheetOpener = null;
+// the page behind stays still and out of reach (screen readers, keyboard) while a sheet is up
+function raiseSheet(sh){
   document.documentElement.classList.add('sheet-open');
   sheetOpener = document.activeElement;
   $('#scroller').inert = true; $('.tabbar').inert = true;
-  $('#scrim').hidden = false; $('#sheet').hidden = false;
-  void $('#sheet').offsetWidth; // paint the closed position first so the slide-up animates
-  $('#scrim').classList.add('show'); $('#sheet').classList.add('show');
-  $('#sheet').focus({ preventScroll:true });
+  $('#scrim').hidden = false; sh.hidden = false;
+  void sh.offsetWidth; // paint the closed position first so the slide-up animates
+  $('#scrim').classList.add('show'); sh.classList.add('show');
+  sh.focus({ preventScroll:true });
 }
-let sheetOpener = null;
+// closes whichever sheet is up (the expense sheet or the form sheet)
 function closeSheet(){
-  $('#scrim').classList.remove('show'); $('#sheet').classList.remove('show');
-  if(document.activeElement && $('#sheet').contains(document.activeElement)) document.activeElement.blur();
+  const sh = document.querySelector('.sheet.show'); if(!sh) return;
+  $('#scrim').classList.remove('show'); sh.classList.remove('show');
+  if(document.activeElement && sh.contains(document.activeElement)) document.activeElement.blur();
   document.documentElement.classList.remove('sheet-open');
   $('#scroller').inert = false; $('.tabbar').inert = false;
   if(sheetOpener && document.contains(sheetOpener)) sheetOpener.focus({ preventScroll:true });
   sheetOpener = null;
-  setTimeout(()=>{ $('#scrim').hidden = true; $('#sheet').hidden = true; settlePage(); }, 350);
+  setTimeout(()=>{
+    if(!sh.classList.contains('show')) sh.hidden = true;
+    if(!document.querySelector('.sheet.show')) $('#scrim').hidden = true;
+    settlePage();
+  }, 350);
+}
+function openForm(id, title){
+  $('#fsTitle').textContent = title;
+  $('#fsheet').querySelectorAll('.fs-panel').forEach(p => p.hidden = p.id !== id);
+  raiseSheet($('#fsheet'));
 }
 // The page never scrolls (#scroller does), but iOS scrolls it, and the Claude app scrolls this frame,
 // to show a focused note above the keyboard. If the sheet closes before that is undone, the tab bar
@@ -1799,8 +1884,8 @@ function settlePage(){
 let refitFrame = ()=>{};
 document.addEventListener('focusout', ()=> setTimeout(settlePage, 300));
 // drag the sheet down by its top edge (grabber or title row) to close it, like any iOS sheet
-(function(){
-  const sh = $('#sheet'); let y0 = null, dy = 0, t0 = 0;
+document.querySelectorAll('.sheet').forEach(sh => {
+  let y0 = null, dy = 0, t0 = 0;
   sh.addEventListener('pointerdown', e=>{
     if(!e.target.closest('.grabber, .sheet-top') || e.target.closest('button') || sh.scrollTop > 0) return;
     y0 = e.clientY; dy = 0; t0 = e.timeStamp; sh.style.transition = 'none'; sh.setPointerCapture(e.pointerId);
@@ -1813,7 +1898,7 @@ document.addEventListener('focusout', ()=> setTimeout(settlePage, 300));
   };
   sh.addEventListener('pointerup', end);
   sh.addEventListener('pointercancel', end);
-})();
+});
 function sheetTarget(){
   const back = $('#sDay').hidden ? 0 : parseInt($('#sDay').querySelector('[aria-pressed="true"]').dataset.day);
   return addDaysStr(sheetDate, back);
@@ -1911,14 +1996,17 @@ function showMasa(){
 // typing a note opens the iOS keyboard: keep the sheet, and its Save button, above it
 if(window.visualViewport) visualViewport.addEventListener('resize', ()=>{
   const vv = window.visualViewport;
-  $('#sheet').style.bottom = 'max(' + Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px, var(--hide-b, 0px))';
-  $('#sheet').style.maxHeight = 'calc(' + (vv.height - 12) + 'px - var(--hide-b, 0px) - var(--hide-t, 0px))';
+  document.querySelectorAll('.sheet').forEach(sh => {
+    sh.style.bottom = 'max(' + Math.max(0, innerHeight - vv.height - vv.offsetTop) + 'px, var(--hide-b, 0px))';
+    sh.style.maxHeight = 'calc(' + (vv.height - 12) + 'px - var(--hide-b, 0px) - var(--hide-t, 0px))';
+  });
   if(vv.height > innerHeight * 0.85) settlePage(); // keyboard gone
 });
 $('#openSheet').addEventListener('click', ()=> openSheet());
 $('#closeSheet').addEventListener('click', closeSheet);
 $('#scrim').addEventListener('click', closeSheet);
-document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
+$('#closeFs').addEventListener('click', closeSheet);
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && document.querySelector('.sheet.show')) closeSheet(); });
 $('#sPad').addEventListener('click', e=>{
   const b = e.target.closest('[data-k]');
   if(b) pressKey(b.dataset.k);
@@ -2467,69 +2555,31 @@ function render(){
   $('#debtList').innerHTML = debts.length === 0
     ? '<div class="empty" style="padding:10px 0;">No debts recorded</div>'
     : sortedDebts.map(d=>{
-      const n = debtCount(d), done = debtIsPaid(d), baki = debtBaki(d);
+      const n = debtCount(d), done = debtIsPaid(d), baki = debtBaki(d), k = debtPaidCount(d);
       const side = d.dir==='owe' ? 'debt-owe' : 'debt-owed';
       const ico = d.dir==='owe' ? '<span class="ico owe" aria-hidden="true"><svg class="i"><use href="#i-up"/></svg></span>'
                                 : '<span class="ico owed" aria-hidden="true"><svg class="i"><use href="#i-down"/></svg></span>';
-      if(n === 1){
-        return `
-      <div class="debt-item${done?' paid':''}">
-        ${ico}
-        <span class="debt-main">
-          <div class="debt-name">${esc(d.name)}</div>
-          <div class="debt-meta">${d.dir==='owe'?'I owe them':'they owe me'} · ${formatDateMY(d.date)}${d.note?' · '+esc(d.note):''}${done?' · settled '+formatDateMY(d.paidDate):''}</div>
-        </span>
-        <span class="debt-right">
-          <span class="debt-amt ${side}">${fmt(d.amt)}</span>
-          <button class="paybtn" data-togglepaid="${d.id}" aria-label="${done ? 'Mark as not paid' : 'Mark as paid'}">${done ? '<svg class="i"><use href="#i-undo"/></svg>' : '<svg class="i"><use href="#i-check"/></svg>'}</button>
-          <button class="del" data-deldebt="${d.id}" aria-label="Delete"><svg class="i"><use href="#i-bin"/></svg></button>
-        </span>
-      </div>`;
+      const shown = n > 1 && !done ? baki : d.amt;
+      const nextDue = n > 1 && !done ? debtDueDate(d, k) : null;
+      const late = nextDue && nextDue < todayStr(), soon = !late && nextDue && nextDue <= addDaysStr(todayStr(), 3);
+      let bar = '';
+      if(n > 1){
+        const pct = Math.round(debtPaidAmt(d)/d.amt*100), pctFrom = debtPctShown[d.id] ?? pct; debtPctShown[d.id] = pct;
+        bar = `<div class="debt-prog"><div class="slide" style="--from:${pctFrom}%; width:${pct}%;"></div></div>`;
       }
-      const k = debtPaidCount(d);
-      const pct = Math.round(debtPaidAmt(d)/d.amt*100);
-      const pctFrom = debtPctShown[d.id] ?? pct; debtPctShown[d.id] = pct;
-      const nextDue = done ? null : debtDueDate(d, k);
-      const late = nextDue && nextDue < todayStr();
-      const soon = !late && nextDue && nextDue <= addDaysStr(todayStr(), 3);
       return `
-      <div class="debt-item${done?' paid':''}">
+      <div class="debt-item${done?' paid':''}" data-debt="${d.id}" role="button" tabindex="0" aria-label="${esc(d.name)}, ${fmt(shown)}${n > 1 && !done ? ' left' : ''}${done ? ', settled' : ''}. Show details">
         ${ico}
         <div class="debt-main">
-          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-            <span style="min-width:0;">
-              <div class="debt-name">${esc(d.name)}</div>
-              <div class="debt-meta">${k} of ${n} paid · ${fmt(debtPer(d))} a month${d.note?' · '+esc(d.note):''}</div>
-              <div class="debt-meta debt-due${late?' late':soon?' soon':''}">${done ? 'Cleared '+formatDateMY(d.paidDate) : (late?'Overdue, was due ':'Next due ')+formatDateMY(nextDue)}</div>
-            </span>
-            <span class="debt-right">
-              <span><span class="debt-amt ${side}">${fmt(baki)}</span><span class="debt-left">left</span></span>
-              <button class="del" data-deldebt="${d.id}" aria-label="Delete"><svg class="i"><use href="#i-bin"/></svg></button>
-            </span>
-          </div>
-          <div class="debt-prog" role="img" aria-label="${pct}% paid"><div class="slide" style="--from:${pctFrom}%; width:${pct}%;"></div></div>
-          ${done && k === 0 ? '' : `<div class="debt-pay">
-            ${done?'':`
-            <input type="text" inputmode="numeric" autocomplete="off" data-money id="payamt_${d.id}" value="${moneyStr(Math.min(debtPer(d), baki))}" aria-label="Amount to pay for ${esc(d.name)}">
-            <button class="pill active" data-payinstal="${d.id}">Pay</button>`}
-            ${k>0?`<button class="pill undo" data-undoinstal="${d.id}" aria-label="Undo last payment"><svg class="i"><use href="#i-undo"/></svg></button>`:''}
-          </div>`}
+          <div class="debt-top"><span class="debt-name">${esc(d.name)}</span><span class="debt-amt ${side}">${fmt(shown)}</span></div>
+          <div class="debt-meta">${n > 1 ? `${k} of ${n} paid · ${fmt(debtPer(d))} a month` : `${d.dir==='owe'?'I owe them':'They owe me'} · ${formatDateMY(d.date)}${d.note?' · '+esc(d.note):''}`}</div>
+          ${done ? (d.paidDate ? `<div class="debt-meta">Settled ${formatDateMY(d.paidDate)}</div>` : '') : nextDue ? `<div class="debt-meta debt-due${late?' late':soon?' soon':''}">${late?'Overdue, was due ':'Next due '}${formatDateMY(nextDue)}</div>` : ''}
+          ${bar}
         </div>
+        <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg>
       </div>`;
     }).join('');
 
-  $('#debtList').querySelectorAll('[data-togglepaid]').forEach(b=>{
-    b.addEventListener('click', ()=> toggleDebtPaid(parseInt(b.dataset.togglepaid)));
-  });
-  $('#debtList').querySelectorAll('[data-payinstal]').forEach(b=>{
-    b.addEventListener('click', ()=> payInstalment(parseInt(b.dataset.payinstal)));
-  });
-  $('#debtList').querySelectorAll('[data-undoinstal]').forEach(b=>{
-    b.addEventListener('click', ()=> undoInstalment(parseInt(b.dataset.undoinstal)));
-  });
-  $('#debtList').querySelectorAll('[data-deldebt]').forEach(b=>{
-    b.addEventListener('click', ()=> delDebt(parseInt(b.dataset.deldebt)));
-  });
 
   const trendCard = $('#trendCard');
   const trendMonths = state.history.map(h=>({label:h.label, spent:h.spent}));
