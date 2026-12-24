@@ -594,9 +594,18 @@
   .heat-legend i.heat{display:inline-block; width:12px; height:12px; margin-right:5px; vertical-align:-1px;}
   .heat-legend i.heat.over::after{display:none;}
   .entry-item[data-key]{touch-action:pan-y; position:relative; transition:transform .2s ease, background .15s;}
-  .entry-item.swiping{transition:none; border-radius:12px;}
-  .entry-item[data-swipe="del"]{background:color-mix(in srgb, var(--warn) 18%, transparent);}
-  .entry-item[data-swipe="again"]{background:color-mix(in srgb, var(--good) 18%, transparent);}
+  .entry-item.swiping{transition:none;}
+  .entry-item.swiping .ename{background:none !important;}
+  .entry-list{overflow-x:clip;}
+  /* what the swipe will do, in the space the row leaves behind; it fills in once letting go counts */
+  .sw-act{position:absolute; top:3px; bottom:3px; width:var(--sw, 0px); overflow:hidden; border-radius:12px; display:flex; align-items:center;
+    font-size:13px; font-weight:600; white-space:nowrap; transition:background .15s, color .15s;}
+  .sw-act span{display:inline-flex; align-items:center; gap:6px; padding:0 12px; flex-shrink:0;}
+  .sw-act svg.i{width:18px; height:18px;}
+  .sw-act.del{right:100%; background:var(--warn-soft); color:var(--warn);}
+  .sw-act.again{left:100%; justify-content:flex-end; background:var(--good-soft); color:var(--good);}
+  .entry-item[data-swipe="del"] .sw-act.del{background:var(--warn); color:var(--surface);}
+  .entry-item[data-swipe="again"] .sw-act.again{background:var(--good); color:var(--surface);}
   .welcome label{font-size:13px;}
   @media (prefers-reduced-motion: reduce){ .cheer, .cheer-check{animation:none;} }
 </style>
@@ -2371,7 +2380,7 @@ function render(){
     const entriesHtml = entriesOf(false);
     const n = day.entries.length;
     // a past (or revealed future) day is one row until it is opened: date, what was bought, its badge
-    dayBodies[dateStr] = { title: isToday ? 'Today' : dateLabel, html: `<div class="dp-head">${badge}</div>${entriesOf(true)}<div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>` };
+    dayBodies[dateStr] = { title: isToday ? 'Today' : dateLabel, html: `<div class="dp-head">${badge}</div>${entriesOf(true)}${n && state.swipeTipDone !== 2 ? '<div class="swipe-tip">Swipe right to delete, left to log again today</div>' : ''}<div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>` };
     const foldHtml = `
       <details class="card day-fold" data-day="${dateStr}"${openDays[dateStr] ? ' open' : ''}>
         <summary>
@@ -3142,7 +3151,7 @@ function cheer(html){
   cheer.t = setTimeout(()=>{ box.classList.add('fade'); setTimeout(()=>{ box.hidden = true; box.classList.remove('fade'); }, 400); }, 6000);
 }
 
-// swipe an entry left to delete it (undo in the toast), right to log it again today
+// swipe an entry right to delete it (undo in the toast), left to log it again today
 function repeatEntry(dateStr, j){
   const src = dayById(dateStr) && dayById(dateStr).entries[j], today = dayById(todayStr());
   if(!src) return;
@@ -3156,43 +3165,57 @@ function repeatEntry(dateStr, j){
   });
 }
 let swipe = null, swipeJustEnded = false;
-$('section[data-screen="today"]').addEventListener('pointerdown', e=>{
+const SWIPE_AT = 90; // how far a row must be pulled before letting go counts
+function startSwipe(e){
   if(swipe) return; // a second finger never takes over a swipe in progress
   const row = e.target.closest('.entry-item[data-key]');
   if(!row || e.target.closest('button, input, select')) return;
   swipe = { row, x: e.clientX, y: e.clientY, dx: 0, on: false };
-});
-$('section[data-screen="today"]').addEventListener('pointermove', e=>{
+}
+function moveSwipe(e){
   if(!swipe) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
   if(!swipe.on){
     if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ swipe = null; return; } // a scroll, not a swipe
     if(Math.abs(dx) < 10) return;
     swipe.on = true; swipe.row.classList.add('swiping');
+    swipe.row.querySelectorAll('.sw-act').forEach(x => x.remove());
+    swipe.row.insertAdjacentHTML('beforeend', `<div class="sw-act del" aria-hidden="true"><span><svg class="i"><use href="#i-bin"/></svg>Delete</span></div>
+      <div class="sw-act again" aria-hidden="true"><span>Log again<svg class="i"><use href="#i-plus"/></svg></span></div>`);
     try{ swipe.row.setPointerCapture(e.pointerId); }catch(err){}
   }
   swipe.dx = dx;
-  swipe.row.style.transform = `translateX(${dx}px)`;
-  swipe.row.dataset.swipe = dx < -60 ? 'del' : dx > 60 ? 'again' : '';
-});
+  // past the point where it counts, the row follows the finger more slowly
+  const far = Math.abs(dx), shown = Math.sign(dx) * (far > 120 ? 120 + (far - 120) * .35 : far);
+  swipe.row.style.transform = `translateX(${shown}px)`;
+  swipe.row.style.setProperty('--sw', Math.max(Math.abs(shown) - 8, 0) + 'px');
+  swipe.row.dataset.swipe = dx > SWIPE_AT ? 'del' : dx < -SWIPE_AT ? 'again' : '';
+}
 function endSwipe(e, commit = true){
   if(!swipe) return;
   const { row, dx, on } = swipe; swipe = null;
   if(!on) return;
   swipeJustEnded = true; setTimeout(()=>{ swipeJustEnded = false; }, 50);
   row.classList.remove('swiping'); row.style.transform = ''; row.dataset.swipe = '';
+  setTimeout(()=>{ if(!row.classList.contains('swiping')) row.querySelectorAll('.sw-act').forEach(x => x.remove()); }, 220);
+  // a redraw mid-swipe (a save from another device) may have moved the entries: do nothing then
+  if(!commit || !row.isConnected || Math.abs(dx) <= SWIPE_AT) return;
   const key = row.dataset.key, i = key.lastIndexOf('_');
-  if(!commit) return;
-  if(Math.abs(dx) > 90) state.swipeTipDone = true; // learnt it: the hint goes (saved with the change below)
-  if(dx < -90) delEntry(key.slice(0, i), parseInt(key.slice(i+1)));
-  else if(dx > 90) repeatEntry(key.slice(0, i), parseInt(key.slice(i+1)));
+  state.swipeTipDone = 2; // learnt it: the hint goes (saved with the change below)
+  if(dx > 0) delEntry(key.slice(0, i), parseInt(key.slice(i+1)));
+  else repeatEntry(key.slice(0, i), parseInt(key.slice(i+1)));
 }
-$('section[data-screen="today"]').addEventListener('pointerup', endSwipe);
-$('section[data-screen="today"]').addEventListener('pointercancel', e => endSwipe(e, false));
-$('section[data-screen="today"]').addEventListener('lostpointercapture', e => endSwipe(e, false));
+// today's card and the day sheet
+[$('section[data-screen="today"]'), $('#dayPanel')].forEach(box=>{
+  box.addEventListener('pointerdown', startSwipe);
+  box.addEventListener('pointermove', moveSwipe);
+  box.addEventListener('pointerup', endSwipe);
+  box.addEventListener('pointercancel', e => endSwipe(e, false));
+  box.addEventListener('lostpointercapture', e => endSwipe(e, false));
+  // the tap that ends a swipe must not also open the editor
+  box.addEventListener('click', e=>{ if(swipeJustEnded){ e.stopPropagation(); e.preventDefault(); } }, true);
+});
 window.addEventListener('blur', ()=> endSwipe(null, false));
-// the tap that ends a swipe must not also open the editor
-$('section[data-screen="today"]').addEventListener('click', e=>{ if(swipeJustEnded){ e.stopPropagation(); e.preventDefault(); } }, true);
 
 // first run: nothing set up yet, so Today asks for the three things a cycle needs
 function isFresh(){ const m = cur(); return !m.endDate && !m.startAmt && !state.history.length; }
