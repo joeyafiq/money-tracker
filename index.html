@@ -478,6 +478,8 @@
   .dd-num small{font-size:24px; font-weight:600; color:var(--muted); margin-right:5px; letter-spacing:0;}
   .dd-num.pos{color:var(--good);}
   .dd-title{font-size:13px; font-weight:600; color:var(--muted); margin:24px 0 4px;}
+  .goal-line{margin:14px 0 0; font-size:15px; line-height:1.45; text-wrap:pretty;}
+  .goal-done{color:var(--good); font-weight:600;}
   .dd-wide{width:100%; min-height:48px; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:6px;}
   .dd-wide svg.i{width:18px; height:18px;}
   .fs-panel .debt-pay input[data-money]{flex:1; width:auto;}
@@ -635,6 +637,7 @@
     <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3.5 13.8 10l6.2 2-6.2 2L12 20.5 10.2 14 4 12l6.2-2z"/></symbol>
     <symbol id="i-trend" viewBox="0 0 24 24"><path d="m4 16 5-5 4 3 7-7"/><path d="M15 7h5v5"/></symbol>
     <symbol id="i-box" viewBox="0 0 24 24"><path d="M4 8 12 4l8 4v8l-8 4-8-4z"/><path d="M4 8l8 4 8-4M12 12v8"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 4.5h11l-2.5 4 2.5 4H6"/></symbol>
     <symbol id="i-alarm" viewBox="0 0 24 24"><circle cx="12" cy="13" r="7"/><path d="M12 9.5V13l2 1.5M5 4 3 6M19 4l2 2"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></symbol>
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7 9l5-5 5 5M5 20h14"/></symbol>
@@ -815,6 +818,7 @@
   <div class="fs-panel fs-list" id="recurPanel" hidden><div id="recurList"></div></div>
   <div class="fs-panel fs-list" id="topupPanel" hidden><div id="topupList"></div></div>
   <div class="fs-panel fs-list" id="limitsPanel" hidden><div id="targetList"></div></div>
+  <div class="fs-panel fs-list" id="goalPanel" hidden></div>
   <div class="fs-panel fs-list" id="tplPanel" hidden><p class="sub" style="font-size:13px; padding-top:6px;">They show as one-tap buttons when you add an expense.</p><div id="templateList"></div></div>
   <div class="fs-panel fs-list" id="setupPanel" hidden>
     <div class="month-head">
@@ -891,6 +895,17 @@
     <p class="sub step-help">With a due day, Today reminds you 3 days before.</p>
     <button class="btn-primary save" id="confirmRecur">Save bill</button>
     <button type="button" class="sheet-delete" data-fsdel hidden>Delete this bill</button>
+  </div>
+  <div class="fs-panel" id="goalForm" hidden>
+    <label for="goalName">Saving for</label>
+    <input type="text" class="field" id="goalName" placeholder="e.g. Raya, new phone" autocomplete="off" maxlength="40">
+    <label for="goalAmt">Goal (RM)</label>
+    <input type="text" inputmode="numeric" autocomplete="off" data-money id="goalAmt" placeholder="0.00">
+    <label for="goalDate">Needed by, optional</label>
+    <input type="date" id="goalDate">
+    <p class="sub step-help" id="goalNote" aria-live="polite"></p>
+    <button class="btn-primary save" id="confirmGoal">Save goal</button>
+    <button type="button" class="sheet-delete" data-fsdel hidden>Delete this goal</button>
   </div>
   <div class="fs-panel" id="topupForm" hidden>
     <label for="topupNote">What is it</label>
@@ -1258,6 +1273,7 @@ const LEGACY_MASA = {'Pagi':'Morning','Tengahari':'Noon','Malam':'Night'};
   if(!state.templates) state.templates = [];
   if(!state.debts) state.debts = [];
   if(!state.recurring) state.recurring = [];
+  if(state.goal && !(state.goal.amt > 0)) state.goal = null;
   if(!state.lastCat) state.lastCat = CATEGORIES[0];
   if(!state.lastMasa) state.lastMasa = MASA[0];
   if(!m.endDate && m.startDate && m.numDays){
@@ -1291,6 +1307,25 @@ function movedOn(m, dateStr){ return (m.savingsMoves || []).reduce((s, x) => s +
 function surplusOffer(carry, base){ return base > 0 && carry >= base ? Math.floor(carry) : 0; }
 // what a new cycle keeps reserved: last cycle's reserve, minus anything spent out of it
 function carriedSavings(leftover, prev){ return Math.min(Math.max(leftover, 0), reserved(prev)); }
+// what the next cycle sets aside: the standing target, unless the goal asked for a new one from next payday
+function nextTarget(m){ return state.goal && state.goal.nextSave > 0 ? state.goal.nextSave : (m.savingsTarget || 0); }
+// a goal is a target for the savings you already keep. With a date: whole ringgit to set aside on each
+// payday up to it. Without one: the payday that reaches it at `target` a cycle
+function goalPlan(goal, saved, nextPay, target){
+  const left = Math.max(Math.round((goal.amt - saved) * 100) / 100, 0);
+  const o = { left, pct: Math.min(Math.max(Math.floor(saved / goal.amt * 100 + 1e-9), 0), 100), n: 0, need: 0, eta: null };
+  if(!left || !nextPay) return o;
+  if(goal.date){
+    while(o.n < 600 && addMonthStr(nextPay, o.n) <= goal.date) o.n++;
+    o.need = o.n ? Math.ceil(left / o.n) : 0;
+  } else if(target > 0){
+    o.n = Math.ceil(left / target);
+    if(o.n <= 600) o.eta = addMonthStr(nextPay, o.n - 1);
+  }
+  return o;
+}
+// savings that would really be kept if the cycle ended now (overspending eats into them)
+function savedNow(){ return carriedSavings(monthBalance(cur()), cur()); }
 
 // the Settings fields show the current cycle; refreshed after a new cycle or a newer copy from the account
 function syncInputs(){
@@ -1753,7 +1788,8 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   state.current = freshMonth(nmAmt, nmDate, nmEndDate, leftover);
   // limits and the savings target are standing choices, so they follow into the new cycle
   state.current.categoryTargets = Object.assign({}, prev.categoryTargets || {});
-  state.current.savingsTarget = prev.savingsTarget || 0;
+  state.current.savingsTarget = nextTarget(prev);
+  if(state.goal) delete state.goal.nextSave;
   // what was actually kept aside last cycle stays reserved, so savings build up
   // instead of turning into next cycle's daily budget
   state.current.savingsCarried = carriedSavings(leftover, prev);
@@ -1914,6 +1950,9 @@ const FORMS = {
   topup: { panel:'topupForm', add:'Add extra income', edit:'Edit income', btn:'confirmTopup', label:'Add income',
     find: k => (cur().extraIncome||[])[k], del: k => delTopup(k),
     fields: t => ({ topupNote: t ? t.note : '', topupAmt: t ? moneyStr(t.amt) : '' }) },
+  goal: { panel:'goalForm', add:'Set a savings goal', edit:'Edit goal', btn:'confirmGoal', label:'Save goal',
+    find: () => state.goal, del: () => delGoal(),
+    fields: g => ({ goalName: g ? g.name : '', goalAmt: g ? moneyStr(g.amt) : '', goalDate: g ? g.date || '' : '' }) },
   tpl: { panel:'templateForm', add:'Add a shortcut', edit:'Edit shortcut', btn:'confirmTemplate', label:'Save shortcut',
     find: k => (state.templates||[])[k], del: k => delTemplate(k),
     fields: t => ({ tplItem: t ? t.item : '', tplAmt: t ? moneyStr(t.amt) : '', tplCat: t ? t.cat : CATEGORIES[0], tplMasa: t && t.masa ? t.masa : MASA[0] }) },
@@ -1925,6 +1964,7 @@ function openListForm(kind, key){
   Object.entries(F.fields(item)).forEach(([id, v]) => { $('#' + id).value = v; });
   $('#' + F.btn).textContent = item ? 'Save changes' : F.label;
   $('#' + F.panel + ' [data-fsdel]').hidden = !item;
+  if(kind === 'goal') renderGoalNote();
   openForm(F.panel, item ? F.edit : F.add);
 }
 function editing(kind){ return formEdit && formEdit.kind === kind ? FORMS[kind].find(formEdit.key) : null; }
@@ -1932,6 +1972,64 @@ document.querySelectorAll('[data-fsdel]').forEach(b => b.addEventListener('click
   const e = formEdit; formEdit = null; closeSheet();
   if(e) FORMS[e.kind].del(e.key); // asks first, then deletes
 }));
+// ---- savings goal: one at a time, measured against all the savings you keep
+function longDate(d){ return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }); }
+function paydays(n){ return n + ' payday' + (n === 1 ? '' : 's'); }
+function goalLine(g, p){
+  if(!p.left) return 'You have it all.';
+  if(!cur().endDate) return 'Set your next payday in Settings to see how much to save each time.';
+  if(g.date){
+    if(g.date < todayStr()) return 'The date has passed. Pick a new one to see how much to save.';
+    if(!p.n) return `No payday by ${longDate(g.date)}. Pick a later date, or move money to savings from Today.`;
+    return `Set aside <b>${fmt(p.need)}</b> each payday, ${paydays(p.n)} to go by ${longDate(g.date)}.`;
+  }
+  if(p.eta) return `At ${fmt(nextTarget(cur()))} each payday, you reach it on <b>${longDate(p.eta)}</b>.`;
+  return 'Add a date to see how much to save each payday.';
+}
+function renderGoalNote(){
+  const amt = parseFloat($('#goalAmt').value) || 0, g = { amt, date: $('#goalDate').value };
+  const have = savedNow();
+  $('#goalNote').innerHTML = amt > 0 ? `You have ${fmt(have)} saved now. ` + goalLine(g, goalPlan(g, have, cur().endDate, nextTarget(cur()))) : 'All the savings you keep count towards it.';
+}
+['goalAmt', 'goalDate'].forEach(id => ['input', 'change'].forEach(ev => $('#' + id).addEventListener(ev, renderGoalNote)));
+$('#confirmGoal').addEventListener('click', ()=>{
+  const name = $('#goalName').value.trim(), amt = parseFloat($('#goalAmt').value), date = $('#goalDate').value;
+  const was = editing('goal');
+  if(!name){ toast('Give it a name'); return; }
+  if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
+  if(date && date <= todayStr() && !(was && was.date === date)){ toast('Pick a date after today'); return; }
+  formEdit = null;
+  state.goal = Object.assign(was || {}, { name, amt, date });
+  saveState(); render(); closeSheet(); // back to the goal, which shows the result
+});
+function delGoal(){
+  const gone = state.goal; if(!gone) return;
+  state.goal = null; saveState(); render();
+  toast('Deleted the ' + gone.name + ' goal', 'Undo', ()=>{ state.goal = gone; saveState(); render(); });
+}
+function renderGoal(){
+  const g = state.goal, box = $('#goalPanel');
+  if(!g){ box.innerHTML = emptyState('i-flag', 'Save for something', 'Pick an amount and a date, and see how much to set aside each payday.', 'goal', 'Set a goal'); return; }
+  const m = cur(), have = savedNow(), next = nextTarget(m), p = goalPlan(g, have, m.endDate, next);
+  const planned = g.nextSave > 0 && g.nextSave !== (m.savingsTarget || 0);
+  box.innerHTML = `
+    <div class="hero-label">${esc(g.name)}${p.left ? ', saved so far' : ', reached'}</div>
+    <div class="dd-num${p.left ? '' : ' pos'}"><small>RM</small>${have.toFixed(2)}</div>
+    <div class="sub">${p.pct}% of ${fmt(g.amt)}${p.left ? ' · ' + fmt(p.left) + ' to go' : ''}</div>
+    <div class="debt-prog" role="img" aria-label="${p.pct}% saved"><div style="width:${p.pct}%"></div></div>
+    <p class="goal-line">${p.left ? goalLine(g, p) : 'When you spend it, lower your savings in Settings by the same amount.'}</p>
+    ${p.need > next ? `<button class="btn-primary save" id="goalApply">Set aside ${fmt(p.need)} from next payday</button>
+      <p class="sub step-help">You set aside ${fmt(next)} now. This cycle's daily budget stays the same.</p>`
+    : planned ? `<p class="sub step-help">${fmt(g.nextSave)} will be set aside from next payday, instead of ${fmt(m.savingsTarget || 0)}.</p><button class="btn-ghost dd-wide" id="goalUnapply">Keep ${fmt(m.savingsTarget || 0)} instead</button>`
+    : p.need ? `<p class="sub step-help">You already set aside ${fmt(next)} each payday, so you're on track.</p>` : ''}
+    <button class="btn-ghost dd-wide" data-edit="goal:0">Edit goal</button>`;
+}
+$('#goalPanel').addEventListener('click', e=>{
+  const g = state.goal, b = e.target.closest('#goalApply, #goalUnapply'); if(!g || !b) return;
+  // no toast: the panel shows the result and the way back, and a toast would cover its buttons
+  if(b.id === 'goalApply') g.nextSave = goalPlan(g, savedNow(), cur().endDate, 0).need; else delete g.nextSave;
+  saveState(); render(); $('#fsheet').focus({ preventScroll:true });
+});
 // a category's limit: tap its row on Money
 let limitCat = null;
 function openLimit(c){
@@ -1991,7 +2089,7 @@ function openNewCycle(){
 }
 function renderNewCycleSum(){
   const m = cur(), pay = parseFloat($('#nmAmt').value) || 0, start = $('#nmDate').value, end = $('#nmEndDate').value;
-  const left = monthBalance(m), keep = carriedSavings(left, m), saved = (m.savingsTarget || 0) + keep;
+  const left = monthBalance(m), keep = carriedSavings(left, m), saved = nextTarget(m) + keep;
   const days = start && end && end > start ? cycleDays(start, end) : 0;
   $('#nmSum').innerHTML = setupSummary({ pay, carried: left, extra: 0, total: pay + left, saved, days, perDay: days ? (pay + left - saved) / days : 0 });
   const bills = state.recurring || [], billSum = bills.reduce((s,r)=> s + r.amt, 0);
@@ -2001,7 +2099,7 @@ function renderNewCycleSum(){
 }
 ['nmAmt', 'nmDate', 'nmEndDate'].forEach(id => $('#' + id).addEventListener(id === 'nmAmt' ? 'input' : 'change', renderNewCycleSum));
 // lists that open in the form sheet from a row on Money or Settings, and what their + adds
-const LIST_TITLE = { debtsList:'Debts', recurPanel:'Recurring bills', topupPanel:'Extra income', limitsPanel:'Category limits', tplPanel:'Quick add shortcuts', setupPanel:'Pay, dates and savings' };
+const LIST_TITLE = { debtsList:'Debts', recurPanel:'Recurring bills', topupPanel:'Extra income', limitsPanel:'Category limits', goalPanel:'Savings goal', tplPanel:'Quick add shortcuts', setupPanel:'Pay, dates and savings' };
 const LIST_ADD = { debtsList: ()=> openForm('debtForm', 'Add a debt'), recurPanel: ()=> openListForm('recur'), topupPanel: ()=> openListForm('topup'), tplPanel: ()=> openListForm('tpl') };
 let fsBack = null; // the list a form was opened from: Save and the close button go back to it
 function showPanel(id, title){
@@ -2029,8 +2127,10 @@ function renderMoneyNav(){
   const spentOn = c => m.days.reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
   const over = limited.filter(c => spentOn(c) > tg[c]).length, close = limited.filter(c => spentOn(c) <= tg[c] && spentOn(c) >= tg[c] * 0.8).length;
   const row = (list, icon, title, sub, val, cls) => `<button class="list-row nav-row" data-list="${list}"><span class="ico" aria-hidden="true"><svg class="i"><use href="#${icon}"/></svg></span><span class="nr-main">${title}<span class="sub${cls ? ' ' + cls : ''}">${sub}</span></span>${val ? `<span class="nr-val">${val}</span>` : ''}<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+  const g = state.goal, gp = g && goalPlan(g, savedNow(), m.endDate, 0);
   $('#moneyNav').innerHTML =
-      row('debtsList', 'i-wallet', 'Debts', debts.length ? open + ' open' + (debts.length > open ? ' · ' + (debts.length - open) + ' settled' : '') : 'None yet', owe > 0 ? fmt(owe) : '')
+      row('goalPanel', 'i-flag', 'Savings goal', g ? esc(g.name) + (gp.left ? ' · ' + fmt(gp.left) + ' to go' : ' · reached') : 'None yet', g ? gp.pct + '%' : '', g && !gp.left ? 'goal-done' : '')
+    + row('debtsList', 'i-wallet', 'Debts', debts.length ? open + ' open' + (debts.length > open ? ' · ' + (debts.length - open) + ' settled' : '') : 'None yet', owe > 0 ? fmt(owe) : '')
     + row('recurPanel', 'i-bill', 'Recurring bills', recurs.length ? recurs.length + ' a cycle' : 'None yet', recurs.length ? fmt(recurs.reduce((s,r)=> s + r.amt, 0)) : '')
     + row('topupPanel', 'i-trend', 'Extra income', inc.length ? inc.length + ' this cycle' : 'None this cycle', inc.length ? fmt(inc.reduce((s,t)=> s + t.amt, 0)) : '')
     + row('limitsPanel', 'i-alarm', 'Category limits', limited.length ? limited.length + ' set' + (over ? ' · ' + over + ' over' : close ? ' · ' + close + ' close to limit' : '') : 'None set', '', over ? 'lim-over' : close ? 'lim-close' : '');
@@ -2799,6 +2899,7 @@ function render(){
   renderHeat();
   renderWelcome();
   renderMoneyNav();
+  renderGoal();
   $('#cyclesEmpty').hidden = state.history.length > 0;
   if(!state.history.length) $('#cyclesEmpty').innerHTML = emptyState('i-clock', 'Your first cycle', 'Past cycles and how each one compares show here after your first payday.');
   $('#tplLine').textContent = (state.templates || []).length ? state.templates.length + ' saved' : 'None yet';
@@ -3127,7 +3228,7 @@ function moveSurplus(amt){
   const m = cur(), move = { date: todayStr(), amt };
   m.savingsMoves = (m.savingsMoves || []).concat(move);
   saveState(); render();
-  cheer(`<b>${fmt(amt)} saved</b><br>${fmt(reserved(m))} kept in total`);
+  cheer(`<b>${fmt(amt)} saved</b><br>${fmt(reserved(m))} kept in total${state.goal ? ' · ' + esc(state.goal.name) + ' ' + goalPlan(state.goal, savedNow(), null, 0).pct + '%' : ''}`);
   toast('Moved ' + fmt(amt) + ' to savings', 'Undo', ()=>{
     m.savingsMoves = (m.savingsMoves || []).filter(x => x !== move);
     $('#cheer').hidden = true;
