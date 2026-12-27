@@ -98,6 +98,12 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('cycleCountdown no payday set', w.cycleCountdown(-1, ''), '');
 
   // Settings' money split: nothing until there is pay and a date range; to spend = total minus savings
+  eq('paydayPicks soonest first', w.paydayPicks('2026-12-27').map(p => p.join(' ')).join(', '), 'End of month 2026-12-31, The 1st 2027-01-01, The 25th 2027-01-25, In a month 2027-01-27');
+  eq('paydayPicks on the 31st', w.paydayPicks('2027-01-31').map(p => p[1]).join(','), '2027-02-01,2027-02-25,2027-02-28');
+  eq('paydayPicks on the 25th skips today', w.paydayPicks('2026-11-25').map(p => p[1]).join(','), '2026-11-30,2026-12-01,2026-12-25');
+  const slabText = o => w.setupSlab(o).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
+  eq('setupSlab splits the money', slabText({ label:'L', pay:800, total:1168.4, saved:400, bills:0, days:31, perDay:24.79 }), '|L|RM|24.79|a day for 31 days|To spend|RM768.40|Kept as savings|RM400|');
+  eq('setupSlab short', slabText({ label:'L', pay:100, total:100, saved:80, bills:50, days:10, perDay:-3 }).includes('Savings and bills are RM30 more than this cycle\'s money.'), true);
   eq('setupSummary empty without pay', w.setupSummary({ pay:0, carried:0, extra:0, total:0, saved:0, days:31, perDay:0 }), '');
   const sumText = w.setupSummary({ pay:800, carried:368.4, extra:0, total:1168.4, saved:400, days:31, perDay:24.79 }).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   eq('setupSummary rows', sumText, '|How your money is split|Pay|RM800|Left over from last cycle|RM368.40|Total this cycle|RM1168.40|Kept as savings|−RM400|To spend|RM768.40|Starting daily budget, 31 days|RM24.79|');
