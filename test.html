@@ -191,6 +191,15 @@ document.getElementById('app').addEventListener('load', ()=>{
   // heatmap steps against a RM75 day
   eq('heatLevel steps', [0, 20, 60, 90].map(v => w.heatLevel(v, 75)), ['none', 'l1', 'l2', 'over']);
 
+  // savings goal: paydays up to the date (the date itself counts), rounded up to whole ringgit
+  const gp = (g, saved, pay, t) => { const p = w.goalPlan(g, saved, pay, t); return [p.left, p.pct, p.n, p.need, p.eta]; };
+  eq('goalPlan splits what is left over the paydays', gp({ amt:1500, date:'2027-03-25' }, 500, '2026-12-25', 200), [1000, 33, 4, 250, null]);
+  eq('goalPlan rounds up to whole ringgit', gp({ amt:1000, date:'2027-02-28' }, 0, '2026-12-28', 0), [1000, 0, 3, 334, null]);
+  eq('goalPlan no payday before the date', gp({ amt:1000, date:'2026-12-20' }, 0, '2026-12-25', 0), [1000, 0, 0, 0, null]);
+  eq('goalPlan without a date says when', gp({ amt:1500 }, 500, '2026-12-25', 300), [1000, 33, 4, 0, '2027-03-25']);
+  eq('goalPlan reached', gp({ amt:500, date:'2027-03-25' }, 620, '2026-12-25', 200), [0, 100, 0, 0, null]);
+  eq('goalPlan one sen short is not 100%', gp({ amt:500 }, 499.99, '2026-12-25', 0), [0.01, 99, 0, 0, null]);
+
   const h = document.createElement('h2');
   h.className = failed ? 'fail' : 'pass';
   h.textContent = failed ? failed + ' failed' : 'All passed';
