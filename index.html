@@ -159,10 +159,6 @@
   .hdr-btn + .arrow{margin-left:10px !important;}
   #addDayBtn{display:none;}
   .month-title{font-weight:700; font-size:16px;}
-  .hist-item{padding:10px 0; border-bottom:1px solid var(--line); font-size:13px;}
-  .hist-item:last-child{border-bottom:none;}
-  .hist-top{display:flex; justify-content:space-between; font-weight:600; margin-bottom:3px;}
-  .hist-sub{color:var(--muted); font-size:12px;}
   .modal-overlay{
     position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center;
     padding:24px; z-index:100;
@@ -228,8 +224,26 @@
   .debt-item .chev{width:16px; height:16px; color:var(--muted);}
   .debt-item .debt-prog{margin:8px 0 2px;}
   .group-title{font-size:13px; font-weight:600; color:var(--muted); margin:24px 4px 8px;}
-  .hist-head{margin-bottom:12px;}
+  .hist-head{margin-bottom:12px; min-height:140px;} /* the same height in every view, so nothing jumps */
   .hist-head .hero-num{font-size:48px;}
+  .hist-head .hero-num.long{font-size:40px;}
+  .hh-word{margin-left:8px; font-size:17px; font-weight:600; letter-spacing:0; color:var(--muted);}
+  .hh-word.less{color:var(--good);}
+  .hh-cat{display:flex; align-items:center; gap:18px;}
+  .hh-cat > div{min-width:0;}
+  .hh-cat .hero-num{font-size:40px;}
+  .donut{width:98px; height:98px; flex-shrink:0; transform:rotate(-90deg);}
+  .donut circle{fill:none; stroke-width:16;}
+  /* searching: only the results, until the box is cleared */
+  [data-screen="history"].searching > :not(.title-row):not(#searchCard){display:none !important;}
+  .find-sum{display:flex; justify-content:space-between; padding:12px 0 4px; font-size:13px; color:var(--muted);} .find-sum b{color:var(--ink);}
+  .entry-item.flat{width:100%; background:none; border-radius:0; font-weight:400; text-align:left;}
+  .entry-item.flat:last-child{border-bottom:0;}
+  .entry-item.flat .ename{flex:1; min-width:0;}
+  .entry-item.flat .ename b{display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .heat.spent{background:var(--surface-2); color:var(--ink);}
+  .heat[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--accent);}
+  #cycDay{margin-top:6px;}
   .paybtn{background:none; border:1px solid var(--line); color:var(--muted); border-radius:20px; padding:4px 10px; font-size:12px; font-weight:600;}
   #backupBanner{
     display:none; align-items:center; justify-content:space-between; gap:10px;
@@ -265,13 +279,16 @@
   .del:active, .ename:active{background:var(--line);}
   .eamt{font-weight:600; margin-right:4px;}
   .entry-item.fresh{animation:fadeInEntry .3s ease;}
-  .search-hit{display:flex; justify-content:space-between; gap:10px; font-size:13px; padding:7px 0; border-bottom:1px solid var(--line);}
-  .search-hit:last-child{border-bottom:none;}
   #toast{position:fixed; left:50%; transform:translate(-50%, 20px); bottom:calc(76px + env(safe-area-inset-bottom,0px) + var(--hide-b, 0px));
     background:var(--ink); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:13px; font-weight:600;
     display:flex; align-items:center; gap:12px; max-width:calc(100% - 28px); box-shadow:0 6px 20px rgba(0,0,0,.3);
     opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:150;}
   #toast.show{opacity:1; transform:translate(-50%, 0); pointer-events:auto;}
+  /* how long Undo is still there */
+  #toastBar{position:absolute; left:14px; right:14px; bottom:4px; height:2px; border-radius:8px; background:var(--toast-act); transform-origin:left; transform:scaleX(0);}
+  #toastBar.run{animation:toastRun 6s linear both;}
+  @keyframes toastRun{from{transform:scaleX(1);} to{transform:scaleX(0);}}
+  @media (prefers-reduced-motion: reduce){ #toastBar.run{animation:none;} }
   #toastAct{background:none; color:var(--toast-act); padding:4px 6px; font-size:13px; font-weight:800; min-height:36px;}
 
   /* ---- redesign: tab bar, single-number hero, add-expense sheet, line icons ---- */
@@ -336,7 +353,7 @@
   .cat-main{flex:1; min-width:0; display:grid; gap:6px;}
   .cat-top, .cat-meta{display:flex; justify-content:space-between; gap:10px; font-size:15px;}
   .cat-top b{font-weight:600;}
-  .cat-meta{font-size:12px; color:var(--muted);} .cat-meta .less{color:var(--good);}
+  .cat-meta{font-size:12px; color:var(--muted);} .cat-meta .less{color:var(--good);} .cat-meta .neg{color:var(--warn);}
   .cat-track{display:block; height:6px; border-radius:8px; overflow:hidden; background:var(--line);}
   .cat-track i{display:block; height:100%; border-radius:8px;}
   .cat-row .chev{width:16px; height:16px; color:var(--muted);}
@@ -369,7 +386,10 @@
   .cat-bar span{display:block; height:100%;}
   /* this week as a calendar strip: weekday letter over a date circle tinted by how the day went */
   .week-dots{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:4px; margin:2px 0 8px;}
+  .week-dots{touch-action:pan-y;} /* sideways is ours: earlier weeks of the cycle */
   .week-dots[hidden]{display:none;}
+  .wk-now{position:relative; margin-left:8px; padding:0 2px; background:none; color:var(--ink); font-size:13px; font-weight:600;}
+  .wk-now::before{content:""; position:absolute; inset:-14px -10px;}
   .wd{display:flex; flex-direction:column; align-items:center; gap:6px; font-size:12px; font-weight:500; color:var(--muted);}
   .wd .dot{width:38px; height:38px; border-radius:50%; display:grid; place-items:center; background:var(--surface-2); color:var(--ink);
     font:600 15px/1 ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-variant-numeric:tabular-nums;}
@@ -448,12 +468,17 @@
 
   .list-card{padding:4px 16px;}
   .list-row{display:flex; align-items:center; gap:12px; width:100%; padding:14px 0; background:none; border-radius:0; color:var(--ink); font-size:15px; font-weight:500; text-align:left;}
+  .list-row .theme-seg{margin:-4px 0 -4px auto; width:192px;} .theme-seg button{min-height:38px; padding:0; font-size:13px;}
   .list-row + .list-row{border-top:1px solid var(--line);}
   .list-row svg.i{color:var(--accent);}
   .list-row .sub{display:block; font-size:12px; margin-top:1px;}
   .list-row:active{transform:none; opacity:.6;}
   .list-row svg.chev{margin-left:auto; width:16px; height:16px; color:var(--muted);}
   .nav-row .ico{width:36px; height:36px; background:var(--surface-2);}
+  .nav-row .goal-ico{position:relative; background:none;}
+  .goal-ico .mini{position:absolute; inset:0; width:36px; height:36px; transform:rotate(-90deg);}
+  .goal-ico .mini circle{fill:none; stroke:var(--surface-2); stroke-width:4;} .goal-ico .mini .on{stroke:var(--good); stroke-linecap:round;}
+  .nav-row .goal-ico svg.i{width:15px; height:15px;}
   .nav-row .ico svg.i{width:18px; height:18px; color:var(--ink);}
   .nr-main{flex:1; min-width:0;}
   .nav-row .chev{margin-left:0;}
@@ -791,7 +816,7 @@
   <!-- TODAY -->
   <section data-screen="today">
     <div class="eyebrow" id="todayEyebrow"></div>
-    <div class="week-dots" id="weekDots" role="img"></div>
+    <div class="week-dots" id="weekDots" role="group"></div>
     <div id="backupBanner">
       <span id="backupBannerText"></span>
       <button class="banner-act" id="backupBannerBtn">Back up now</button>
@@ -881,15 +906,15 @@
       <div class="day-chart-foot"><span id="dcStart"></span><span id="dcLine"></span><span id="dcEnd"></span></div>
     </div>
     <div class="card" id="categoryCard" data-hview="cat"></div>
-    <div class="card" id="trendCard" data-hview="cycles" style="display:none;">
-      <div class="month-title card-title">Spending per cycle</div>
+    <div class="card" id="topDaysCard" data-hview="daily" hidden>
+      <div class="month-title card-title">Biggest days</div>
+      <div id="topDays"></div>
+    </div>
+    <div class="card" id="trendCard" data-hview="cycles" hidden>
+      <div class="month-title card-title">Every cycle</div>
       <div id="trendList"></div>
     </div>
     <div class="card" id="cyclesEmpty" data-hview="cycles" hidden></div>
-    <div class="card" id="historyCard" data-hview="cycles" style="display:none;">
-      <div class="month-title card-title">Past cycles</div>
-      <div id="historyList"></div>
-    </div>
   </section>
 
   <!-- MONEY -->
@@ -920,7 +945,7 @@
     </div>
     <h2 class="group-title">Look and help</h2>
     <div class="card list-card">
-      <button class="list-row" id="themeBtn"><svg class="i"><use href="#i-moon"/></svg><span>Appearance<span class="sub" id="themeLabel"></span></span></button>
+      <div class="list-row"><svg class="i"><use href="#i-moon"/></svg><span id="themeLabel">Appearance</span><div class="seg seg-3 theme-seg" id="themeSeg" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-pick="auto">Auto</button><button type="button" data-theme-pick="light">Light</button><button type="button" data-theme-pick="dark">Dark</button></div></div>
       <button class="list-row" id="tourBtn"><svg class="i"><use href="#i-help"/></svg><span>How the app works<span class="sub">A short tour of Today</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div>
   </section>
@@ -991,6 +1016,7 @@
   <div class="fs-panel" id="dayPanel" hidden></div>
   <div class="fs-panel" id="duePanel" hidden></div>
   <div class="fs-panel" id="catPanel" hidden></div>
+  <div class="fs-panel" id="cyclePanel" hidden></div>
   <div class="fs-panel fs-list" id="debtsList" hidden><div class="swipe-list" id="debtList"></div></div>
   <div class="fs-panel fs-list" id="recurPanel" hidden><div class="swipe-list" id="recurList"></div></div>
   <div class="fs-panel fs-list" id="topupPanel" hidden><div class="swipe-list" id="topupList"></div></div>
@@ -1129,7 +1155,7 @@
   </div>
 </section>
 <datalist id="itemSuggest"></datalist>
-<div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" style="display:none;"></button></div>
+<div id="toast" role="status"><span id="toastMsg"></span><button id="toastAct" style="display:none;"></button><i id="toastBar" aria-hidden="true"></i></div>
 
 <div class="modal-overlay" id="confirmModal" style="display:none;">
   <div class="modal-box">
@@ -1181,6 +1207,8 @@ function toast(msg, actionLabel, onAction){
     b.textContent = actionLabel; b.style.display = '';
     b.onclick = ()=>{ t.classList.remove('show'); onAction(); };
   } else { b.style.display = 'none'; b.onclick = null; }
+  const bar = document.getElementById('toastBar');
+  bar.classList.remove('run'); if(actionLabel){ void bar.offsetWidth; bar.classList.add('run'); }
   t.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(()=> t.classList.remove('show'), actionLabel ? 6000 : 2800);
@@ -1229,6 +1257,19 @@ function catTile(c){ return `<span class="ico" style="background:color-mix(in sr
 // one colour per category, reused for its bar and for the dot on each entry
 const CAT_COLOR = {'Food & Drink':'#e0915a','Transport':'#5b9bd5','Bills':'#8f86d8','Essentials':'#4fb3a9',
   'Fun':'#e07fa6','Investment':'#6ba586','Other':'#9a948f'};
+const CHEV = '<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg>';
+// a category's icon, name, amount and bar; extra goes at the right of the small line
+function catLine(c, amt, pct, extra){
+  return `${catTile(c)}<span class="cat-main"><span class="cat-top"><span>${esc(c)}</span><b>${fmt(amt)}</b></span>
+    <span class="cat-track"><i style="background:${catColor(c)}; width:${pct}%"></i></span><span class="cat-meta"><span>${pct}%</span>${extra || ''}</span></span>`;
+}
+function dayTotalOf(d){ return d.entries.reduce((s, e) => s + e.amt, 0); }
+// [category, amount] of some days, biggest first
+function catTotalsOf(days){
+  const by = {};
+  days.forEach(d => d.entries.forEach(e => { const c = e.cat || e.name || 'Other'; by[c] = (by[c] || 0) + e.amt; }));
+  return Object.entries(by).sort((a, b) => b[1] - a[1]);
+}
 function catColor(c){ return CAT_COLOR[c] || '#9a948f'; }
 const MASA = ['Morning','Noon','Night','-'];
 function ymd(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
@@ -2061,6 +2102,7 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
     carriedIn: cur().carriedIn,
     spent: monthSpent(cur()),
     endingBalance: leftover,
+    base: budgetCtx.base, // its daily budget, so its days can still be shown as under or over
     // entries are kept so past cycles stay searchable and comparable.
     // shortcut: all of it lives in localStorage (~100KB a year), trim old cycles if it nears the 5MB cap
     days: cur().days.filter(d => d.entries.length)
@@ -2441,10 +2483,10 @@ function renderMoneyNav(){
   const limited = CATEGORIES.filter(c => tg[c] > 0);
   const spentOn = c => m.days.reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
   const over = limited.filter(c => spentOn(c) > tg[c]).length, close = limited.filter(c => spentOn(c) <= tg[c] && spentOn(c) >= tg[c] * 0.8).length;
-  const row = (list, icon, title, sub, val, cls) => `<button class="list-row nav-row" data-list="${list}"><span class="ico" aria-hidden="true"><svg class="i"><use href="#${icon}"/></svg></span><span class="nr-main">${title}<span class="sub${cls ? ' ' + cls : ''}">${sub}</span></span>${val ? `<span class="nr-val">${val}</span>` : ''}<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+  const row = (list, icon, title, sub, val, cls, ring) => `<button class="list-row nav-row" data-list="${list}"><span class="ico${ring == null ? '' : ' goal-ico'}" aria-hidden="true">${ring == null ? '' : `<svg class="mini" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/>${ring > 0 ? `<circle class="on" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="${ring} 100"/>` : ''}</svg>`}<svg class="i"><use href="#${icon}"/></svg></span><span class="nr-main">${title}<span class="sub${cls ? ' ' + cls : ''}">${sub}</span></span>${val ? `<span class="nr-val">${val}</span>` : ''}<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
   const g = state.goal, gp = g && goalPlan(g, savedNow(), m.endDate, 0);
   $('#moneyNav').innerHTML =
-      row('goalPanel', 'i-flag', 'Savings goal', g ? esc(g.name) + (gp.left ? ' · ' + fmt(gp.left) + ' to go' : ' · reached') : 'None yet', g ? gp.pct + '%' : '', g && !gp.left ? 'goal-done' : '')
+      row('goalPanel', 'i-flag', 'Savings goal', g ? esc(g.name) + (gp.left ? ' · ' + fmt(gp.left) + ' to go' : ' · reached') : 'None yet', g ? gp.pct + '%' : '', g && !gp.left ? 'goal-done' : '', g ? gp.pct : null)
     + row('debtsList', 'i-wallet', 'Debts', debts.length ? open + ' open' + (debts.length > open ? ' · ' + (debts.length - open) + ' settled' : '') : 'None yet', owe > 0 ? fmt(owe) : '')
     + row('recurPanel', 'i-bill', 'Recurring bills', recurs.length ? recurs.length + ' a cycle' : 'None yet', recurs.length ? fmt(recurs.reduce((s,r)=> s + r.amt, 0)) : '')
     + row('topupPanel', 'i-trend', 'Extra income', inc.length ? inc.length + ' this cycle' : 'None this cycle', inc.length ? fmt(inc.reduce((s,t)=> s + t.amt, 0)) : '')
@@ -2453,7 +2495,7 @@ function renderMoneyNav(){
 // History shows one view at a time
 function setHistView(v){
   const h = $('section[data-screen="history"]');
-  h.dataset.view = v;
+  h.dataset.view = v; renderHistHead();
   $('#histSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
   h.classList.remove('enter'); void h.offsetWidth; h.classList.add('enter');
   setTimeout(()=> h.classList.remove('enter'), 900);
@@ -2725,6 +2767,16 @@ function captureOpenWeeks(){
   });
   document.querySelectorAll('#days details[data-day]').forEach(d=>{ openDays[d.dataset.day] = d.open; });
 }
+// the date line over the week strip; an earlier week names itself and offers the way back
+function renderEyebrow(){
+  const m = cur(), today = todayStr(), el = $('#todayEyebrow');
+  // endDate is the day the next pay arrives
+  const toPay = m.endDate ? daysBetweenInclusive(today, m.endDate) - 1 : -1;
+  el.classList.toggle('last', !weekBack && toPay === 1);
+  if(!weekBack){ el.textContent = formatDateMY(today) + cycleCountdown(toPay, m.endDate); return; }
+  const mon = addDaysStr(mondayOf(today), -7 * weekBack);
+  el.innerHTML = `${shortDate(mon)} – ${shortDate(addDaysStr(mon, 6))} · ${weekBack === 1 ? 'last week' : weekBack + ' weeks ago'}<button type="button" class="wk-now" id="wkNow">This week</button>`;
+}
 let shownDay = ''; // the date on screen
 function render(){
   const m = cur();
@@ -2898,10 +2950,7 @@ function render(){
 
   moreStatsOpen = !!(document.querySelector('#summaryCard .more-stats') || {}).open;
   limitsOpen = !!(document.querySelector('#targetList details') || {}).open;
-  // endDate is the day the next pay arrives
-  const toPay = m.endDate ? daysBetweenInclusive(todayS, m.endDate) - 1 : -1;
-  $('#todayEyebrow').textContent = formatDateMY(todayS) + cycleCountdown(toPay, m.endDate);
-  $('#todayEyebrow').classList.toggle('last', toPay === 1);
+  renderEyebrow();
   $('#daysNote').textContent = (m.startDate && m.endDate && m.numDays > 0)
     ? ('Your last spending day is ' + formatDateMY(addDaysStr(m.startDate, m.numDays - 1)) + '. Payday starts your next cycle.')
     : 'Pick both dates to see how many days this pay has to last.';
@@ -2958,10 +3007,7 @@ function render(){
     : '<div class="month-title" style="font-size:15px; margin-bottom:10px;">By category</div>' +
       catEntries.map(([c,amt])=>{
         const pct = catGrand>0 ? Math.round(amt/catGrand*100) : 0;
-        return `<button type="button" class="cat-row" data-cat="${esc(c)}">${catTile(c)}<span class="cat-main">
-          <span class="cat-top"><span>${esc(c)}</span><b>${fmt(amt)}</b></span>
-          <span class="cat-track"><i style="background:${catColor(c)}; width:${pct}%"></i></span>
-          <span class="cat-meta"><span>${pct}%</span>${vsPrev(c)}</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+        return `<button type="button" class="cat-row" data-cat="${esc(c)}">${catLine(c, amt, pct, vsPrev(c))}${CHEV}</button>`;
       }).join('');
 
   // highlight: most and least expensive logged day (days with at least one entry)
@@ -3173,47 +3219,19 @@ function render(){
     }).join('');
 
 
-  const trendCard = $('#trendCard');
-  const trendMonths = state.history.map(h=>({label:h.label, spent:h.spent}));
-  trendMonths.unshift({label:'Cycle '+state.monthNum+' (current)', spent:totalSpent, now:true});
-  if(trendMonths.length > 1){
-    trendCard.style.display = 'block';
-    const maxSpent = Math.max(...trendMonths.map(x=>x.spent), 1);
-    $('#trendList').innerHTML = trendMonths.map(x=>{
-      const pct = Math.round(x.spent/maxSpent*100);
-      return `<div style="margin-bottom:10px;">
-        <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
-          <span>${esc(x.label)}</span><span class="stat-val" style="font-size:13px;">${fmt(x.spent)}</span>
-        </div>
-        <div style="background:var(--line); border-radius:8px; height:7px; overflow:hidden;">
-          <div style="background:${x.now ? 'var(--ink)' : 'var(--muted)'}; width:${pct}%; height:100%;"></div>
-        </div>
-      </div>`;
-    }).join('');
-  } else {
-    trendCard.style.display = 'none';
-  }
+  // every cycle in one list, newest first; a finished one opens
+  const most = Math.max(...state.history.map(h => h.spent), totalSpent, 1);
+  const cycRow = (name, spent, left, right) => `<span class="cat-main"><span class="cat-top"><span>${name}</span><b>${fmt(spent)}</b></span>
+    <span class="cat-track"><i style="background:${right == null ? 'var(--ink)' : 'var(--muted)'}; width:${Math.round(spent / most * 100)}%"></i></span>
+    <span class="cat-meta"><span>${left}</span>${right || ''}</span></span>`;
+  $('#trendCard').hidden = !state.history.length;
+  $('#trendList').innerHTML = `<div class="cat-row">${cycRow('Cycle ' + state.monthNum, totalSpent, 'This cycle so far', null)}</div>`
+    + state.history.map((h, i) => `<button type="button" class="cat-row" data-cyc="${i}">${cycRow(esc(h.label), h.spent, cycleRange(h),
+      `<span class="${h.endingBalance >= 0 ? 'less' : 'neg'}">${h.endingBalance >= 0 ? fmt(h.endingBalance) + ' left over' : fmt(-h.endingBalance) + ' over'}</span>`)}${CHEV}</button>`).join('');
 
   // rebuilding the day list resets scroll; put the user back where they were
   requestAnimationFrame(()=>{ $('#scroller').scrollTop = scrollY; });
   freshKey = null;
-
-  const histCard = $('#historyCard');
-  const histList = $('#historyList');
-  if(state.history.length > 0){
-    histCard.style.display = 'block';
-    histList.innerHTML = state.history.map(h => `
-      <div class="hist-item">
-        <div class="hist-top">
-          <span>${esc(h.label)}</span>
-          <span class="${h.endingBalance>=0?'pos':'neg'}">${h.endingBalance >= 0 ? fmt(h.endingBalance) + ' left over' : fmt(-h.endingBalance) + ' over'}</span>
-        </div>
-        <div class="hist-sub">${shortDate(h.startDate)} – ${shortDate(addDaysStr(h.startDate, (h.numDays||1) - 1))} · pay ${fmt(h.income)}${h.carriedIn>0 ? ' + ' + fmt(h.carriedIn) + ' carried over' : ''} · spent ${fmt(h.spent)}</div>
-      </div>
-    `).join('');
-  } else {
-    histCard.style.display = 'none';
-  }
 
   renderDue();
   renderSuggest();
@@ -3399,7 +3417,8 @@ function weekDots(days, monday, today, base){
   });
 }
 function renderWeekDots(today){
-  const box = $('#weekDots'), monday = mondayOf(today);
+  weekBack = Math.min(weekBack, weeksBehind());
+  const box = $('#weekDots'), monday = addDaysStr(mondayOf(today), -7 * weekBack);
   const states = isFresh() ? [] : weekDots(cur().days, monday, today, budgetCtx.base);
   const words = { under:'under budget', over:'over budget', today:'today', future:'still to come', out:'outside this cycle' };
   box.hidden = !states.some(s => s !== 'out');
@@ -3407,8 +3426,47 @@ function renderWeekDots(today){
     const inner = `${'MTWTFSS'[i]}<span class="dot">${Number(date.slice(8))}</span>`, cls = `wd ${s}${date === today ? ' is-today' : ''}`;
     return s === 'future' || s === 'out' ? `<span class="${cls}">${inner}</span>`
       : `<button type="button" class="${cls}" data-jump="${date}" aria-label="${formatDateMY(date)}, ${words[s]}. Show this day">${inner}</button>`; }).join('');
-  box.setAttribute('aria-label', 'This week: ' + states.map((s, i) => DOW[(i + 1) % 7] + ' ' + words[s]).join(', '));
+  renderEyebrow();
+  box.setAttribute('aria-label', (weekBack ? 'Week of ' + shortDate(monday) : 'This week') + ': ' + states.map((s, i) => DOW[(i + 1) % 7] + ' ' + words[s]).join(', '));
 }
+// swipe the strip right for the weeks before, back to the one this cycle began in; left comes forward
+var weekBack = 0;
+function weeksBehind(){
+  const m = cur(), t = todayStr();
+  return m.startDate && m.startDate < t ? Math.round((daysBetweenInclusive(mondayOf(m.startDate), mondayOf(t)) - 1) / 7) : 0;
+}
+function setWeek(n){
+  const to = Math.max(0, Math.min(n, weeksBehind())), dir = to > weekBack ? -1 : 1;
+  if(to === weekBack) return;
+  weekBack = to; renderWeekDots(todayStr());
+  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('#weekDots').animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 240, easing: 'cubic-bezier(.2,.9,.2,1)' });
+}
+(function weekSwipe(){
+  const box = $('#weekDots'); let w = null, dragged = false;
+  box.addEventListener('pointerdown', e => { if(e.isPrimary){ w = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false, t: e.timeStamp }; dragged = false; } });
+  box.addEventListener('pointermove', e => {
+    if(!w || e.pointerId !== w.id) return;
+    const dx = e.clientX - w.x, dy = e.clientY - w.y;
+    if(!w.on){
+      if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ w = null; return; }
+      if(Math.abs(dx) < 10) return;
+      w.on = dragged = true; try{ box.setPointerCapture(e.pointerId); }catch(err){}
+    }
+    w.dx = dx;
+    const can = dx > 0 ? weekBack < weeksBehind() : weekBack > 0; // nothing further that way: it resists
+    box.style.transform = `translateX(${can ? dx : Math.sign(dx) * Math.min(Math.abs(dx) * .15, 20)}px)`;
+  });
+  const end = commit => e => {
+    if(!w || e.pointerId !== w.id) return;
+    const { dx, on, t } = w; w = null; box.style.transform = '';
+    if(on && commit && (Math.abs(dx) > 60 || (Math.abs(dx) > 25 && Math.abs(dx) / Math.max(1, e.timeStamp - t) > .5))) setWeek(weekBack + (dx > 0 ? 1 : -1));
+    if(on) setTimeout(()=>{ dragged = false; }, 50);
+  };
+  box.addEventListener('pointerup', end(true)); box.addEventListener('pointercancel', end(false));
+  box.addEventListener('click', e => { if(dragged){ e.stopPropagation(); e.preventDefault(); } }, true); // a drag is not a tap on a day
+})();
+$('#todayEyebrow').addEventListener('click', e => { if(e.target.closest('#wkNow')) setWeek(0); });
 // scroll to a day's card (opening its week in the cycle list) and flash its outline
 function jumpToDay(date){
   if(date !== todayStr()) $('#monthAccordion').open = true;
@@ -3529,16 +3587,76 @@ function renderStreakAndRecap(streak){
   box.onclick = ()=>{ state.recapSeen = monday; saveState(); box.hidden = true; showTab('history'); setHistView('daily'); };
 }
 
+// History's slab answers the question of the view under it
+function renderHistHead(){
+  const m = cur(), today = todayStr(), hh = $('#histHead'), view = $('section[data-screen="history"]').dataset.view;
+  hh.hidden = !m.startDate || !m.days.length; if(hh.hidden) return;
+  const past = m.days.filter(d => d.date <= today), gone = past.length, ended = m.endDate && today >= m.endDate;
+  const spent = m.days.reduce((s, d) => s + dayTotalOf(d), 0), name = 'Cycle ' + state.monthNum;
+  const show = (label, n, sub, word) => `<div class="hero-label">${label}</div><div class="hero-num${bare(n).length > 7 ? ' long' : ''}"><small>RM</small>${bare(n)}${word || ''}</div><div class="hero-sub">${sub}</div>`;
+  const total = () => show(name + (ended ? '' : ' so far'), spent, `${ended ? m.days.length + ' days' : 'Day ' + gone + ' of ' + m.days.length}${gone ? ` · <b>${fmt(spent / gone)}</b> a day on average` : ''}`);
+  const cats = catTotalsOf(m.days), h = state.history[0];
+  const own = past.reduce((s, d) => s + daySpend(d.entries), 0), avg = own / (gone || 1), base = budgetCtx.base;
+  // bills that log themselves have their own money, so the average leaves them out like the budget does
+  if(view === 'daily' && own > 0) hh.innerHTML = show('A day on average' + (spent - own > 0.005 ? ', without automatic bills' : ''), avg,
+    base > 0 ? `<b>${fmt(Math.abs(base - avg))}</b> ${avg <= base ? 'under' : 'over'} your daily budget` : `over ${gone} day${gone === 1 ? '' : 's'}`);
+  else if(view === 'cat' && cats.length){
+    let at = 0;
+    const arcs = cats.map(([c, v]) => { const p = v / spent * 100, o = at; at += p;
+      return `<circle cx="50" cy="50" r="42" pathLength="100" stroke="${catColor(c)}" stroke-dasharray="${cats.length > 1 ? Math.max(p - 1.5, .8) : 100} 100" stroke-dashoffset="${-o}"/>`; }).join('');
+    hh.innerHTML = `<div class="hh-cat"><svg class="donut" viewBox="0 0 100 100" aria-hidden="true">${arcs}</svg><div>${show('Most on ' + esc(cats[0][0]), cats[0][1], `<b>${Math.round(cats[0][1] / spent * 100)}%</b> of ${fmt(spent)}`)}</div></div>`;
+  }
+  else if(view === 'cycles' && h && gone){
+    // the same number of days into the last cycle, or its average pace when only its totals were kept
+    const till = addDaysStr(h.startDate, gone), then = h.days ? h.days.filter(d => d.date < till).reduce((s, d) => s + dayTotalOf(d), 0) : h.spent / (h.numDays || 1) * Math.min(gone, h.numDays || 1);
+    const diff = spent - then;
+    hh.innerHTML = show(`${name} against ${esc(h.label)}, by day ${gone}`, Math.abs(diff), `<b>${fmt(spent)}</b> now · ${fmt(then)} then`, `<span class="hh-word${diff < 0 ? ' less' : ''}">${diff < 0 ? 'less' : 'more'}</span>`);
+  }
+  else hh.innerHTML = total();
+}
+function cycleRange(h){ return shortDate(h.startDate) + ' – ' + shortDate(addDaysStr(h.startDate, (h.numDays || 1) - 1)); }
+// one expense that is only shown: in search results (a button, with its date; the icon says the category) and in a past cycle
+function flatRow(e, first, attrs){
+  const tag = [first || (e.cat && e.item ? esc(e.cat) : ''), e.masa && e.masa !== '-' ? e.masa : ''].filter(Boolean).join(' · '), el = attrs ? 'button type="button" ' + attrs : 'div';
+  return `<${el} class="entry-item flat">${catTile(e.cat)}<span class="ename"><b>${esc(e.item || e.cat || 'Expense')}</b>${tag ? `<span class="rm" style="font-size:12px;">${tag}</span>` : ''}</span><span class="eright"><span class="eamt">${fmt(e.amt)}</span></span></${attrs ? 'button' : 'div'}>`;
+}
+// a finished cycle in the form sheet: its money, categories and days. Cycles from before entries were kept have totals only
+let cycOpen = null;
+function openCycle(i, date){
+  const h = state.history[i]; if(!h) return;
+  cycOpen = h;
+  const days = h.days || [], cats = catTotalsOf(days), extra = h.endingBalance - h.income - (h.carriedIn || 0) + h.spent;
+  const stat = (l, v, c) => `<div class="stat-row"><span class="stat-label">${l}</span><span class="stat-val${c ? ' ' + c : ''}">${v}</span></div>`;
+  const by = {}; days.forEach(d => { by[d.date] = d; });
+  const big = days.reduce((a, d) => dayTotalOf(d) > (a ? dayTotalOf(a) : 0) ? d : a, null);
+  const lead = (new Date(h.startDate + 'T00:00:00').getDay() + 6) % 7;
+  const cells = Array.from({ length: h.numDays || 0 }, (_, k) => {
+    const dt = addDaysStr(h.startDate, k), t = by[dt] ? dayTotalOf(by[dt]) : 0;
+    const cls = !t ? 'future' : !(h.base > 0) ? 'spent' : daySpend(by[dt].entries) > h.base ? 'over' : 'l2';
+    return `<button type="button" class="heat ${cls}" data-cday="${dt}" aria-label="${formatDateMY(dt)}: ${t ? fmt(t) + (cls === 'over' ? ', over budget' : '') : 'nothing spent'}">${Number(dt.slice(8))}</button>`; });
+  $('#cyclePanel').innerHTML = `<div class="hero-label" style="margin-top:8px;">Spent</div><div class="dd-num"><small>RM</small>${bare(h.spent)}</div>
+    <p class="sub cat-sub">${cycleRange(h)} · ${fmt(h.spent / (h.numDays || 1))} a day</p>
+    ${stat('Pay', fmt(h.income))}${Math.abs(h.carriedIn || 0) >= 0.005 ? stat(h.carriedIn > 0 ? 'Left from the cycle before' : 'Overspent the cycle before', fmt(h.carriedIn)) : ''}${extra >= 0.005 ? stat('Extra income', fmt(extra)) : ''}
+    ${stat(h.endingBalance >= 0 ? 'Left over' : 'Over', fmt(Math.abs(h.endingBalance)), h.endingBalance >= 0 ? 'pos' : 'neg')}`
+    + (cats.length ? `<div class="dd-title">By category</div>${cats.map(([c, v]) => `<div class="cat-row">${catLine(c, v, Math.round(v / h.spent * 100))}</div>`).join('')}
+      <div class="dd-title" style="margin-bottom:10px;">Day by day</div><div class="heat-grid">${['M','T','W','T','F','S','S'].map(x => `<span class="heat-dow">${x}</span>`).join('')}${'<span></span>'.repeat(lead)}${cells.join('')}</div><div id="cycDay"></div>`
+      : '<p class="sub cat-sub" style="margin-top:16px;">Only the totals were kept for this cycle.</p>');
+  openForm('cyclePanel', h.label);
+  if(cats.length) showCycleDay(date && by[date] ? date : big.date);
+  if(date && $('#cycDay')) $('#fsheet').scrollTop = $('#cycDay').offsetTop - 120;
+}
+function showCycleDay(date){
+  const d = (cycOpen.days || []).find(x => x.date === date);
+  $('#cyclePanel').querySelectorAll('[data-cday]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cday === date)));
+  $('#cycDay').innerHTML = `<div class="find-sum"><b>${formatDateMY(date)}</b><b>${fmt(d ? dayTotalOf(d) : 0)}</b></div>` + (d ? d.entries.map(e => flatRow(e)).join('') : '<p class="sub cat-sub">Nothing spent.</p>');
+}
+$('#trendList').addEventListener('click', e => { const b = e.target.closest('[data-cyc]'); if(b) openCycle(Number(b.dataset.cyc)); });
+$('#cyclePanel').addEventListener('click', e => { const b = e.target.closest('[data-cday]'); if(b && cycOpen) showCycleDay(b.dataset.cday); });
 function renderHeat(){
   const m = cur(), today = todayStr();
-  if(!m.startDate || !m.days.length){ $('#heatCard').hidden = true; $('#dayChartCard').hidden = true; $('#histHead').hidden = true; return; }
+  if(!m.startDate || !m.days.length){ $('#heatCard').hidden = true; $('#dayChartCard').hidden = true; $('#topDaysCard').hidden = true; $('#histHead').hidden = true; return; }
   $('#heatCard').hidden = false;
-  const spent = m.days.reduce((s,d)=> s + d.entries.reduce((t,e)=> t + e.amt, 0), 0);
-  const gone = m.days.filter(d => d.date <= today).length, ended = m.endDate && today >= m.endDate;
-  const hh = $('#histHead'); hh.hidden = false;
-  hh.innerHTML = `<div class="hero-label">Cycle ${state.monthNum}${ended ? '' : ' so far'}</div>
-    <div class="hero-num"><small>RM</small>${bare(spent)}</div>
-    <div class="hero-sub">${ended ? m.days.length + ' days' : 'Day ' + gone + ' of ' + m.days.length}${gone ? ` · <b>${fmt(spent / gone)}</b> a day on average` : ''}</div>`;
+  renderHistHead();
   const lead = (new Date(m.startDate + 'T00:00:00').getDay() + 6) % 7; // blanks before the first Monday-based column
   const cells = Array(lead).fill('<span></span>');
   m.days.forEach(d => {
@@ -3585,10 +3703,17 @@ function renderDayChart(m, today){
     + (base > 0 ? `<span class="line" style="bottom:${(base / max * 100).toFixed(1)}%"></span>` : '');
   const past = rows.filter(r => r.date <= today), big = past.reduce((a, r) => r.total > (a ? a.total : -1) ? r : a, null);
   $('#dayChart').setAttribute('aria-label', 'Spending per day this cycle' + (big ? ', highest ' + fmt(big.total) + ' on ' + formatDateMY(big.date) : '') + ', daily budget ' + fmt(base));
+  const top = m.days.filter(d => d.date <= today && d.entries.length).sort((a, b) => dayTotalOf(b) - dayTotalOf(a)).slice(0, 3);
+  $('#topDaysCard').hidden = !top.length;
+  $('#topDays').innerHTML = top.map(d => {
+    const items = d.entries.slice().sort((a, b) => b.amt - a.amt), names = items.slice(0, 2).map(e => esc(e.item || e.cat || 'Expense')).join(', ') + (items.length > 2 ? ' +' + (items.length - 2) : '');
+    return `<button type="button" class="cat-row" data-topday="${d.date}">${catTile(catTotalsOf([d])[0][0])}<span class="cat-main" style="gap:2px;"><span class="cat-top"><span>${formatDateMY(d.date)}</span><b>${fmt(dayTotalOf(d))}</b></span><span class="cat-meta"><span>${names}</span></span></span>${CHEV}</button>`;
+  }).join('');
   $('#dcStart').textContent = shortDate(m.days[0].date);
   $('#dcLine').textContent = base > 0 ? 'Dashed line: ' + fmt(base) + ' a day' : '';
   $('#dcEnd').textContent = shortDate(m.days[m.days.length - 1].date);
 }
+$('#topDays').addEventListener('click', e => { const b = e.target.closest('[data-topday]'); if(b) openDay(b.dataset.topday, true); });
 $('#heatGrid').addEventListener('click', e=>{
   const b = e.target.closest('[data-heat]'); if(!b) return;
   if(b.dataset.heat > todayStr()){ toast(formatDateMY(b.dataset.heat) + ' is still to come'); return; }
@@ -3857,7 +3982,7 @@ $('#wStart').addEventListener('click', ()=>{
 const TOUR = [
   ['#summaryCard .slab', 'What you can spend today', 'Your money until payday, shared out day by day. Spend less today and tomorrow gets more.', 24],
   ['#openSheet', 'Add every spend here', 'Tap +, type the amount, pick a category, then Save. You can undo it straight after.', 999],
-  ['#weekDots', 'How each day went', 'Green is within your daily budget, red is over it. Tap a day to see or fix it.', 16],
+  ['#weekDots', 'How each day went', 'Green is within your daily budget, red is over it. Tap a day to see or fix it, swipe for earlier weeks.', 16],
   ['[data-tab="money"]', 'Bills, debts and goals', 'Add your monthly bills here so rent or Netflix never surprises you.', 16, 0]
 ];
 var tourAt = -1;
@@ -3902,17 +4027,23 @@ function renderSuggest(){
 }
 
 function renderSearch(){
-  const q = $('#searchBox').value.trim().toLowerCase();
-  const box = $('#searchResults');
+  const q = $('#searchBox').value.trim().toLowerCase(), box = $('#searchResults'), hits = [];
+  $('section[data-screen="history"]').classList.toggle('searching', !!q);
   if(!q){ box.innerHTML = ''; return; }
-  const hits = allEntries().filter(x => (x.e.item||'').toLowerCase().includes(q) || (x.e.cat||'').toLowerCase().includes(q));
-  const total = hits.reduce((s,x)=> s + x.e.amt, 0);
-  box.innerHTML = hits.length === 0
-    ? '<div class="empty" style="padding:10px 0;">No matches</div>'
-    : `<div class="debt-sum-row" style="font-weight:600;"><span>${hits.length} found</span><span>${fmt(total)}</span></div>`
-      + hits.slice(0, 50).map(x => `<div class="search-hit"><span>${esc(x.e.item || x.e.cat)} <span class="rm" style="font-size:12px;">${formatDateMY(x.date)}</span></span><span>${fmt(x.e.amt)}</span></div>`).join('')
-      + (hits.length > 50 ? `<div class="empty" style="padding:8px 0;">Showing latest 50</div>` : '');
+  const look = (days, attrs) => (days || []).forEach(d => d.entries.forEach((e, j) => {
+    if((e.item || '').toLowerCase().includes(q) || (e.cat || '').toLowerCase().includes(q)) hits.push({ date: d.date, e, attrs: attrs(d.date, j) }); }));
+  look(cur().days, (d, j) => `data-hit="${d}_${j}"`);                       // opens it to edit
+  state.history.forEach((h, i) => look(h.days, d => `data-cyc="${i}" data-on="${d}"`)); // opens its cycle on that day
+  hits.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  box.innerHTML = !hits.length ? emptyState('i-search', 'No matches', 'Try part of a note, or a category like transport.')
+    : `<div class="find-sum"><span>${hits.length} found${hits.length > 50 ? ', latest 50 shown' : ''}</span><b>${fmt(hits.reduce((s, x) => s + x.e.amt, 0))}</b></div>`
+      + hits.slice(0, 50).map(x => flatRow(x.e, formatDateMY(x.date), x.attrs)).join('');
 }
+$('#searchResults').addEventListener('click', e => {
+  const b = e.target.closest('[data-hit], [data-cyc]'); if(!b) return;
+  if(b.dataset.cyc) return openCycle(Number(b.dataset.cyc), b.dataset.on);
+  const k = b.dataset.hit, i = k.lastIndexOf('_'); openSheet(k.slice(0, i), parseInt(k.slice(i + 1)));
+});
 $('#searchBox').addEventListener('input', renderSearch);
 
 // hands a file to the user: the artifact host's downloads capability when the
@@ -4015,11 +4146,12 @@ let theme = 'auto';
 try{ theme = localStorage.getItem(THEME_KEY) || 'auto'; }catch(e){}
 function applyTheme(){
   document.documentElement.setAttribute('data-theme', theme === 'auto' ? '' : theme);
-  $('#themeLabel').textContent = theme === 'auto' ? 'Follow phone' : theme === 'dark' ? 'Dark' : 'Light';
+  $('#themeSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.themePick === theme)));
 }
 applyTheme();
-$('#themeBtn').addEventListener('click', ()=>{
-  theme = theme === 'dark' ? 'light' : theme === 'light' ? 'auto' : 'dark';
+$('#themeSeg').addEventListener('click', e => {
+  const b = e.target.closest('[data-theme-pick]'); if(!b) return;
+  theme = b.dataset.themePick;
   try{ localStorage.setItem(THEME_KEY, theme); }catch(e){}
   applyTheme();
 });
@@ -4029,7 +4161,7 @@ function showTab(name){
   document.querySelectorAll('[data-screen]').forEach(s => s.hidden = s.dataset.screen !== name);
   document.querySelectorAll('.tab').forEach(t => t.toggleAttribute('aria-current', t.dataset.tab === name));
   document.querySelectorAll('.tab[aria-current]').forEach(t => t.setAttribute('aria-current', 'page'));
-  syncOnboard();
+  syncOnboard(); setWeek(0);
   $('#scroller').scrollTop = 0; $('#miniTitle').classList.remove('show');
   const sec = document.querySelector(`[data-screen="${name}"]`);
   sec.classList.remove('tab-in'); void sec.offsetWidth; sec.classList.add('tab-in');
@@ -4085,7 +4217,7 @@ document.getElementById('addDayBtn').addEventListener('click', (e)=>{
 if(!cur().endDate && !isFresh()) showTab('settings');
 
 // a home-screen app is resumed, not reloaded: when the date has changed since the last draw, draw the new day
-function newDay(){ if(!document.hidden && shownDay !== todayStr()){ render(); celebrateYesterday(); autoLogBills(); } }
+function newDay(){ if(!document.hidden && shownDay !== todayStr()){ weekBack = 0; render(); celebrateYesterday(); autoLogBills(); } }
 document.addEventListener('visibilitychange', newDay);
 ['focus', 'pageshow'].forEach(ev => window.addEventListener(ev, newDay));
 setInterval(newDay, 60000);
