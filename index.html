@@ -1323,7 +1323,8 @@ function loadState(){
     }
   }catch(e){}
   // first run: nothing assumed — the user fills in their own amount and dates
-  return { history: [], current: freshMonth(0, todayStr(), '', 0), monthNum: 1, templates: [] };
+  // unsynced: nothing entered here may replace the account's copy until that copy has been read once
+  return { history: [], current: freshMonth(0, todayStr(), '', 0), monthNum: 1, templates: [], unsynced: true };
 }
 // a failed write (storage full, private mode) would otherwise lose entries silently on reload
 function saveLocal(){
@@ -1394,8 +1395,10 @@ async function cloudFlush(){
   }
 }
 // take the account's newer copy, putting each past cycle's entries back from its own document
-async function adoptRemote(body){
-  const snap = await cloud.cycles.get();
+// (force: the first read on this device; otherwise a change made here meanwhile is newer and stays)
+async function adoptRemote(body, force){
+  const at = state.savedAt, snap = await cloud.cycles.get();
+  if(!force && state.savedAt !== at) return false;
   const byKey = {};
   snap.docs.forEach(d => { byKey[d.id] = d.data().days; cloud.sent.add(d.id); });
   const s = JSON.parse(JSON.stringify(body.state));
@@ -1406,41 +1409,44 @@ async function adoptRemote(body){
   document.getElementById('undoBtn').style.display = '';
   state = s;
   saveLocal(); syncInputs(); render();
+  return true;
 }
 async function cloudStart(){
   const billsReady = ()=>{ autoReady = true; autoLogBills(); }; // this device now has the newest copy
   if(!(window.claude && window.claude.use)){ billsReady(); return; } // e.g. GitHub Pages: this device only
   setCloudStatus('loading');
-  const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
-  const uid = user ? await user.id() : null;
-  if(!db || !uid){ setCloudStatus('local'); billsReady(); return; }
-  cloud.main = db.doc('data/users/' + uid + '/state');
-  cloud.cycles = cloud.main.collection('cycles');
+  // never write before reading: this device might be older than the account's copy, so until the whole
+  // copy is in, nothing is sent (cloud.on stays off) and a failed read tries again
+  const retry = ()=>{ setCloudStatus('offline'); setTimeout(cloudStart, 30000); };
   let snap;
   try{
+    const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
+    const uid = user ? await user.id() : null;
+    if(!db || !uid){ setCloudStatus('local'); billsReady(); return; }
+    cloud.main = db.doc('data/users/' + uid + '/state');
+    cloud.cycles = cloud.main.collection('cycles');
     snap = await Promise.race([cloud.main.get(), new Promise((_, no) => setTimeout(()=> no({ code:'timeout' }), 10000))]);
-  }catch(e){
-    // never write before reading: this device might be older than the account's copy
-    setCloudStatus('offline'); setTimeout(cloudStart, 30000); return;
-  }
-  cloud.on = true;
-  const remote = snap.exists ? snap.data() : null;
-  // a device that has never saved since this update has no stamp: the account's copy wins over it
-  if(remote && (!state.savedAt || (remote.savedAt || 0) > state.savedAt)){
-    await adoptRemote(remote);
-    setCloudStatus('saved');
-    toast("Loaded your saved data. Settings > Undo last restore brings back what this device had");
-  } else {
-    if(!state.savedAt){ state.savedAt = Date.now(); saveLocal(); }
-    cloud.dirty = true; await cloudFlush(); // first time on this account, or this device has the newest changes
-  }
+    const remote = snap.exists ? snap.data() : null;
+    // a device that has never saved since this update has no stamp, and one set up before it could read the
+    // account is unsynced: the account's copy wins over both
+    if(remote && (state.unsynced || !state.savedAt || (remote.savedAt || 0) > state.savedAt)){
+      await adoptRemote(remote, true);
+      cloud.on = true; setCloudStatus('saved');
+      toast("Loaded your saved data. Settings > Undo last restore brings back what this device had");
+    } else {
+      delete state.unsynced;
+      if(!state.savedAt) state.savedAt = Date.now();
+      saveLocal();
+      cloud.on = true; cloud.dirty = true; await cloudFlush(); // first time on this account, or this device has the newest changes
+    }
+  }catch(e){ retry(); return; }
   render(); // drops the backup reminder now that saving is automatic
   billsReady();
   // the app open on another device saving while this one is open
   cloud.main.onSnapshot(s => {
     const b = s.exists && s.data();
     if(!b || b.device === DEVICE || s.metadata.hasPendingWrites || (b.savedAt || 0) <= (state.savedAt || 0)) return;
-    adoptRemote(b).then(()=> toast('Updated from your other device'));
+    adoptRemote(b).then(ok => { if(ok) toast('Updated from your other device'); }, ()=>{}); // unread: the next save or open tries again
   }, ()=>{});
 }
 
@@ -1576,7 +1582,7 @@ $('#endDate').addEventListener('change', e=> changeDate('endDate', e.target));
 function fillNewCycleDefaults(){
   const start = cur().endDate || todayStr();
   $('#nmDate').value = start;
-  if(!$('#nmEndDate').value || $('#nmEndDate').value <= start) $('#nmEndDate').value = addMonthStr(start, 1);
+  $('#nmEndDate').value = addMonthStr(start, 1); // always from the payday as it is now, never a date left from before
 }
 $('#toggleNewMonth').addEventListener('click', ()=> openNewCycle());
 
@@ -1634,16 +1640,15 @@ function applyRecurring(month, dateStr, skipAuto){
 function addRecurringNow(){
   const day = dayById(todayStr());
   // outside the cycle applyRecurring would fall back to day 1, which is never what "today" means
-  if(!day){ toast('Today is not in this cycle'); return; }
-  const before = day.entries.length;
-  const n = applyRecurring(cur(), todayStr());
-  if(!n) return;
+  if(!day){ noToday(); return; }
+  // only what this cycle has not logged yet; one that logs itself brings the money already set aside for it
+  const m = cur(), added = (state.recurring || []).filter(r => !recurPaid(r, m.days))
+    .map(r => Object.assign({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true }, autoDue(r, m) ? { auto: r.id } : {}));
+  if(!added.length){ toast('Every bill is already logged this cycle'); return; }
+  day.entries.push(...added);
   saveState(); render();
-  // a second tap would add every bill again, so make the add undoable
-  toast('Added ' + n + ' bill' + (n===1?'':'s') + ' to today', 'Undo', ()=>{
-    const d2 = dayById(todayStr());
-    if(!d2) return;
-    d2.entries.splice(before, n);
+  toast('Added ' + added.length + ' bill' + (added.length === 1 ? '' : 's') + ' to today', 'Undo', ()=>{
+    day.entries = day.entries.filter(e => !added.includes(e));
     saveState(); render();
   });
 }
@@ -1735,11 +1740,18 @@ function migrateLabels(){
 function debtCount(d){ return (d.n && d.n > 1) ? d.n : 1; }
 function debtPaidAmt(d){ return (d.payments||[]).reduce((s,p)=>s+p.amt, 0); }
 function debtPer(d){ return (d.perAmt && d.perAmt > 0) ? d.perAmt : d.amt / debtCount(d); }
+// RM100 in 3 is 33.33 a month: once every month is paid, the sen lost to rounding are not still owed
 function debtIsPaid(d){
-  return debtCount(d) === 1 ? !!d.paid : debtPaidAmt(d) >= d.amt - 0.005;
+  return debtCount(d) === 1 ? !!d.paid : debtPaidAmt(d) >= d.amt - (debtPaidCount(d) >= debtCount(d) ? debtCount(d) * 0.01 : 0.005);
+}
+// what the next payment asks for: a month's amount, or all that is left on the last one
+function debtNext(d){
+  const left = debtBaki(d);
+  return debtPaidCount(d) >= debtCount(d) - 1 ? left : Math.min(Math.round(debtPer(d) * 100) / 100, left);
 }
 function debtBaki(d){
-  if(debtCount(d) === 1) return d.paid ? 0 : d.amt;
+  if(debtIsPaid(d)) return 0;
+  if(debtCount(d) === 1) return d.amt;
   return Math.max(d.amt - debtPaidAmt(d), 0);
 }
 function debtPaidCount(d){
@@ -1752,7 +1764,7 @@ function dueBeforePayday(debts, today, payDate){
   return (debts||[]).reduce((s, d) => {
     if(d.dir !== 'owe' || debtCount(d) < 2 || debtIsPaid(d)) return s;
     const due = debtDueDate(d, debtPaidCount(d));
-    return due >= today && due < payDate ? s + Math.min(debtPer(d), debtBaki(d)) : s;
+    return due >= today && due < payDate ? s + debtNext(d) : s;
   }, 0);
 }
 // first date in [start, payDate) whose day of the month is dueDay (29-31 clamp to the month's last day)
@@ -1933,12 +1945,13 @@ function payInstalment(id){
   const left = debtBaki(d);
   // the amount is editable, so a month can be part-paid or over-paid
   const input = document.getElementById('payamt_'+id);
-  let amt = input ? parseFloat(input.value) : debtPer(d);
-  if(!amt || amt <= 0) amt = debtPer(d);
+  let amt = input ? parseFloat(input.value) : debtNext(d);
+  if(!amt || amt <= 0) amt = debtNext(d);
   d.payments.push({ date: todayStr(), amt: Math.min(amt, left) });
   if(debtIsPaid(d)){ d.paidDate = todayStr(); cheer(`<b>${esc(d.name)} cleared</b><br>${fmt(d.amt)} paid off`); }
   saveState(); render();
 }
+function paidText(d, amt){ return d.dir === 'owe' ? 'Paid ' + fmt(amt) + ' to ' + d.name : d.name + ' paid you ' + fmt(amt); }
 function undoInstalment(id){
   const d = (state.debts||[]).find(x=>x.id === id);
   if(!d || !(d.payments||[]).length) return;
@@ -1975,7 +1988,7 @@ function renderDebtDetail(){
     ${nextDue ? `<div class="sub debt-due${nextDue < t ? ' late' : nextDue <= addDaysStr(t, 3) ? ' soon' : ''}" style="margin-top:4px">${nextDue < t ? 'Overdue, was due ' : 'Next due '}${formatDateMY(nextDue)}</div>` : ''}
     ${n > 1 ? `<div class="debt-prog" role="img" aria-label="${Math.round(debtPaidAmt(d) / d.amt * 100)}% paid"><div style="width:${Math.round(debtPaidAmt(d) / d.amt * 100)}%"></div></div>` : ''}
     ${done ? '' : n > 1 ? `<label for="payamt_${d.id}">Pay now (RM)</label>
-      <div class="debt-pay"><input type="text" inputmode="numeric" autocomplete="off" data-money id="payamt_${d.id}" value="${moneyStr(Math.min(debtPer(d), left))}"><button class="btn-primary" id="ddPay">Pay</button></div>`
+      <div class="debt-pay"><input type="text" inputmode="numeric" autocomplete="off" data-money id="payamt_${d.id}" value="${moneyStr(debtNext(d))}"><button class="btn-primary" id="ddPay">Pay</button></div>`
       : `<button class="btn-primary save" id="ddPaid">${d.dir === 'owe' ? 'Mark as paid' : 'Mark as paid back'}</button>`}
     ${done && n === 1 ? '<button class="btn-ghost dd-wide" id="ddPaid">Mark as not paid</button>' : ''}
     ${pays.length ? '<div class="dd-title">Payments</div>' + pays.slice().reverse().map(p => `<div class="stat-row"><span class="stat-label">${formatDateMY(p.date)}</span><span class="stat-val">${fmt(p.amt)}</span></div>`).join('') : ''}
@@ -1995,7 +2008,7 @@ $('#debtDetail').addEventListener('click', e=>{
   if(b.id === 'ddPay'){
     const before = (d.payments || []).length;
     payInstalment(id); closeSheet();
-    if((d.payments || []).length > before) toast('Paid ' + fmt(d.payments[before].amt) + ' to ' + d.name, 'Undo', ()=> undoInstalment(id));
+    if((d.payments || []).length > before) toast(paidText(d, d.payments[before].amt), 'Undo', ()=>{ $('#cheer').hidden = true; undoInstalment(id); });
   } else if(b.id === 'ddPaid'){ toggleDebtPaid(id); closeSheet(); }
   else if(b.id === 'ddUndo'){ undoInstalment(id); renderDebtDetail(); }
   else if(b.id === 'ddSave'){
@@ -2028,7 +2041,9 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   const nmEndDate = document.getElementById('nmEndDate').value;
   if(!validAmt(nmAmt)){ fieldErr('#nmAmt', 'Enter the pay for the new cycle'); return; }
   if(!nmEndDate){ fieldErr('#nmEndDate', 'Pick the next payday'); return; }
-  if(nmEndDate < nmDate){ fieldErr('#nmEndDate', 'Pick a day after the start date'); return; }
+  if(nmEndDate <= nmDate){ fieldErr('#nmEndDate', 'Pick a day after the start date'); return; }
+  // starting it now would close this cycle and leave no day to log on until then
+  if(nmDate > todayStr()){ fieldErr('#nmDate', 'You can start this cycle on ' + formatDateMY(nmDate) + '. Paid early? Pick today.', false); return; }
 
   const leftover = monthBalance(cur());
   const keep = carriedSavings(leftover, cur());
@@ -2071,7 +2086,8 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   document.getElementById('nmAmt').value = '';
   document.getElementById('nmEndDate').value = '';
   render();
-  const undoCycle = ()=>{ state = JSON.parse(before); saveState(); syncInputs(); render(); };
+  // the cycle goes on, so its entries must be sent again when it really ends
+  const undoCycle = ()=>{ cloud.sent.delete(cycleKey(state.history[0])); state = JSON.parse(before); saveState(); syncInputs(); render(); };
   toast('Cycle ' + state.monthNum + ' started', 'Undo', undoCycle);
   // bills already due in it log now; the toast stays the cycle's, whose Undo takes them back too
   autoLogBills(true);
@@ -2150,12 +2166,18 @@ function pressKey(k){
   const el = $('#sAmtText');
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
 }
+// today is outside the cycle: after payday the next step is a new cycle, otherwise the dates are off
+function noToday(){
+  const m = cur();
+  if(m.endDate && todayStr() >= m.endDate) toast('Cycle ' + state.monthNum + ' is over. Start Cycle ' + (state.monthNum + 1) + ' to log today.', 'Start', openNewCycle);
+  else toast('Today is not in this cycle. Check the dates in Settings');
+}
 function openSheet(dateStr, j){
   const t = todayStr();
   sheetDate = dateStr || t;
   if(!dayById(sheetDate)){
     if(isFresh()){ toast('Fill in your pay and next payday first'); showTab('today'); obShow(Math.max(obStep, 1)); return; } // the first question is right there
-    toast('Today is not in this cycle. Set the dates in Settings'); return;
+    noToday(); return;
   }
   const editing = j != null ? dayById(sheetDate).entries[j] : null;
   if(j != null && !editing) return;
@@ -2493,10 +2515,10 @@ let sheetQuick = [];
 // tick: saveSheet already shows "Saved" on the button; the entry is saved now and the sheet
 // closes a moment later, so closing it early can never lose the expense
 function logEntry(entry, tick){
-  if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
+  if(!$('#sheet').classList.contains('show')) return true; // a second tap while the sheet is closing
   const target = sheetTarget();
   const day = dayById(target);
-  if(!day){ toast('Pick a day inside this cycle'); return; }
+  if(!day){ toast('Pick a day inside this cycle'); return false; }
   day.entries.push(entry);
   freshKey = target + '_' + (day.entries.length-1);
   state.lastCat = entry.cat; state.lastMasa = entry.masa;
@@ -2516,6 +2538,7 @@ function logEntry(entry, tick){
     if(debt) state.debts = state.debts.filter(x => x !== debt);
     saveState(); render();
   });
+  return true;
 }
 function saveSheet(){
   const amt = Number(sheetCents || 0) / 100;
@@ -2524,12 +2547,15 @@ function saveSheet(){
   const btn = $('#sSave'), entry = { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt };
   if(btn.classList.contains('done')) return; // the tick is already showing
   btn.classList.add('done'); btn.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Saved';
-  logEntry(entry, true);
+  if(!logEntry(entry, true)){ btn.classList.remove('done'); showSheetAmount(); } // nothing saved: the button works again
 }
 function saveEdit(amt){
   if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
   const { date, entry } = sheetEdit;
   const from = dayById(date), nd = $('#sDate').value || date, to = dayById(nd);
+  // another device's copy came in while this was open: the expense on screen is no longer the saved one
+  if(!from || !from.entries.includes(entry)){ closeSheet(); toast('This expense was updated on another device. Open it again to edit.'); return; }
+  if(nd > todayStr() && nd !== date){ toast('Pick a day up to today'); return; } // iOS lets you pick past the field's max
   if(!to){ toast('Pick a day inside this cycle'); return; }
   const before = Object.assign({}, entry);
   Object.assign(entry, { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
@@ -2587,10 +2613,10 @@ $('#sPad').addEventListener('click', e=>{
 });
 // a hardware keyboard (desktop, iPad) types into the pad too
 document.addEventListener('keydown', e=>{
-  if($('#sheet').hidden || e.target === $('#sNote')) return;
+  if($('#sheet').hidden || e.target.matches('input')) return;
   if(/^[0-9]$/.test(e.key)){ e.preventDefault(); pressKey(e.key); }
   else if(e.key === 'Backspace'){ e.preventDefault(); pressKey('del'); }
-  else if(e.key === 'Enter' && sheetCents){ e.preventDefault(); saveSheet(); }
+  else if(e.key === 'Enter' && sheetCents && !e.target.closest('button')){ e.preventDefault(); saveSheet(); }
 });
 $('#sNote').addEventListener('keydown', e=>{
   if(e.key === 'Enter'){ e.preventDefault(); saveSheet(); }
@@ -2602,7 +2628,7 @@ $('#sNote').addEventListener('blur', ()=> setTimeout(()=>{ $('#sPad').hidden = f
 $('#sSave').addEventListener('click', saveSheet);
 $('#sDelete').addEventListener('click', ()=>{
   if(!sheetEdit) return;
-  const { date, entry } = sheetEdit, i = dayById(date).entries.indexOf(entry);
+  const { date, entry } = sheetEdit, i = (dayById(date) || { entries: [] }).entries.indexOf(entry);
   closeSheet();
   if(i >= 0) delEntry(date, i); // delete toasts its own Undo
 });
@@ -2699,8 +2725,10 @@ function captureOpenWeeks(){
   });
   document.querySelectorAll('#days details[data-day]').forEach(d=>{ openDays[d.dataset.day] = d.open; });
 }
+let shownDay = ''; // the date on screen
 function render(){
   const m = cur();
+  shownDay = todayStr();
   captureOpenWeeks();
   const scrollY = $('#scroller').scrollTop;
   const daysEl = $('#days');
@@ -2738,7 +2766,7 @@ function render(){
     totalSpent += dayTotal;
     carryAllowance -= movedOn(m, day.date); // moved to savings: no longer there to spend
     const dayBudget = idealPerDayTarget + carryAllowance + autoSpent(day.entries); // a bill that logs itself brings its own money
-    const isOver = dayBudget > 0 && dayTotal > dayBudget;
+    const isOver = idealPerDayTarget > 0 && dayTotal > Math.max(dayBudget, 0);
     const carryIn = carryAllowance; // what yesterday left behind, shown on its own
     carryAllowance = dayBudget - dayTotal; // leftover/deficit rolls into the next day
     const dateStr = day.date;
@@ -3147,7 +3175,7 @@ function render(){
 
   const trendCard = $('#trendCard');
   const trendMonths = state.history.map(h=>({label:h.label, spent:h.spent}));
-  trendMonths.push({label:'Cycle '+state.monthNum+' (current)', spent:totalSpent, now:true});
+  trendMonths.unshift({label:'Cycle '+state.monthNum+' (current)', spent:totalSpent, now:true});
   if(trendMonths.length > 1){
     trendCard.style.display = 'block';
     const maxSpent = Math.max(...trendMonths.map(x=>x.spent), 1);
@@ -3253,7 +3281,7 @@ function renderDue(){
   const m = cur();
   const bills = (state.recurring||[]).map(r => ({ r, due: recurDueDate(r.dueDay, m.startDate, m.endDate) }))
     .filter(x => x.due && x.due <= soon && !recurSettled(x.r, x.due, m));
-  const t = todayStr(), items = rows.map(({d, due}) => ({ name: d.name, amt: Math.min(debtPer(d), debtBaki(d)), due, icon: 'i-alarm',
+  const t = todayStr(), items = rows.map(({d, due}) => ({ name: d.name, amt: debtNext(d), due, icon: 'i-alarm',
       act: `<button class="due-act" data-paydebt="${d.id}" aria-label="Pay ${esc(d.name)}">Pay</button>` }))
     .concat(bills.map(({r, due}) => { const auto = due > t && autoDue(r, m);
       return { name: r.item, amt: r.amt, due, icon: 'i-bill', auto, act: auto ? '' : `<button class="due-act" data-payrecur="${r.id}" aria-label="Log ${esc(r.item)}">Log it</button>` }; }))
@@ -3277,14 +3305,16 @@ function panelUp(id){ return !$('#' + id).hidden && $('#fsheet').classList.conta
 function payRecur(id){
   const r = (state.recurring||[]).find(x => x.id === id), today = dayById(todayStr());
   if(!r) return;
-  if(!today){ toast('Today is not in this cycle'); return; }
+  if(!today){ noToday(); return; }
   // one that logs itself but could not yet (offline): its money is already set aside
-  const own = autoDue(r, cur()) ? { recur: true, auto: r.id } : {};
-  today.entries.push(Object.assign({ cat: r.cat, masa: masaNow(), item: r.item, amt: r.amt }, own));
+  const due = autoDue(r, cur()), doneBefore = r.autoDone;
+  const entry = Object.assign({ cat: r.cat, masa: masaNow(), item: r.item, amt: r.amt }, due ? { recur: true, auto: r.id } : {});
+  today.entries.push(entry);
+  if(due && due <= todayStr()) r.autoDone = due; // its due day has passed: deleting it later must not log it again
   saveState(); render();
   toast('Logged ' + r.item + ' · ' + fmt(r.amt), 'Undo', ()=>{
-    const t = dayById(todayStr()); if(!t) return;
-    t.entries.pop(); saveState(); render();
+    const i = today.entries.indexOf(entry); if(i >= 0) today.entries.splice(i, 1);
+    r.autoDone = doneBefore; saveState(); render();
   });
 }
 
@@ -3443,6 +3473,9 @@ function refreshDay(){
   closeSheet(true);
   // the expense sheet opens once the day sheet has slid away
   setTimeout(()=>{ if(add) openSheet(add.dataset.addfor); else { const k = ed.dataset.editidx, i = k.lastIndexOf('_'); openSheet(k.slice(0, i), parseInt(k.slice(i + 1))); } }, 320);
+}));
+[$('#dayPanel'), $('#catPanel')].forEach(box => box.addEventListener('keydown', e => {
+  const n = e.target.closest('.ename'); if(n && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); n.click(); }
 }));
 $('#categoryCard').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if(b) openCat(b.dataset.cat); });
 // today's spending against the average of the last 14 days you tracked (needs 7);
@@ -3611,13 +3644,14 @@ function cheer(html){
 function repeatEntry(dateStr, j){
   const src = dayById(dateStr) && dayById(dateStr).entries[j], today = dayById(todayStr());
   if(!src) return;
-  if(!today){ toast('Today is not in this cycle'); return; }
-  today.entries.push({ cat:src.cat, masa:masaNow(), item:src.item, amt:src.amt });
+  if(!today){ noToday(); return; }
+  const entry = { cat:src.cat, masa:masaNow(), item:src.item, amt:src.amt };
+  today.entries.push(entry);
   freshKey = todayStr() + '_' + (today.entries.length - 1);
   saveState(); render();
   toast('Logged again today · ' + fmt(src.amt), 'Undo', ()=>{
-    const t = dayById(todayStr()); if(!t) return;
-    t.entries.pop(); saveState(); render();
+    const i = today.entries.indexOf(entry); if(i >= 0) today.entries.splice(i, 1);
+    saveState(); render();
   });
 }
 // the row a swipe deleted slides out and the gap closes; what it changed is already saved, only the redraw waits
@@ -3643,7 +3677,7 @@ function swipePay(d){
     $('#debtDetail').innerHTML = ''; // payInstalment reads an amount typed there; a swipe pays the usual one
     payInstalment(d.id);
     const paid = d.payments[d.payments.length - 1].amt;
-    toast(d.dir === 'owe' ? 'Paid ' + fmt(paid) + ' to ' + d.name : d.name + ' paid you ' + fmt(paid), 'Undo', ()=>{ $('#cheer').hidden = true; undoInstalment(d.id); });
+    toast(paidText(d, paid), 'Undo', ()=>{ $('#cheer').hidden = true; undoInstalment(d.id); });
     return;
   }
   toggleDebtPaid(d.id);
@@ -3658,7 +3692,7 @@ function swipeActs(row){
   }
   if(row.dataset.debt){
     const i = (state.debts || []).findIndex(d => d.id === Number(row.dataset.debt)), d = state.debts[i];
-    const pay = d ? fmt(Math.min(debtPer(d), debtBaki(d))) : ''; // a long amount does not fit the space; the toast says it
+    const pay = d ? fmt(debtNext(d)) : ''; // a long amount does not fit the space; the toast says it
     return d && { right: bin(()=> swipeRemove(()=> state.debts, i, d.name, row)),
       left: debtIsPaid(d) ? null : { label: debtCount(d) > 1 ? 'Pay' + (pay.length > 6 ? '' : ' ' + pay) : d.dir === 'owe' ? 'Paid' : 'Paid back', icon:'i-check', run: ()=> swipePay(d) } };
   }
@@ -3687,7 +3721,8 @@ function startSwipe(e){
     endSwipe(null, false);   // a new first touch: the old one ended without telling us
   }
   const row = e.target.closest('.entry-item[data-key], .swipe-list .debt-item');
-  if(!row || row.classList.contains('leaving') || e.target.closest('button, input, select')) return;
+  // while a deleted row slides out, the rows still carry their old places: wait for the redraw
+  if(!row || document.querySelector('.leaving') || e.target.closest('button, input, select')) return;
   swipe = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
 }
 function moveSwipe(e){
@@ -3736,7 +3771,7 @@ function endSwipe(e, commit = true){
   // only the row losing it ends the swipe (a mouse never does this, so test swipes with real touch events)
   box.addEventListener('lostpointercapture', e => { if(swipe && e.target === swipe.row) endSwipe(e, false); });
   // the tap that ends a swipe must not also open the editor
-  box.addEventListener('click', e=>{ if(swipeJustEnded){ e.stopPropagation(); e.preventDefault(); } }, true);
+  box.addEventListener('click', e=>{ if(swipeJustEnded || box.querySelector('.leaving')){ e.stopPropagation(); e.preventDefault(); } }, true);
 });
 window.addEventListener('blur', ()=> endSwipe(null, false));
 
@@ -3953,7 +3988,7 @@ document.getElementById('importFile').addEventListener('change', (e)=>{
       if(!parsed.current){ throw new Error('bad format'); }
       // snapshot current state before overwriting, so Restore can be undone
       try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(err){}
-      state = parsed;
+      state = parsed; delete state.unsynced;
       saveState(); location.reload();
     }catch(err){
       toast('That file is not a valid backup');
@@ -3969,7 +4004,7 @@ document.getElementById('undoBtn').addEventListener('click', async ()=>{
   try{
     const raw = localStorage.getItem(AUTOBACKUP_KEY);
     if(!raw){ toast('No automatic backup found'); return; }
-    state = JSON.parse(raw);
+    state = JSON.parse(raw); delete state.unsynced;
     localStorage.removeItem(AUTOBACKUP_KEY);
     saveState(); location.reload();
   }catch(err){ toast('Undo failed'); }
@@ -4037,21 +4072,6 @@ setTimeout(()=>{
   if(sk){ sk.classList.add('hide'); setTimeout(()=> sk.remove(), 300); }
 }, 150);
 
-// after first render: scroll to today's card. Opened via the #log shortcut (a second
-// Home Screen icon pointing at this page's URL + "#log"), it opens the add sheet straight away.
-// open every collapsed section around el so it is actually on screen
-function openParents(el){
-  for(; el && el !== document.body; el = el.parentElement){
-    if(el.tagName === 'DETAILS') el.setAttribute('open','');
-  }
-}
-function goToToday(){
-  const todayCard = document.getElementById('todayCard');
-  if(!todayCard) return;
-  openParents(todayCard);
-  todayCard.scrollIntoView({ behavior:'smooth', block:'center' });
-}
-
 document.getElementById('addDayBtn').addEventListener('click', (e)=>{
   // inside <summary>, so stop the click from toggling the accordion shut
   e.preventDefault(); e.stopPropagation();
@@ -4064,6 +4084,14 @@ document.getElementById('addDayBtn').addEventListener('click', (e)=>{
 // Today, anyone else lands on Settings to fix the dates
 if(!cur().endDate && !isFresh()) showTab('settings');
 
+// a home-screen app is resumed, not reloaded: when the date has changed since the last draw, draw the new day
+function newDay(){ if(!document.hidden && shownDay !== todayStr()){ render(); celebrateYesterday(); autoLogBills(); } }
+document.addEventListener('visibilitychange', newDay);
+['focus', 'pageshow'].forEach(ev => window.addEventListener(ev, newDay));
+setInterval(newDay, 60000);
+
+// opened via the #log shortcut (a second Home Screen icon pointing at this page's URL + "#log"),
+// it opens the add sheet straight away
 setTimeout(()=>{
   if(location.hash === '#log') openSheet();
   celebrateYesterday();
