@@ -279,7 +279,7 @@ Left behind on purpose: Wise's lime and Revolut's cobalt violet (this app keeps 
 - **Rule** (`{colors.rule}` / `{colors.rule-dark}`): hairlines between rows and the tab bar's top edge.
 
 ### Category palette
-Seven fixed hues, one per category: Food & Drink `{colors.cat-food}`, Transport `{colors.cat-transport}`, Bills `{colors.cat-bills}`, Essentials `{colors.cat-essentials}`, Fun `{colors.cat-fun}`, Investment `{colors.cat-investment}`, Other `{colors.cat-other}`. They colour the category icon, its tile (the hue at 16% over the surface), bars and the selected tile's outline. They are the only saturated colours outside the three signals.
+Seven fixed hues, one per category: Food & Drink `{colors.cat-food}`, Transport `{colors.cat-transport}`, Bills `{colors.cat-bills}`, Essentials `{colors.cat-essentials}`, Fun `{colors.cat-fun}`, Investment `{colors.cat-investment}`, Other `{colors.cat-other}`. They colour the category icon, its tile (the hue at 16% over the surface), bars and the selected tile's outline. They are the only saturated colours outside the three signals. A category you add yourself takes one of six more: Purple #b384e0, Blue #56bcd6, Olive #a6b356, Brown #b98b62, Indigo #7386e8, Grey #8a9bb0, all kept away from the signals.
 
 ### Contrast
 Every text pairing passes WCAG AA (4.5:1). Checked values: Muted on Kabus 5.3, on Tray 5.0, on Kertas 6.0; Ink on Dakwat Wash 14.8; On-Slab Muted 8.9; Pandan on Kabus 5.2; Kunyit on Tray 5.0; Pandan and Sambal on the slab 8.5 and 7.6. Dark: Muted on Kertas 6.9 and on Tray 6.1, On-Slab Muted 6.4, Ink on Dakwat Wash 12.8, Pandan 8.2, Kunyit 10.5, Sambal 7.3 (6.8 on the slab), the toast Undo 5.8.

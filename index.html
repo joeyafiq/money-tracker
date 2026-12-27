@@ -358,6 +358,14 @@
   .cat-track i{display:block; height:100%; border-radius:8px;}
   .cat-row .chev{width:16px; height:16px; color:var(--muted);}
   .cat-sub{margin:0 0 10px; font-size:13px;}
+  .by-seg{margin:0 0 6px;} .by-seg button{min-height:38px; padding:0; font-size:13px;}
+  .show-more{width:100%; margin-top:8px;}
+  /* your own categories: icon tiles in the chosen colour, then the colours */
+  .pick-grid{display:grid; grid-template-columns:repeat(6, 1fr); gap:6px;}
+  .pick-grid button{min-height:48px; padding:0; display:grid; place-items:center; border-radius:12px; background:var(--surface-2); border:1.5px solid transparent; color:var(--pick, var(--ink));}
+  .pick-grid button[aria-pressed="true"]{background:var(--surface); border-color:currentColor;}
+  .pick-grid i{width:24px; height:24px; border-radius:50%; background:currentColor;}
+  .chip.new-cat{color:var(--muted); background:none; border:1.5px dashed var(--line);}
   .show-all{display:flex; align-items:center; gap:2px; min-height:44px; margin-left:auto; padding:0 0 0 12px; font-size:13px; font-weight:600; color:var(--ink); background:none; border:0;}
   .show-all svg.i{width:14px; height:14px;}
   .slab{background:var(--slab); border-radius:20px; padding:20px; box-shadow:var(--slab-edge, none);
@@ -448,7 +456,20 @@
   .due-all{flex:1; min-width:0;}
   .due-all span{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px;}
   .due svg.chev{width:16px; height:16px; color:var(--muted);}
-  #duePanel{padding-top:12px;}
+  /* Coming up: a date tile, what it is, how much, and what to do about it */
+  .cu-row{display:flex; align-items:center; gap:10px; border-top:1px solid var(--line);}
+  .cu-stats + .cu-row{border-top:0;}
+  .cu-main{flex:1; min-width:0; display:flex; align-items:center; gap:12px; min-height:64px; padding:8px 0; background:none; border-radius:0; color:var(--ink); font-weight:400; text-align:left;}
+  .cu-date{width:44px; height:44px; flex-shrink:0; display:flex; flex-direction:column; align-items:center; justify-content:center; border-radius:12px; background:var(--surface-2); color:var(--muted); font-size:12px; line-height:1.1;}
+  .cu-date b{font-size:17px; font-weight:700; color:var(--ink);}
+  .cu-date.soon{background:var(--caution-soft); color:var(--caution);} .cu-date.soon b{color:var(--caution);}
+  .cu-date.late{background:var(--warn-soft); color:var(--warn);} .cu-date.late b{color:var(--warn);}
+  .cu-name{flex:1; min-width:0; font-size:15px;} .cu-name b{display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .cu-amt{font-size:15px; font-weight:600;}
+  .cu-act{width:68px; flex-shrink:0; text-align:center; font-size:13px; color:var(--muted);}
+  .cu-act .due-act{width:100%; padding:0; background:var(--surface-2);}
+  .cu-stats{margin:12px 0 4px; padding:4px 14px; border-radius:16px; background:var(--surface-2);}
+  .cu-stats .stat-row{padding:9px 0;}
   .due.late svg.i{color:var(--warn);}
   #todayEyebrow.last{color:var(--caution); font-weight:600;}
   /* other days fold to one row; opening one shows its expenses */
@@ -617,6 +638,8 @@
   #sheet{padding-bottom:0;}
   #sDelete{margin:0 0 calc(10px + env(safe-area-inset-bottom,0px));}
   .save-bar{position:sticky; bottom:0; z-index:2; display:grid; margin:0 -18px; padding:8px 18px calc(16px + env(safe-area-inset-bottom,0px)); background:var(--surface);}
+  /* a third row of categories takes its room from the tiles and keys */
+  #sheet.many #sCats .chip{min-height:48px; padding:4px 2px; gap:2px;} #sheet.many .key{height:46px;} #sheet.many .keypad{gap:6px;} #sheet.many .amount{padding:4px 0 8px;}
   /* small phones: tighter rows so the whole keypad shows with Save */
   @media (max-height:750px){
     #sheet .grabber{margin-bottom:4px;} .amount{padding:2px 0 8px;} #sheet .afford{margin-bottom:6px;} .sheet-row{margin-bottom:6px;}
@@ -807,6 +830,18 @@
     <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M7 17a5 5 0 0 1 10 0M3 17h18M12 5v4M5.6 10.6 7 12M18.4 10.6 17 12M3 20h18"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.7a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8M12 16.6v.1"/></symbol>
+    <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.8a3 3 0 0 1 0 5.4M17 14.2a5.5 5.5 0 0 1 3.5 4.8"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5S4.5 15 4.5 9.6A4.1 4.1 0 0 1 12 7.3a4.1 4.1 0 0 1 7.5 2.3C19.5 15 12 19.5 12 19.5z"/></symbol>
+    <symbol id="i-paw" viewBox="0 0 24 24"><ellipse cx="6.6" cy="11.2" rx="1.6" ry="2.1"/><ellipse cx="10" cy="7.2" rx="1.6" ry="2.2"/><ellipse cx="14" cy="7.2" rx="1.6" ry="2.2"/><ellipse cx="17.4" cy="11.2" rx="1.6" ry="2.1"/><path d="M12 12.4c-2.4 0-4.6 2.6-4.6 4.6 0 1.5 1.2 2.1 2.4 1.9.8-.1 1.4-.4 2.2-.4s1.4.3 2.2.4c1.2.2 2.4-.4 2.4-1.9 0-2-2.2-4.6-4.6-4.6z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="3.5"/><path d="M11.5 12H20M16.5 12v3M20 12v2.5"/></symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24"><path d="M4.5 9.5h15v3.5h-15zM6 13v6.5h12V13M12 9.5v10M12 9.5S10.6 4.6 8.4 5.1 8 9.5 12 9.5zM12 9.5s1.4-4.9 3.6-4.4.4 4.4-3.6 4.4z"/></symbol>
+    <symbol id="i-plane" viewBox="0 0 24 24"><path d="M20 4 10.5 13.5M20 4l-6 16-3.5-6.5L4 10z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 7c-1.6-1.2-4-1.7-7-1.5v12c3-.2 5.4.3 7 1.5 1.6-1.2 4-1.7 7-1.5v-12c-3-.2-5.4.3-7 1.5zM12 7v12"/></symbol>
+    <symbol id="i-shirt" viewBox="0 0 24 24"><path d="M8.5 4.5 4 7l1.5 4 2-.7v9.2h9v-9.2l2 .7L20 7l-4.5-2.5a3.5 3.5 0 0 1-7 0z"/></symbol>
+    <symbol id="i-game" viewBox="0 0 24 24"><path d="M8 8.5h8a4.5 4.5 0 0 1 4.4 5.4l-.4 2a2.2 2.2 0 0 1-3.9.8L14.5 15h-5l-1.6 1.7a2.2 2.2 0 0 1-3.9-.8l-.4-2A4.5 4.5 0 0 1 8 8.5zM8.6 10.8v2.4M7.4 12h2.4M15.4 12h.1"/></symbol>
+    <symbol id="i-health" viewBox="0 0 24 24"><path d="M3.5 12.5h4l2-5 4 9.5 2.2-4.5h4.8"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7.5" y="3.5" width="9" height="17" rx="2.2"/><path d="M11 17.5h2"/></symbol>
+    <symbol id="i-tool" viewBox="0 0 24 24"><path d="M14.8 6.2a4 4 0 0 0-5 5L4.5 16.5a2 2 0 0 0 3 3l5.3-5.3a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
   </defs>
 </svg>
@@ -883,7 +918,7 @@
     <div class="title-row">
       <h1 class="screen-title">History</h1>
       <span class="st-acts">
-        <button class="icon-btn" id="csvBtn" aria-label="Export this cycle to CSV"><svg class="i"><use href="#i-down"/></svg></button>
+        <button class="icon-btn" id="csvBtn" aria-label="Export to CSV"><svg class="i"><use href="#i-down"/></svg></button>
         <button class="icon-btn" id="searchToggle" aria-label="Search notes" aria-expanded="false" aria-controls="searchCard"><svg class="i"><use href="#i-search"/></svg></button>
       </span>
     </div>
@@ -934,6 +969,7 @@
       <button class="list-row" data-list="setupPanel"><svg class="i"><use href="#i-wallet"/></svg><span>Pay, dates and savings<span class="sub" id="setupLine"></span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="list-row" id="toggleNewMonth"><svg class="i"><use href="#i-trend"/></svg><span>Start a new cycle<span class="sub">When your next pay comes in</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <button class="list-row" data-list="tplPanel"><svg class="i"><use href="#i-spark"/></svg><span>Quick add shortcuts<span class="sub" id="tplLine"></span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <button class="list-row" data-list="catsPanel"><svg class="i"><use href="#i-box"/></svg><span>Categories<span class="sub" id="catsLine"></span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div>
     <h2 class="group-title">Your data</h2>
     <div class="card list-card">
@@ -1014,9 +1050,25 @@
   <div class="grabber"></div>
   <div class="sheet-top"><h2 id="fsTitle"></h2><span class="st-acts"><button class="icon-btn" id="fsAdd" aria-label="Add" hidden><svg class="i"><use href="#i-plus"/></svg></button><button class="icon-btn" id="closeFs" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></span></div>
   <div class="fs-panel" id="dayPanel" hidden></div>
-  <div class="fs-panel" id="duePanel" hidden></div>
+  <div class="fs-panel fs-list" id="comingPanel" hidden></div>
   <div class="fs-panel" id="catPanel" hidden></div>
   <div class="fs-panel" id="cyclePanel" hidden></div>
+  <div class="fs-panel" id="exportPanel" hidden>
+    <button type="button" class="list-row" data-export="this"><svg class="i"><use href="#i-down"/></svg><span>This cycle<span class="sub" id="expThis"></span></span></button>
+    <button type="button" class="list-row" data-export="all"><svg class="i"><use href="#i-clock"/></svg><span>Every cycle<span class="sub" id="expAll"></span></span></button>
+    <p class="fg-note" id="expNote"></p>
+  </div>
+  <div class="fs-panel fs-list" id="catsPanel" hidden><div class="swipe-list" id="catsList"></div></div>
+  <div class="fs-panel" id="catForm" hidden>
+    <label for="catName">Name</label>
+    <input type="text" class="field" id="catName" placeholder="e.g. Family, Cats" autocomplete="off" maxlength="14">
+    <span class="fs-label" id="catIconLabel">Icon</span>
+    <div class="pick-grid" data-pick="catIconV" data-kind="icon" role="group" aria-labelledby="catIconLabel"></div><input type="hidden" id="catIconV">
+    <span class="fs-label" id="catColorLabel">Colour</span>
+    <div class="pick-grid" data-pick="catColorV" data-kind="color" role="group" aria-labelledby="catColorLabel"></div><input type="hidden" id="catColorV">
+    <button class="btn-primary save" id="confirmCat">Add category</button>
+    <button type="button" class="sheet-delete" data-fsdel hidden>Remove this category</button>
+  </div>
   <div class="fs-panel fs-list" id="debtsList" hidden><div class="swipe-list" id="debtList"></div></div>
   <div class="fs-panel fs-list" id="recurPanel" hidden><div class="swipe-list" id="recurList"></div></div>
   <div class="fs-panel fs-list" id="topupPanel" hidden><div class="swipe-list" id="topupList"></div></div>
@@ -1247,11 +1299,23 @@ function daysBetweenInclusive(startStr, endStr){
   const diff = Math.round((b-a)/86400000) + 1;
   return diff > 0 ? diff : 0;
 }
+// the built-in categories; your own live in state.cats and join them in catNames()
 const CATEGORIES = ['Food & Drink','Transport','Bills','Essentials','Fun','Investment','Other'];
 // old Malay labels are renamed by migrateLabels() on load, so only English keys are needed
 const CAT_ICON = {'Food & Drink':'food','Transport':'car','Bills':'bill','Essentials':'bag','Fun':'spark','Investment':'trend','Other':'box'};
 // line icon in the category's colour (inline SVG from the sprite at the top of <body>)
-function catIcon(c){ return `<svg class="i ci" style="color:${catColor(c)}"><use href="#i-${CAT_ICON[c] || 'box'}"/></svg>`; }
+function catIcon(c){ const own = CAT_ICON[c] ? null : catDef(c); return `<svg class="i ci" style="color:${catColor(c)}"><use href="#i-${CAT_ICON[c] || (own && OWN_ICONS[own.icon] ? own.icon : 'box')}"/></svg>`; }
+// your own categories: {name, icon, color, off?}. off: removed, but past expenses still carry it
+const OWN_ICONS = { people:'People', heart:'Heart', paw:'Paw', key:'Key', gift:'Gift', plane:'Plane', book:'Book', shirt:'Shirt', game:'Game', health:'Health', phone:'Phone', tool:'Tool' };
+const OWN_COLORS = { '#b384e0':'Purple', '#56bcd6':'Blue', '#a6b356':'Olive', '#b98b62':'Brown', '#7386e8':'Indigo', '#8a9bb0':'Grey' };
+const OWN_MAX = 5; // 12 in all: three rows of tiles
+function catDef(c){ return (state.cats || []).find(x => x.name === c); }
+function ownCats(){ return (state.cats || []).filter(x => !x.off); }
+// what you can pick from; keep: the one in use here, even if it has been removed since
+function catNames(keep){
+  const all = CATEGORIES.concat(ownCats().map(x => x.name));
+  return keep && !all.includes(keep) ? all.concat(keep) : all;
+}
 // the same icon on a soft tile, used at the start of list rows
 function catTile(c){ return `<span class="ico" style="background:color-mix(in srgb, ${catColor(c)} 16%, transparent)">${catIcon(c)}</span>`; }
 // one colour per category, reused for its bar and for the dot on each entry
@@ -1270,7 +1334,7 @@ function catTotalsOf(days){
   days.forEach(d => d.entries.forEach(e => { const c = e.cat || e.name || 'Other'; by[c] = (by[c] || 0) + e.amt; }));
   return Object.entries(by).sort((a, b) => b[1] - a[1]);
 }
-function catColor(c){ return CAT_COLOR[c] || '#9a948f'; }
+function catColor(c){ const own = CAT_COLOR[c] ? null : catDef(c); return CAT_COLOR[c] || (own && OWN_COLORS[own.color] ? own.color : '#9a948f'); }
 const MASA = ['Morning','Noon','Night','-'];
 function ymd(dt){ return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }
 const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
@@ -1627,7 +1691,6 @@ function fillNewCycleDefaults(){
 }
 $('#toggleNewMonth').addEventListener('click', ()=> openNewCycle());
 
-document.getElementById('recurCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}"${c==='Bills'?' selected':''}>${c}</option>`).join('');
 function renderRecurHelp(){
   const day = parseInt($('#recurDay').value), on = $('#recurAuto').getAttribute('aria-checked') === 'true';
   $('#recurHelp').textContent = !on ? 'With a due day, Today reminds you 3 days before.'
@@ -1694,7 +1757,6 @@ function addRecurringNow(){
   });
 }
 
-document.getElementById('tplCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}">${c}</option>`).join('');
 document.getElementById('tplMasa').innerHTML = MASA.map(c=>`<option value="${c}">${c}</option>`).join('');
 
 $('#confirmTemplate').addEventListener('click', ()=>{
@@ -2176,6 +2238,7 @@ function showSplit(){
   note.textContent = amt > 0 ? 'Your share ' + fmt(sh.mine) + ' · ' + fmt(sh.others) + ' goes to Owed to me' : 'Type the full bill; your share is worked out for you.';
 }
 let sheetCents = '';    // digits typed on the keypad, read as sen
+let sheetPast = null;   // the finished cycle the sheet changes, or null for the current one
 let sheetEdit = null;   // {date, j, entry} while the sheet edits an existing expense
 function masaNow(){ const h = new Date().getHours(); return h < 11 ? 'Morning' : h < 17 ? 'Noon' : 'Night'; }
 // keypad digits fill in from the right like a bank app: 1, 0, 3, 0 gives RM10.30
@@ -2214,36 +2277,38 @@ function noToday(){
   if(m.endDate && todayStr() >= m.endDate) toast('Cycle ' + state.monthNum + ' is over. Start Cycle ' + (state.monthNum + 1) + ' to log today.', 'Start', openNewCycle);
   else toast('Today is not in this cycle. Check the dates in Settings');
 }
-function openSheet(dateStr, j){
+function pastDay(h, date){ return (h.days || []).find(d => d.date === date); }
+function openSheet(dateStr, j, past){
   const t = todayStr();
+  sheetPast = past || null;
   sheetDate = dateStr || t;
-  if(!dayById(sheetDate)){
+  if(!past && !dayById(sheetDate)){
     if(isFresh()){ toast('Fill in your pay and next payday first'); showTab('today'); obShow(Math.max(obStep, 1)); return; } // the first question is right there
     noToday(); return;
   }
-  const editing = j != null ? dayById(sheetDate).entries[j] : null;
+  const editing = j != null ? ((past ? pastDay(past, sheetDate) : dayById(sheetDate)) || { entries: [] }).entries[j] : null;
   if(j != null && !editing) return;
   sheetEdit = editing ? { date: sheetDate, j, entry: editing } : null;
-  sheetCat = editing ? editing.cat : (likelyCat(allEntries(), sheetDate === t ? masaNow() : state.lastMasa, t) || state.lastCat || CATEGORIES[0]);
+  const usable = c => catNames().includes(c) ? c : null; // never start on a category that was removed
+  sheetCat = editing ? editing.cat : (usable(likelyCat(allEntries(), sheetDate === t ? masaNow() : state.lastMasa, t)) || usable(state.lastCat) || CATEGORIES[0]);
   sheetMasa = editing ? (editing.masa || '-') : sheetDate === t ? masaNow() : (state.lastMasa || '-');
   sheetForOther = false; sheetSplit = 1;
-  $('#sDay').hidden = !!editing || !(sheetDate === t && dayById(addDaysStr(t, -1)));
+  $('#sDay').hidden = !!editing || !!past || !(sheetDate === t && dayById(addDaysStr(t, -1)));
   $('#sDay').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === '0'));
   // editing can move an entry to any day of this cycle up to today
   const m = cur();
   $('#sDate').hidden = !editing;
-  if(editing){ $('#sDate').value = sheetDate; $('#sDate').min = m.startDate; $('#sDate').max = addDaysStr(m.endDate, -1) < t ? addDaysStr(m.endDate, -1) : t; }
+  if(editing){ const last = past ? lastDayOf(past) : addDaysStr(m.endDate, -1); $('#sDate').value = sheetDate; $('#sDate').min = (past || m).startDate; $('#sDate').max = last < t ? last : t; }
   $('#sheetTitle').textContent = editing ? 'Edit expense' : sheetDate === t ? 'Add expense' : 'Add to ' + formatDateMY(sheetDate);
   sheetCents = editing ? String(Math.round(editing.amt * 100)) : ''; $('#sNote').value = editing ? (editing.item || '') : '';
   showSheetAmount();
   // a note being edited stays in view; the paid-for-someone switch is only for new expenses
   $('#sMore').hidden = !(editing && editing.item); $('#sMoreToggle').setAttribute('aria-expanded', String(!$('#sMore').hidden)); $('#sPad').hidden = false;
   $('#sForOther').setAttribute('aria-checked', 'false');
-  $('#sForOther').closest('.switch-row').hidden = !!editing;
-  $('#sSplitRow').hidden = !!editing; showSplit();
+  $('#sForOther').closest('.switch-row').hidden = !!editing || !!past;
+  $('#sSplitRow').hidden = !!editing || !!past; showSplit();
   $('#sDelete').hidden = !editing;
   renderSheetChoices();
-  if(editing) $('#sTpls').hidden = true;
   raiseSheet($('#sheet'));
   $('#sheet').scrollTop = 0;
 }
@@ -2264,6 +2329,7 @@ function closeSheet(full){
   const sh = document.querySelector('.sheet.show'); if(!sh) return;
   if(full !== true && sh.id === 'fsheet' && fsBack){ const b = fsBack; fsBack = null; showPanel(b.id, b.title); settleSoon(); return; }
   fsBack = null;
+  const then = sh.id === 'fsheet' ? afterForm : null; if(then) afterForm = null;
   $('#scrim').classList.remove('show'); sh.classList.remove('show');
   if(document.activeElement && sh.contains(document.activeElement)) document.activeElement.blur();
   document.documentElement.classList.remove('sheet-open');
@@ -2274,6 +2340,7 @@ function closeSheet(full){
     if(!sh.classList.contains('show')) sh.hidden = true;
     if(!document.querySelector('.sheet.show')) $('#scrim').hidden = true;
     settleSoon();
+    if(then) then();
   }, 350);
 }
 // bills, income and shortcuts share one add/edit flow: the same panel, prefilled when editing
@@ -2291,31 +2358,98 @@ const FORMS = {
     find: k => (state.templates||[])[k], del: k => delTemplate(k),
     fields: t => ({ tplItem: t ? t.item : '', tplAmt: t ? moneyStr(t.amt) : '', tplCat: t ? t.cat : CATEGORIES[0], tplMasa: t && t.masa ? t.masa : MASA[0] }) },
 };
+FORMS.cat = { panel:'catForm', add:'New category', edit:'Edit category', btn:'confirmCat', label:'Add category',
+  find: k => (state.cats || [])[k], del: k => delCat(k),
+  fields: c => { const used = (state.cats || []).map(x => x.color); // a new one starts on a colour not taken yet
+    return { catName: c ? c.name : '', catIconV: c ? c.icon : 'people', catColorV: c ? c.color : Object.keys(OWN_COLORS).find(x => !used.includes(x)) || '#b384e0' }; } };
 let formEdit = null;
 // tiles and segments that stand in for a <select>, which keeps the value
 function drawPicks(panel){
   $('#' + panel).querySelectorAll('[data-pick]').forEach(box => {
     const v = $('#' + box.dataset.pick).value;
+    const btn = (val, label, inner, css) => `<button type="button" data-val="${val}" aria-pressed="${val === v}" aria-label="${label}"${css ? ` style="${css}"` : ''}>${inner}</button>`;
     box.innerHTML = box.classList.contains('cat-grid') ? catTiles(v)
+      : box.dataset.kind === 'icon' ? Object.entries(OWN_ICONS).map(([k, l]) => btn(k, l, `<svg class="i" aria-hidden="true"><use href="#i-${k}"/></svg>`)).join('')
+      : box.dataset.kind === 'color' ? Object.entries(OWN_COLORS).map(([k, l]) => btn(k, l, '<i></i>', 'color:' + k)).join('')
       : MASA.map(x => `<button type="button" data-val="${x}" aria-pressed="${x === v}">${x === '-' ? 'Any' : x}</button>`).join('');
   });
 }
-function catTiles(v){ return CATEGORIES.map(c => `<button type="button" class="chip" data-cat="${c}" data-val="${c}" aria-pressed="${c === v}" style="color:${catColor(c)}">${catIcon(c)}<span>${c}</span></button>`).join(''); }
+// add: the expense sheet also offers a new category while that does not start another row of tiles
+function catTiles(v, add){
+  const names = catNames(v);
+  return names.map(c => `<button type="button" class="chip" data-cat="${esc(c)}" data-val="${esc(c)}" aria-pressed="${c === v}" style="color:${catColor(c)}">${catIcon(c)}<span>${esc(c)}</span></button>`).join('')
+    + (add && names.length % 4 && ownCats().length < OWN_MAX ? '<button type="button" class="chip new-cat" data-newcat aria-label="New category"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg><span>New</span></button>' : '');
+}
 document.querySelectorAll('[data-pick]').forEach(box => box.addEventListener('click', e => {
   const b = e.target.closest('[data-val]'); if(!b) return;
   $('#' + box.dataset.pick).value = b.dataset.val;
   box.querySelectorAll('[data-val]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  if(box.dataset.kind === 'color') tintIcons();
 }));
+function tintIcons(){ $('#catForm [data-kind="icon"]').style.setProperty('--pick', $('#catColorV').value); }
 function openListForm(kind, key){
   const F = FORMS[kind], item = key == null ? null : F.find(key);
   formEdit = item ? { kind, key } : null;
-  Object.entries(F.fields(item)).forEach(([id, v]) => { $('#' + id).value = v; });
+  const fields = F.fields(item);
+  // the category lists are filled each time: your own come and go
+  ['recurCat', 'tplCat'].forEach(id => { if(id in fields) $('#' + id).innerHTML = catNames(fields[id]).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''); });
+  Object.entries(fields).forEach(([id, v]) => { $('#' + id).value = v; });
   drawPicks(F.panel);
+  if(kind === 'cat') tintIcons();
   $('#' + F.btn).textContent = item ? 'Save changes' : F.label;
   $('#' + F.panel + ' [data-fsdel]').hidden = !item;
   if(kind === 'goal') renderGoalNote();
   if(kind === 'recur'){ $('#recurAuto').setAttribute('aria-checked', String(!!(item && item.auto))); renderRecurHelp(); }
   openForm(F.panel, item ? F.edit : F.add);
+}
+// put everything back as it was, past cycles included
+function undoAll(before){ state = JSON.parse(before); cloud.sent.clear(); saveState(); syncInputs(); render(); }
+function everyDay(){ return [cur().days].concat(state.history.map(h => h.days || [])).flat(); }
+let madeCat = null; // the category just added, for the expense sheet that asked for it
+$('#confirmCat').addEventListener('click', ()=>{
+  const name = $('#catName').value.trim().replace(/\s+/g, ' '), was = editing('cat'), look = { icon: $('#catIconV').value, color: $('#catColorV').value };
+  if(!name){ fieldErr('#catName', 'Give it a name'); return; }
+  const same = x => x.toLowerCase() === name.toLowerCase();
+  if(CATEGORIES.some(same) || ownCats().some(x => x !== was && same(x.name))){ fieldErr('#catName', 'You already have ' + name); return; }
+  if(!was && ownCats().length >= OWN_MAX){ fieldErr('#catName', 'You have ' + OWN_MAX + ' of your own already. Remove one first.', false); return; }
+  formEdit = null; state.cats = state.cats || [];
+  const gone = state.cats.find(x => x.off && x !== was && same(x.name)); // one removed earlier comes back with its expenses
+  if(was){
+    if(gone) state.cats.splice(state.cats.indexOf(gone), 1);
+    if(was.name !== name){ renameCat(was.name, name); if(gone) renameCat(gone.name, name); }
+    Object.assign(was, look, { name });
+  }
+  else if(gone){ if(gone.name !== name) renameCat(gone.name, name); Object.assign(gone, look, { name }); delete gone.off; }
+  else state.cats.push(Object.assign({ name }, look));
+  madeCat = name;
+  const back = !!afterForm; // the expense sheet comes back by itself, and a toast would cover its Save button
+  saveState(); render(); closeSheet();
+  if(!back) toast(was ? 'Saved' : 'Added ' + name);
+});
+// expenses carry the category by name, so a new name goes everywhere the old one is
+function renameCat(from, to){
+  const fix = e => { if(e.cat === from) e.cat = to; };
+  everyDay().forEach(d => d.entries.forEach(fix));
+  (state.templates || []).forEach(fix); (state.recurring || []).forEach(fix);
+  const t = cur().categoryTargets || {};
+  if(t[from]){ t[to] = t[from]; delete t[from]; }
+  if(state.lastCat === from) state.lastCat = to;
+  cloud.sent.clear(); // past cycles changed too
+}
+function delCat(i){
+  const c = (state.cats || [])[i]; if(!c) return;
+  const before = JSON.stringify(state), n = catUse(c.name);
+  if(n) c.off = true; else state.cats.splice(i, 1);
+  delete (cur().categoryTargets || {})[c.name];
+  saveState(); render();
+  toast('Removed ' + c.name + (n ? '. Its ' + n + ' expense' + (n === 1 ? ' keeps' : 's keep') + ' it' : ''), 'Undo', ()=> undoAll(before));
+}
+function catUse(name){ return everyDay().reduce((s, d) => s + d.entries.filter(e => e.cat === name).length, 0) + (state.recurring || []).concat(state.templates || []).filter(x => x.cat === name).length; }
+function renderCats(){
+  const own = ownCats();
+  $('#catsLine').textContent = CATEGORIES.length + ' built in' + (own.length ? ', ' + own.length + ' yours' : '');
+  $('#catsList').innerHTML = !own.length ? emptyState('i-box', 'None of your own yet', 'The 7 built-in ones are always there. Add up to 5, like Family, Cats or Hobby.', 'cat', 'New category')
+    : own.map(c => { const n = catUse(c.name); return listRow('cat:' + state.cats.indexOf(c), catTile(c.name), esc(c.name), n ? 'Used ' + n + ' time' + (n === 1 ? '' : 's') : 'Not used yet', '', esc(c.name)); }).join('');
 }
 function editing(kind){ return formEdit && formEdit.kind === kind ? FORMS[kind].find(formEdit.key) : null; }
 document.querySelectorAll('[data-fsdel]').forEach(b => b.addEventListener('click', ()=>{
@@ -2455,8 +2589,9 @@ function renderNewCycleSum(){
 }
 ['nmAmt', 'nmDate', 'nmEndDate'].forEach(id => $('#' + id).addEventListener(id === 'nmAmt' ? 'input' : 'change', renderNewCycleSum));
 // lists that open in the form sheet from a row on Money or Settings, and what their + adds
-const LIST_TITLE = { debtsList:'Debts', recurPanel:'Recurring bills', topupPanel:'Extra income', limitsPanel:'Category limits', goalPanel:'Savings goal', tplPanel:'Quick add shortcuts', setupPanel:'Pay, dates and savings' };
-const LIST_ADD = { debtsList: ()=> openForm('debtForm', 'Add a debt'), recurPanel: ()=> openListForm('recur'), topupPanel: ()=> openListForm('topup'), tplPanel: ()=> openListForm('tpl') };
+const LIST_TITLE = { debtsList:'Debts', recurPanel:'Recurring bills', topupPanel:'Extra income', limitsPanel:'Category limits', goalPanel:'Savings goal', tplPanel:'Quick add shortcuts', setupPanel:'Pay, dates and savings', comingPanel:'Coming up', catsPanel:'Your categories' };
+const LIST_ADD = { debtsList: ()=> openForm('debtForm', 'Add a debt'), recurPanel: ()=> openListForm('recur'), topupPanel: ()=> openListForm('topup'), tplPanel: ()=> openListForm('tpl'), catsPanel: ()=> openListForm('cat') };
+let afterForm = null; // runs once the form sheet has fully closed, saved or not
 let fsBack = null; // the list a form was opened from: Save and the close button go back to it
 function showPanel(id, title){
   const fs = $('#fsheet');
@@ -2480,13 +2615,15 @@ function renderMoneyNav(){
   const debts = state.debts || [], open = debts.filter(d => !debtIsPaid(d)).length;
   const owe = debts.filter(d => d.dir === 'owe').reduce((s,d)=> s + debtBaki(d), 0);
   const recurs = state.recurring || [], m = cur(), inc = m.extraIncome || [], tg = m.categoryTargets || {};
-  const limited = CATEGORIES.filter(c => tg[c] > 0);
+  const limited = catNames().filter(c => tg[c] > 0);
   const spentOn = c => m.days.reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
   const over = limited.filter(c => spentOn(c) > tg[c]).length, close = limited.filter(c => spentOn(c) <= tg[c] && spentOn(c) >= tg[c] * 0.8).length;
   const row = (list, icon, title, sub, val, cls, ring) => `<button class="list-row nav-row" data-list="${list}"><span class="ico${ring == null ? '' : ' goal-ico'}" aria-hidden="true">${ring == null ? '' : `<svg class="mini" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/>${ring > 0 ? `<circle class="on" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="${ring} 100"/>` : ''}</svg>`}<svg class="i"><use href="#${icon}"/></svg></span><span class="nr-main">${title}<span class="sub${cls ? ' ' + cls : ''}">${sub}</span></span>${val ? `<span class="nr-val">${val}</span>` : ''}<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
   const g = state.goal, gp = g && goalPlan(g, savedNow(), m.endDate, 0);
+  const t = todayStr(), soon = comingItems(), nLate = soon.filter(x => x.due < t).length;
   $('#moneyNav').innerHTML =
-      row('goalPanel', 'i-flag', 'Savings goal', g ? esc(g.name) + (gp.left ? ' · ' + fmt(gp.left) + ' to go' : ' · reached') : 'None yet', g ? gp.pct + '%' : '', g && !gp.left ? 'goal-done' : '', g ? gp.pct : null)
+      row('comingPanel', 'i-cal', 'Coming up', !soon.length ? 'Nothing to pay before payday' : nLate ? nLate + ' overdue' + (soon.length > nLate ? ' · ' + (soon.length - nLate) + ' more' : '') : soon.length + (m.endDate > t ? ' before ' + shortDate(m.endDate) : ' due today'), soon.length ? fmt(soon.reduce((s, x) => s + x.amt, 0)) : '', nLate ? 'lim-over' : '')
+    + row('goalPanel', 'i-flag', 'Savings goal', g ? esc(g.name) + (gp.left ? ' · ' + fmt(gp.left) + ' to go' : ' · reached') : 'None yet', g ? gp.pct + '%' : '', g && !gp.left ? 'goal-done' : '', g ? gp.pct : null)
     + row('debtsList', 'i-wallet', 'Debts', debts.length ? open + ' open' + (debts.length > open ? ' · ' + (debts.length - open) + ' settled' : '') : 'None yet', owe > 0 ? fmt(owe) : '')
     + row('recurPanel', 'i-bill', 'Recurring bills', recurs.length ? recurs.length + ' a cycle' : 'None yet', recurs.length ? fmt(recurs.reduce((s,r)=> s + r.amt, 0)) : '')
     + row('topupPanel', 'i-trend', 'Extra income', inc.length ? inc.length + ' this cycle' : 'None this cycle', inc.length ? fmt(inc.reduce((s,t)=> s + t.amt, 0)) : '')
@@ -2542,14 +2679,15 @@ function sheetTarget(){
   return addDaysStr(sheetDate, back);
 }
 function renderSheetChoices(){
-  $('#sCats').innerHTML = catTiles(sheetCat);
+  $('#sCats').innerHTML = catTiles(sheetCat, true);
+  $('#sheet').classList.toggle('many', catNames(sheetCat).length > 8);
   showMasa();
   // one-tap rows: your shortcuts first, then what you usually log at this time of day
   const tpls = state.templates || [];
   const have = new Set(tpls.map(t => t.item + '|' + t.amt));
   const sugg = suggestFor(allEntries(), sheetMasa, todayStr(), 3).filter(s => !have.has(s.item + '|' + s.amt));
   sheetQuick = tpls.concat(sugg);
-  $('#sTpls').hidden = !sheetQuick.length;
+  $('#sTpls').hidden = !sheetQuick.length || !!sheetEdit || !!sheetPast;
   $('#sTpls').innerHTML = '<span class="chips-label">Tap to log</span>' + sheetQuick.map((t,i) => `<button type="button" class="chip quick${i >= tpls.length ? ' sugg' : ''}" data-q="${i}" style="color:${catColor(t.cat)}" aria-label="Log ${esc(t.item)} ${fmt(t.amt)}">${catIcon(t.cat)}<span><b>${fmt(t.amt)}</b> ${esc(t.item)}</span></button>`).join('');
 }
 let sheetQuick = [];
@@ -2585,11 +2723,48 @@ function logEntry(entry, tick){
 function saveSheet(){
   const amt = Number(sheetCents || 0) / 100;
   if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
+  if(sheetPast){ savePast(amt); return; }
   if(sheetEdit){ saveEdit(amt); return; }
   const btn = $('#sSave'), entry = { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt };
   if(btn.classList.contains('done')) return; // the tick is already showing
   btn.classList.add('done'); btn.innerHTML = '<svg class="i" aria-hidden="true"><use href="#i-check"/></svg> Saved';
   if(!logEntry(entry, true)){ btn.classList.remove('done'); showSheetAmount(); } // nothing saved: the button works again
+}
+function lastDayOf(h){ return addDaysStr(h.startDate, (h.numDays || 1) - 1); }
+// a finished cycle's spending changed by d: what it left over, and so what every cycle after it began with, moves too
+function shiftCarry(st, i, d){
+  const cents = n => Math.round(n * 100) / 100, h = st.history, m = st.current, had = Math.max(m.carriedIn || 0, 0);
+  h[i].spent = cents(h[i].spent + d); h[i].endingBalance = cents(h[i].endingBalance - d);
+  for(let k = i - 1; k >= 0; k--){ h[k].carriedIn = cents((h[k].carriedIn || 0) - d); h[k].endingBalance = cents(h[k].endingBalance - d); }
+  m.carriedIn = cents((m.carriedIn || 0) - d);
+  // savings kept can never be more than what was left over
+  if((m.savingsCarried || 0) <= had) m.savingsCarried = Math.min(m.savingsCarried || 0, Math.max(m.carriedIn, 0));
+}
+// run one change on a finished cycle's days, carry its effect forward, and come back to that cycle on that day
+function changePast(h, msg, date, change){
+  const before = JSON.stringify(state), i = state.history.indexOf(h), sum = ()=> h.days.reduce((s, d) => s + dayTotalOf(d), 0), was = sum();
+  change();
+  h.days = h.days.filter(d => d.entries.length).sort((a, b) => a.date < b.date ? -1 : 1);
+  const d = Math.round((sum() - was) * 100) / 100;
+  if(d) shiftCarry(state, i, d);
+  cloud.sent.delete(cycleKey(h)); // the account keeps each finished cycle once, so send it again
+  saveState(); syncInputs(); closeSheet(); render();
+  toast(msg + (d ? '. ' + nextCycleName(i) + ' starts with ' + fmt(Math.abs(d)) + (d > 0 ? ' less' : ' more') : ''), 'Undo', ()=> undoAll(before));
+  setTimeout(()=>{ if(!document.querySelector('.sheet.show')) openCycle(i, date); }, 380);
+}
+function nextCycleName(i){ return i > 0 ? state.history[i - 1].label : 'Cycle ' + state.monthNum; }
+function savePast(amt){
+  if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
+  const h = sheetPast, from = pastDay(h, sheetDate), old = sheetEdit && sheetEdit.entry, date = old ? $('#sDate').value || sheetDate : sheetDate;
+  if(!state.history.includes(h) || (old && !(from && from.entries.includes(old)))){ closeSheet(); toast('This expense was updated on another device. Open it again to edit.'); return; }
+  if(date < h.startDate || date > lastDayOf(h)){ toast('Pick a day inside ' + h.label); return; }
+  changePast(h, (old ? 'Updated ' : 'Saved ') + fmt(amt), date, ()=>{
+    const e = Object.assign(old || {}, { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
+    if(old && date === sheetDate) return;
+    if(old) from.entries.splice(from.entries.indexOf(old), 1);
+    const to = pastDay(h, date);
+    if(to) to.entries.push(e); else h.days.push({ date, entries: [e] });
+  });
 }
 function saveEdit(amt){
   if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
@@ -2670,11 +2845,35 @@ $('#sNote').addEventListener('blur', ()=> setTimeout(()=>{ $('#sPad').hidden = f
 $('#sSave').addEventListener('click', saveSheet);
 $('#sDelete').addEventListener('click', ()=>{
   if(!sheetEdit) return;
+  if(sheetPast){
+    const h = sheetPast, d = pastDay(h, sheetEdit.date), k = d ? d.entries.indexOf(sheetEdit.entry) : -1, gone = sheetEdit.entry;
+    if(k < 0 || !state.history.includes(h)){ closeSheet(); return; }
+    changePast(h, 'Deleted ' + (gone.item || gone.cat || 'entry') + ' · ' + fmt(gone.amt), sheetEdit.date, ()=> d.entries.splice(k, 1));
+    return;
+  }
   const { date, entry } = sheetEdit, i = (dayById(date) || { entries: [] }).entries.indexOf(entry);
   closeSheet();
   if(i >= 0) delEntry(date, i); // delete toasts its own Undo
 });
+// a category made from the expense sheet: what was typed waits, and the sheet comes back with the new one chosen
+function newCatFromSheet(){
+  const past = sheetPast, date = sheetDate, j = sheetEdit ? sheetEdit.j : undefined, day = $('#sDay').querySelector('[aria-pressed="true"]').dataset.day;
+  const was = { cents: sheetCents, masa: sheetMasa, cat: sheetCat, other: sheetForOther, split: sheetSplit, note: $('#sNote').value, more: !$('#sMore').hidden, on: $('#sDate').value };
+  closeSheet(); madeCat = null;
+  setTimeout(()=>{
+    openListForm('cat');
+    afterForm = ()=>{
+      openSheet(date, j, past); if(!$('#sheet').classList.contains('show')) return;
+      sheetCents = was.cents; sheetMasa = was.masa; sheetCat = madeCat || was.cat; sheetForOther = was.other; sheetSplit = was.split; madeCat = null;
+      $('#sNote').value = was.note; $('#sMore').hidden = !was.more; $('#sMoreToggle').setAttribute('aria-expanded', String(was.more)); if(j != null) $('#sDate').value = was.on;
+      $('#sForOther').setAttribute('aria-checked', String(was.other));
+      $('#sDay').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.day === day)));
+      showSheetAmount(); showSplit(); renderSheetChoices();
+    };
+  }, 320);
+}
 $('#sCats').addEventListener('click', e=>{
+  if(e.target.closest('[data-newcat]')) return newCatFromSheet();
   const b = e.target.closest('[data-cat]'); if(!b) return;
   sheetCat = b.dataset.cat;
   $('#sCats').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -2915,6 +3114,7 @@ function render(){
   });
   refreshDay();
   if(panelUp('catPanel')) renderCat();
+  if(panelUp('cyclePanel')) renderCycle();
 
   const avail = totalAvailable(m);
   const balance = avail - totalSpent;
@@ -2984,31 +3184,14 @@ function render(){
   const catEntries = Object.entries(catTotals).sort((a,b)=>b[1]-a[1]);
   // a category at 80% of its limit or over shows on Today too; tap goes to the limits on Money
   const lim = m.categoryTargets || {};
-  const near = CATEGORIES.filter(c => lim[c] > 0 && (catTotals[c]||0) >= lim[c] * 0.8);
+  const near = catNames().filter(c => lim[c] > 0 && (catTotals[c]||0) >= lim[c] * 0.8);
   const limWords = c => { const used = catTotals[c] || 0; return used > lim[c] ? 'over by ' + fmt(used - lim[c]) : 'at ' + Math.round(used / lim[c] * 100) + '%'; };
   const nOver = near.filter(c => (catTotals[c]||0) > lim[c]).length;
   $('#limitList').innerHTML = !near.length ? ''
     : `<button class="limit-chip${nOver ? ' over' : ''}" data-golimits aria-label="${near.map(c => esc(c) + ' ' + limWords(c)).join(', ')}. Open limits">${near.length === 1 ? catIcon(near[0]) + esc(near[0]) + ' ' + limWords(near[0])
         : `<svg class="i" aria-hidden="true"><use href="#i-alarm"/></svg>${nOver ? nOver + ' over limit' + (near.length > nOver ? ', ' + (near.length - nOver) + ' close' : '') : near.length + ' limits close'}`}</button>`;
   $('#limitList').querySelectorAll('[data-golimits]').forEach(b => b.addEventListener('click', ()=> showTab('money')));
-  // last cycle's totals per category, only for cycles archived with their entries
-  const prevDays = state.history[0] && state.history[0].days;
-  const prevCat = {};
-  (prevDays||[]).forEach(d=> d.entries.forEach(e=>{ prevCat[e.cat] = (prevCat[e.cat]||0) + e.amt; }));
-  const vsPrev = c => {
-    if(!prevDays) return '';
-    const diff = (catTotals[c]||0) - (prevCat[c]||0);
-    if(Math.abs(diff) < 0.005) return '';
-    // spending more than last cycle is information, not a fault; spending less is the good news
-    return `<span${diff > 0 ? '' : ' class="less"'}>${fmt(Math.abs(diff))} ${diff>0?'more':'less'} than last</span>`;
-  };
-  $('#categoryCard').innerHTML = catEntries.length === 0
-    ? '<div class="month-title" style="font-size:15px; margin-bottom:6px;">By category</div>' + emptyState('i-trend', 'Nothing spent yet', 'Your spending by category shows here once you log an expense.')
-    : '<div class="month-title" style="font-size:15px; margin-bottom:10px;">By category</div>' +
-      catEntries.map(([c,amt])=>{
-        const pct = catGrand>0 ? Math.round(amt/catGrand*100) : 0;
-        return `<button type="button" class="cat-row" data-cat="${esc(c)}">${catLine(c, amt, pct, vsPrev(c))}${CHEV}</button>`;
-      }).join('');
+  renderCategoryCard();
 
   // highlight: most and least expensive logged day (days with at least one entry)
   const loggedDays = withinCutoff.filter(d=>d.entries.length>0).map(d=>({date:d.date, total:d.entries.reduce((s,e)=>s+e.amt,0)}));
@@ -3024,18 +3207,18 @@ function render(){
   const hasLimit = c => ((m.categoryTargets && m.categoryTargets[c]) || 0) > 0;
   const limitRow = c => {
     const target = (m.categoryTargets && m.categoryTargets[c]) || 0, used = catTotals[c] || 0;
-    if(!(target > 0)) return listRow('', catTile(c), c, 'No limit', '', c + ', no limit').replace('data-edit=""', `data-limit="${c}"`).replace('. Edit"', '. Set a limit"');
+    if(!(target > 0)) return listRow('', catTile(c), esc(c), 'No limit', '', esc(c) + ', no limit').replace('data-edit=""', ()=> `data-limit="${esc(c)}"`).replace('. Edit"', '. Set a limit"');
     const pct = Math.min(Math.round(used/target*100),100), over = used > target, close = !over && used >= target * 0.8;
     const meta = `<span class="${over ? 'lim-over' : close ? 'lim-close' : ''}">${fmt(used)} of ${fmt(target)}${close ? ' · close to limit' : ''}</span>`;
-    return `<div class="debt-item" role="button" tabindex="0" data-limit="${c}" aria-label="${c}: ${fmt(used)} of ${fmt(target)}${over ? ', over limit' : ''}. Change limit">${catTile(c)}
+    return `<div class="debt-item" role="button" tabindex="0" data-limit="${esc(c)}" aria-label="${esc(c)}: ${fmt(used)} of ${fmt(target)}${over ? ', over limit' : ''}. Change limit">${catTile(c)}
       <div class="debt-main">
-        <div class="debt-top"><span class="debt-name">${c}</span><span class="debt-amt${over ? ' lim-over' : ''}">${fmt(Math.abs(target - used))}<span class="amt-sub"> ${over ? 'over' : 'left'}</span></span></div>
+        <div class="debt-top"><span class="debt-name">${esc(c)}</span><span class="debt-amt${over ? ' lim-over' : ''}">${fmt(Math.abs(target - used))}<span class="amt-sub"> ${over ? 'over' : 'left'}</span></span></div>
         <div class="debt-meta">${meta}</div>
         <div class="debt-prog"><div style="width:${pct}%; background:${over ? 'var(--warn)' : close ? 'var(--caution)' : catColor(c)}"></div></div>
       </div>
       <svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></div>`;
   };
-  const setCats = CATEGORIES.filter(hasLimit), unsetCats = CATEGORIES.filter(c=>!hasLimit(c));
+  const setCats = catNames().filter(hasLimit), unsetCats = catNames().filter(c=>!hasLimit(c));
   tgtList.innerHTML =
     (setCats.length ? setCats.map(limitRow).join('') : '<p class="sub" style="font-size:13px; margin-bottom:4px;">Set a limit and Today warns you at 80% and when you go over.</p>')
     + (unsetCats.length ? `<details class="more-stats"${limitsOpen?' open':''}><summary>${setCats.length ? 'More categories' : 'Set a limit'}<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary><div>${unsetCats.map(limitRow).join('')}</div></details>` : '');
@@ -3243,11 +3426,43 @@ function render(){
   renderGoal();
   $('#cyclesEmpty').hidden = state.history.length > 0;
   if(!state.history.length) $('#cyclesEmpty').innerHTML = emptyState('i-clock', 'Your first cycle', 'Past cycles and how each one compares show here after your first payday.');
+  renderCats();
   $('#tplLine').textContent = (state.templates || []).length ? state.templates.length + ' saved' : 'None yet';
   $('#setupLine').textContent = m.startAmt && m.startDate && m.endDate
     ? fmt(m.startAmt) + ' pay · ' + shortDate(m.startDate) + ' to ' + shortDate(m.endDate) + ' · ' + fmt(idealPerDayTarget) + ' a day' : 'Not set up yet';
 }
 
+// where the cycle's money went, by category or by name (what the note says)
+let catBy = 'cat', nameAll = false;
+// expenses with the same note, however it was typed: {key, name, cat, amt, n}, biggest first; key '' has no note
+function nameTotalsOf(days){
+  const by = new Map();
+  days.forEach(d => d.entries.forEach(e => {
+    const name = (e.item || '').trim(), key = name.toLowerCase(), g = by.get(key) || { key, amt: 0, n: 0 };
+    g.amt += e.amt; g.n++; g.name = name; g.cat = e.cat || e.name || 'Other'; // written the way it was last time
+    by.set(key, g);
+  }));
+  return [...by.values()].sort((a, b) => b.amt - a.amt);
+}
+function renderCategoryCard(){
+  const days = cur().days, prev = state.history[0] && state.history[0].days, cats = catTotalsOf(days), all = cats.reduce((s, x) => s + x[1], 0);
+  // spending more than last cycle is information, not a fault; spending less is the good news
+  const vs = (now, then) => { const d = now - then; return Math.abs(d) < 0.005 ? '' : `<span${d > 0 ? '' : ' class="less"'}>${fmt(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than last</span>`; };
+  const tab = (by, label) => `<button type="button" data-by="${by}" aria-pressed="${catBy === by}">${label}</button>`;
+  let rows;
+  if(!cats.length) rows = emptyState('i-trend', 'Nothing spent yet', 'Your spending shows here, by category and by name, once you log an expense.');
+  else if(catBy === 'cat'){
+    const then = prev && Object.fromEntries(catTotalsOf(prev));
+    rows = cats.map(([c, amt]) => `<button type="button" class="cat-row" data-cat="${esc(c)}">${catLine(c, amt, Math.round(amt / all * 100), then ? vs(amt, then[c] || 0) : '')}${CHEV}</button>`).join('');
+  } else {
+    const names = nameTotalsOf(days), then = new Map((prev ? nameTotalsOf(prev) : []).map(g => [g.key, g.amt])), top = names[0].amt;
+    rows = names.slice(0, nameAll ? names.length : 5).map(g => `<button type="button" class="cat-row" data-name="${esc(g.key)}">${catTile(g.cat)}<span class="cat-main"><span class="cat-top"><span>${g.key ? esc(g.name) : 'Without a note'}</span><b>${fmt(g.amt)}</b></span>
+      <span class="cat-track"><i style="background:${catColor(g.cat)}; width:${Math.round(g.amt / top * 100)}%"></i></span><span class="cat-meta"><span>${times(g.n)}</span>${g.key && then.has(g.key) ? vs(g.amt, then.get(g.key)) : ''}</span></span>${CHEV}</button>`).join('')
+      + (names.length > 5 ? `<button type="button" class="btn-ghost btn-sm show-more" data-nameall>${nameAll ? 'Show less' : 'Show all ' + names.length}</button>` : '');
+  }
+  $('#categoryCard').innerHTML = `<div class="seg by-seg" role="group" aria-label="Group spending">${tab('cat', 'By category')}${tab('name', 'By name')}</div>${rows}`;
+}
+function times(n){ return n + ' time' + (n === 1 ? '' : 's'); }
 // every entry of the current and past cycles, newest first, each tagged with its date
 function allEntries(){
   const out = [];
@@ -3291,33 +3506,59 @@ function anyOverdue(){
   return (state.debts||[]).some(d => d.dir === 'owe' && debtCount(d) > 1 && !debtIsPaid(d) && debtDueDate(d, debtPaidCount(d)) < t)
     || (state.recurring||[]).some(r => { const due = recurDueDate(r.dueDay, m.startDate, m.endDate); return due && due < t && !recurSettled(r, due, m); });
 }
+// what is still to pay before `until` (or overdue), soonest first: bills of this cycle and instalments I owe.
+// held: a bill that logs itself, whose money is already set aside
+function dueItems(until){
+  const m = cur(), t = todayStr(), out = [];
+  (state.debts || []).forEach(d => {
+    if(d.dir !== 'owe' || debtCount(d) < 2 || debtIsPaid(d)) return;
+    const n = debtCount(d), first = debtPaidCount(d);
+    let left = debtBaki(d), amt = debtNext(d);
+    for(let k = first; k < n && left > 0.005; k++){
+      const due = debtDueDate(d, k); if(due >= until) break;
+      out.push({ debt: d.id, name: d.name, amt, due, next: k === first, note: `Instalment ${k + 1} of ${n}` });
+      left -= amt; amt = k + 1 >= n - 1 ? left : Math.min(Math.round(debtPer(d) * 100) / 100, left);
+    }
+  });
+  (state.recurring || []).forEach(r => {
+    const due = recurDueDate(r.dueDay, m.startDate, m.endDate), held = !!autoDue(r, m);
+    if(due && due < until && !recurSettled(r, due, m)) out.push({ bill: r.id, name: r.item, amt: r.amt, due, next: true, held, auto: held && due > t, note: r.cat });
+  });
+  return out.sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+}
+function dueAct(x){
+  return x.auto || !x.next ? '' : x.debt ? `<button class="due-act" data-paydebt="${x.debt}" aria-label="Pay ${esc(x.name)}">Pay</button>`
+    : `<button class="due-act" data-payrecur="${x.bill}" aria-label="Log ${esc(x.name)}">Log it</button>`;
+}
 function renderDue(){
-  const soon = addDaysStr(todayStr(), 3);
-  const rows = (state.debts||[]).filter(d => d.dir === 'owe' && debtCount(d) > 1 && !debtIsPaid(d))
-    .map(d => ({ d, due: debtDueDate(d, debtPaidCount(d)) }))
-    .filter(x => x.due <= soon);
-  const m = cur();
-  const bills = (state.recurring||[]).map(r => ({ r, due: recurDueDate(r.dueDay, m.startDate, m.endDate) }))
-    .filter(x => x.due && x.due <= soon && !recurSettled(x.r, x.due, m));
-  const t = todayStr(), items = rows.map(({d, due}) => ({ name: d.name, amt: debtNext(d), due, icon: 'i-alarm',
-      act: `<button class="due-act" data-paydebt="${d.id}" aria-label="Pay ${esc(d.name)}">Pay</button>` }))
-    .concat(bills.map(({r, due}) => { const auto = due > t && autoDue(r, m);
-      return { name: r.item, amt: r.amt, due, icon: 'i-bill', auto, act: auto ? '' : `<button class="due-act" data-payrecur="${r.id}" aria-label="Log ${esc(r.item)}">Log it</button>` }; }))
-    .sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
-  const cards = items.map(x => `<div class="due${x.due < t ? ' late' : ''}"><svg class="i"><use href="#${x.icon}"/></svg><span><b>${esc(x.name)} ${fmt(x.amt)}</b><br>${x.auto ? 'Logs itself ' : x.due < t ? 'Overdue since ' : 'Due '}${formatDateMY(x.due)}</span>${x.act}</div>`).join('');
-  const late = items.some(x => x.due < t);
+  const t = todayStr(), items = dueItems(addDaysStr(t, 4)).filter(x => x.next), late = items.some(x => x.due < t); // overdue or within 3 days
   // one is shown whole; more would push today's card off the screen, so they fold into one row
-  $('#dueList').innerHTML = items.length < 2 ? cards
-    : `<button type="button" class="due${late ? ' late' : ''}" id="dueAll"><svg class="i" aria-hidden="true"><use href="#i-alarm"/></svg><span class="due-all"><b>${items.length} ${rows.length ? 'payments' : 'bills'} due · ${fmt(items.reduce((s, x) => s + x.amt, 0))}</b><span>${items.map(x => esc(x.name) + ' ' + (x.due < t ? 'overdue' : x.due === t ? 'today' : shortDate(x.due))).join(' · ')}</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
-  if(panelUp('duePanel')){ if(items.length) $('#duePanel').innerHTML = cards; else closeSheet(true); }
-  else $('#duePanel').innerHTML = cards;
+  $('#dueList').innerHTML = items.length < 2
+    ? items.map(x => `<div class="due${x.due < t ? ' late' : ''}"><svg class="i"><use href="#${x.debt ? 'i-alarm' : 'i-bill'}"/></svg><span><b>${esc(x.name)} ${fmt(x.amt)}</b><br>${x.auto ? 'Logs itself ' : x.due < t ? 'Overdue since ' : 'Due '}${formatDateMY(x.due)}</span>${dueAct(x)}</div>`).join('')
+    : `<button type="button" class="due${late ? ' late' : ''}" id="dueAll" data-list="comingPanel"><svg class="i" aria-hidden="true"><use href="#i-alarm"/></svg><span class="due-all"><b>${items.length} ${items.some(x => x.debt) ? 'payments' : 'bills'} due · ${fmt(items.reduce((s, x) => s + x.amt, 0))}</b><span>${items.map(x => esc(x.name) + ' ' + (x.due < t ? 'overdue' : x.due === t ? 'today' : shortDate(x.due))).join(' · ')}</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+  renderComing();
+}
+// everything still to pay before the next payday, and what that leaves to spend
+function comingItems(){ const m = cur(), t = todayStr(); return dueItems(m.endDate && m.endDate > t ? m.endDate : addDaysStr(t, 1)); }
+function renderComing(){
+  const m = cur(), t = todayStr(), items = comingItems(), sum = f => items.filter(f).reduce((s, x) => s + x.amt, 0);
+  const loose = (state.recurring || []).filter(r => !r.dueDay && !recurPaid(r, m.days)); // no due day: listed last, not in the total
+  const open = m.endDate && m.endDate > t, held = sum(x => x.held), after = budgetCtx.spendable - sum(x => !x.held);
+  const tile = x => !x.due ? '<span class="cu-date"><b>–</b></span>' : `<span class="cu-date${x.due < t ? ' late' : x.due <= addDaysStr(t, 3) ? ' soon' : ''}"><b>${Number(x.due.slice(8))}</b>${MON[Number(x.due.slice(5, 7)) - 1]}</span>`;
+  const row = x => `<div class="cu-row"><button type="button" class="cu-main" ${x.debt ? `data-opendebt="${x.debt}"` : `data-edit="recur:${x.bill}"`} aria-label="${esc(x.name)}, ${fmt(x.amt)}${x.due ? ', ' + (x.due < t ? 'overdue since ' : 'due ') + formatDateMY(x.due) : ''}. Show details">${tile(x)}<span class="cu-name"><b>${esc(x.name)}</b><span class="sub">${x.due && x.due < t ? 'Overdue' : x.due === t ? 'Today' : esc(x.note)}</span></span><span class="cu-amt">${fmt(x.amt)}</span></button><span class="cu-act">${x.auto ? 'Logs itself' : dueAct(x)}</span></div>`;
+  const stat = (l, v, c) => `<div class="stat-row"><span class="stat-label">${l}</span><span class="stat-val${c ? ' ' + c : ''}">${v}</span></div>`;
+  $('#comingPanel').innerHTML = (items.length ? `<div class="hero-label" style="margin-top:8px;">Still to pay</div><div class="dd-num"><small>RM</small>${bare(sum(() => true))}</div>
+      <p class="sub cat-sub">${items.length} payment${items.length === 1 ? '' : 's'}${open ? ' before payday on ' + formatDateMY(m.endDate) : ' due by today'}</p>
+      ${open ? `<div class="cu-stats">${held > 0 ? stat('Already set aside', fmt(held), 'pos') : ''}${stat('Left to spend after these', fmt(after), after < 0 ? 'neg' : '')}</div>` : ''}${items.map(row).join('')}`
+    : emptyState('i-cal', open ? 'Nothing more before payday' : 'Nothing overdue', 'Bills with a due day and instalments you owe show here.', '', ''))
+    + (loose.length ? `<div class="dd-title">No due day</div>${loose.map(r => row({ bill: r.id, name: r.item, amt: r.amt, due: '', next: true, note: r.cat })).join('')}` : '');
 }
 function panelUp(id){ return !$('#' + id).hidden && $('#fsheet').classList.contains('show'); }
-[$('#dueList'), $('#duePanel')].forEach(box => box.addEventListener('click', e => {
-  const bill = e.target.closest('[data-payrecur]'), debt = e.target.closest('[data-paydebt]');
+[$('#dueList'), $('#comingPanel')].forEach(box => box.addEventListener('click', e => {
+  const bill = e.target.closest('[data-payrecur]'), debt = e.target.closest('[data-paydebt]'), show = e.target.closest('[data-opendebt]');
   if(bill) payRecur(Number(bill.dataset.payrecur));
   else if(debt) swipePay(state.debts.find(d => d.id === Number(debt.dataset.paydebt)));
-  else if(e.target.closest('#dueAll')) openForm('duePanel', 'Due soon');
+  else if(show) openDebt(Number(show.dataset.opendebt));
 }));
 // log a recurring bill as paid today, in one tap; undoable
 function payRecur(id){
@@ -3386,6 +3627,7 @@ function heatLevel(spent, base){
 function sheetEditChange(amt, original){ return original == null ? amt : amt - original; }
 function renderAfford(){
   const el = $('#sAfford');
+  if(sheetPast){ el.textContent = 'Changes what ' + nextCycleName(state.history.indexOf(sheetPast)) + ' started with'; return; }
   const { spendable, days } = budgetCtx;
   if(!days){ el.textContent = ''; return; }
   const now = perDayAfter(spendable, days, 0);
@@ -3498,18 +3740,22 @@ function entryRow(date, j, e, first){
             </div>
           `;
 }
-// a category in the form sheet: its total and every expense this cycle, newest first
+// a category or a name in the form sheet: its total and every expense this cycle, newest first
 let catOpen = null;
-function openCat(c){ catOpen = c; renderCat(); openForm('catPanel', c); }
+function openCat(key, by){
+  catOpen = { key, by: by || 'cat' }; renderCat();
+  const g = by === 'name' && nameTotalsOf(cur().days).find(x => x.key === key);
+  openForm('catPanel', by !== 'name' ? key : key ? (g ? g.name : key) : 'Without a note');
+}
 function renderCat(){
   if(!catOpen) return;
-  const rows = [], days = cur().days;
+  const rows = [], { key, by } = catOpen, of = e => by === 'name' ? (e.item || '').trim().toLowerCase() : e.cat || e.name || 'Other';
   let all = 0;
-  days.forEach(d => d.entries.forEach((e, j) => { all += e.amt; if((e.cat || e.name || 'Other') === catOpen) rows.push({ d: d.date, j, e }); }));
+  cur().days.forEach(d => d.entries.forEach((e, j) => { all += e.amt; if(of(e) === key) rows.push({ d: d.date, j, e }); }));
   rows.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.j - a.j);
   const sum = rows.reduce((s, x) => s + x.e.amt, 0);
   $('#catPanel').innerHTML = `<div class="dd-num"><small>RM</small>${bare(sum)}</div>`
-    + (rows.length ? `<p class="sub cat-sub">${rows.length} expense${rows.length === 1 ? '' : 's'} · ${Math.round(sum / all * 100)}% of this cycle's spending</p><div class="entry-list">${rows.map(x => entryRow(x.d, x.j, x.e, formatDateMY(x.d))).join('')}</div>`
+    + (rows.length ? `<p class="sub cat-sub">${by === 'name' ? times(rows.length) + ' · ' + fmt(sum / rows.length) + ' each on average' : rows.length + ' expense' + (rows.length === 1 ? '' : 's') + ' · ' + Math.round(sum / all * 100) + "% of this cycle's spending"}</p><div class="entry-list">${rows.map(x => entryRow(x.d, x.j, x.e, formatDateMY(x.d))).join('')}</div>`
       : '<p class="sub cat-sub">Nothing here this cycle.</p>');
 }
 // a past day in the form sheet: its badge, expenses, + Add expense and the clear bin
@@ -3535,7 +3781,13 @@ function refreshDay(){
 [$('#dayPanel'), $('#catPanel')].forEach(box => box.addEventListener('keydown', e => {
   const n = e.target.closest('.ename'); if(n && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); n.click(); }
 }));
-$('#categoryCard').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if(b) openCat(b.dataset.cat); });
+$('#categoryCard').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat], [data-name], [data-by], [data-nameall]'); if(!b) return;
+  if(b.dataset.by){ catBy = b.dataset.by; renderCategoryCard(); renderHistHead(); }
+  else if('nameall' in b.dataset){ nameAll = !nameAll; renderCategoryCard(); }
+  else if('name' in b.dataset) openCat(b.dataset.name, 'name');
+  else openCat(b.dataset.cat);
+});
 // today's spending against the average of the last 14 days you tracked (needs 7);
 // within 15% (or RM2) is "about usual"
 function usualCompare(todaySpent, pastTotals){
@@ -3600,6 +3852,10 @@ function renderHistHead(){
   // bills that log themselves have their own money, so the average leaves them out like the budget does
   if(view === 'daily' && own > 0) hh.innerHTML = show('A day on average' + (spent - own > 0.005 ? ', without automatic bills' : ''), avg,
     base > 0 ? `<b>${fmt(Math.abs(base - avg))}</b> ${avg <= base ? 'under' : 'over'} your daily budget` : `over ${gone} day${gone === 1 ? '' : 's'}`);
+  else if(view === 'cat' && catBy === 'name' && nameTotalsOf(m.days).some(g => g.key)){
+    const g = nameTotalsOf(m.days).find(x => x.key);
+    hh.innerHTML = show('Most on ' + esc(g.name), g.amt, `<b>${times(g.n)}</b> · ${fmt(g.amt / g.n)} each on average`);
+  }
   else if(view === 'cat' && cats.length){
     let at = 0;
     const arcs = cats.map(([c, v]) => { const p = v / spent * 100, o = at; at += p;
@@ -3621,10 +3877,17 @@ function flatRow(e, first, attrs){
   return `<${el} class="entry-item flat">${catTile(e.cat)}<span class="ename"><b>${esc(e.item || e.cat || 'Expense')}</b>${tag ? `<span class="rm" style="font-size:12px;">${tag}</span>` : ''}</span><span class="eright"><span class="eamt">${fmt(e.amt)}</span></span></${attrs ? 'button' : 'div'}>`;
 }
 // a finished cycle in the form sheet: its money, categories and days. Cycles from before entries were kept have totals only
-let cycOpen = null;
+let cycOpen = null, cycDay = null; // its key and the day on show
+function cycNow(){ return state.history.find(h => cycleKey(h) === cycOpen); }
 function openCycle(i, date){
   const h = state.history[i]; if(!h) return;
-  cycOpen = h;
+  cycOpen = cycleKey(h); cycDay = date || null;
+  renderCycle();
+  openForm('cyclePanel', h.label);
+  if(date && $('#cycDay')) $('#fsheet').scrollTop = $('#cycDay').offsetTop - 120;
+}
+function renderCycle(){
+  const h = cycNow(); if(!h) return closeSheet(true);
   const days = h.days || [], cats = catTotalsOf(days), extra = h.endingBalance - h.income - (h.carriedIn || 0) + h.spent;
   const stat = (l, v, c) => `<div class="stat-row"><span class="stat-label">${l}</span><span class="stat-val${c ? ' ' + c : ''}">${v}</span></div>`;
   const by = {}; days.forEach(d => { by[d.date] = d; });
@@ -3638,20 +3901,26 @@ function openCycle(i, date){
     <p class="sub cat-sub">${cycleRange(h)} · ${fmt(h.spent / (h.numDays || 1))} a day</p>
     ${stat('Pay', fmt(h.income))}${Math.abs(h.carriedIn || 0) >= 0.005 ? stat(h.carriedIn > 0 ? 'Left from the cycle before' : 'Overspent the cycle before', fmt(h.carriedIn)) : ''}${extra >= 0.005 ? stat('Extra income', fmt(extra)) : ''}
     ${stat(h.endingBalance >= 0 ? 'Left over' : 'Over', fmt(Math.abs(h.endingBalance)), h.endingBalance >= 0 ? 'pos' : 'neg')}`
-    + (cats.length ? `<div class="dd-title">By category</div>${cats.map(([c, v]) => `<div class="cat-row">${catLine(c, v, Math.round(v / h.spent * 100))}</div>`).join('')}
+    + (h.days ? `${cats.length ? `<div class="dd-title">By category</div>${cats.map(([c, v]) => `<div class="cat-row">${catLine(c, v, Math.round(v / h.spent * 100))}</div>`).join('')}` : ''}
       <div class="dd-title" style="margin-bottom:10px;">Day by day</div><div class="heat-grid">${['M','T','W','T','F','S','S'].map(x => `<span class="heat-dow">${x}</span>`).join('')}${'<span></span>'.repeat(lead)}${cells.join('')}</div><div id="cycDay"></div>`
       : '<p class="sub cat-sub" style="margin-top:16px;">Only the totals were kept for this cycle.</p>');
-  openForm('cyclePanel', h.label);
-  if(cats.length) showCycleDay(date && by[date] ? date : big.date);
-  if(date && $('#cycDay')) $('#fsheet').scrollTop = $('#cycDay').offsetTop - 120;
+  if(h.days) showCycleDay(cycDay || (big ? big.date : h.startDate));
 }
 function showCycleDay(date){
-  const d = (cycOpen.days || []).find(x => x.date === date);
+  const h = cycNow(), d = h && pastDay(h, date); cycDay = date;
   $('#cyclePanel').querySelectorAll('[data-cday]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.cday === date)));
-  $('#cycDay').innerHTML = `<div class="find-sum"><b>${formatDateMY(date)}</b><b>${fmt(d ? dayTotalOf(d) : 0)}</b></div>` + (d ? d.entries.map(e => flatRow(e)).join('') : '<p class="sub cat-sub">Nothing spent.</p>');
+  $('#cycDay').innerHTML = `<div class="find-sum"><b>${formatDateMY(date)}</b><b>${fmt(d ? dayTotalOf(d) : 0)}</b></div>` + (d ? d.entries.map((e, j) => flatRow(e, '', `data-pedit="${j}" aria-label="Edit ${esc(e.item || e.cat)} ${fmt(e.amt)}"`)).join('') : '<p class="sub cat-sub">Nothing spent.</p>')
+    + '<button type="button" class="btn-ghost btn-sm add-day" data-padd>+ Add expense</button>';
 }
 $('#trendList').addEventListener('click', e => { const b = e.target.closest('[data-cyc]'); if(b) openCycle(Number(b.dataset.cyc)); });
-$('#cyclePanel').addEventListener('click', e => { const b = e.target.closest('[data-cday]'); if(b && cycOpen) showCycleDay(b.dataset.cday); });
+$('#cyclePanel').addEventListener('click', e => {
+  const day = e.target.closest('[data-cday]'), ed = e.target.closest('[data-pedit]');
+  if(day) return showCycleDay(day.dataset.cday);
+  if(!ed && !e.target.closest('[data-padd]')) return;
+  const date = cycDay, j = ed ? Number(ed.dataset.pedit) : undefined;
+  closeSheet(true);
+  setTimeout(()=>{ const h = cycNow(); if(h) openSheet(date, j, h); }, 320); // once the cycle has slid away
+});
 function renderHeat(){
   const m = cur(), today = todayStr();
   if(!m.startDate || !m.days.length){ $('#heatCard').hidden = true; $('#dayChartCard').hidden = true; $('#topDaysCard').hidden = true; $('#histHead').hidden = true; return; }
@@ -3832,6 +4101,7 @@ function swipeActs(row){
     // money paid back on a debt is managed from the debt
     return t && !(t.debtId && (state.debts || []).some(d => d.id === t.debtId)) ? { right: bin(()=> swipeRemove(()=> cur().extraIncome, key, t.note, row)) } : null;
   }
+  if(kind === 'cat') return (state.cats || [])[key] ? { right: bin(()=> delCat(key)) } : null;
   if(kind === 'tpl'){
     const t = (state.templates || [])[key];
     return t && { right: bin(()=> swipeRemove(()=> state.templates, key, t.item, row)) };
@@ -4077,36 +4347,45 @@ $('#exportBtn').addEventListener('click', async ()=>{
   }catch(e){ toast('Backup was not saved'); }
 });
 
-// CSV of the current cycle's entries. Past cycles keep only totals, so they
-// have no rows to export.
+// CSV of the entries: this cycle's, or every cycle's that kept its entries, oldest first with the cycle named
 function csvCell(v){
   let s = String(v == null ? '' : v);
   // a cell starting with = + - @ runs as a formula in Excel/Sheets
   if(/^[=+\-@]/.test(s)) s = "'" + s;
   return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
-function cycleCsv(){
-  const m = cur();
+function cycleCsv(all){
   const rows = [['Date','Day','Category','Time','Item','Amount (RM)','Recurring']];
-  (m.days||[]).forEach(d=>{
+  const add = (days, cycle) => (days || []).forEach(d => {
     const dow = DOW[new Date(d.date+'T00:00:00').getDay()];
     (d.entries||[]).forEach(e=>{
-      rows.push([d.date, dow, e.cat || '', e.masa && e.masa !== '-' ? e.masa : '',
-        e.item || '', (Math.round(e.amt*100)/100).toFixed(2), e.recur ? 'Yes' : '']);
+      rows.push((all ? [cycle] : []).concat([d.date, dow, e.cat || '', e.masa && e.masa !== '-' ? e.masa : '',
+        e.item || '', (Math.round(e.amt*100)/100).toFixed(2), e.recur ? 'Yes' : '']));
     });
   });
+  if(all){ rows[0].unshift('Cycle'); state.history.slice().reverse().forEach(h => add(h.days, h.label)); }
+  add(cur().days, 'Cycle ' + state.monthNum);
   // BOM so Excel reads the file as UTF-8 instead of mangling emoji and accents
-  return { csv: '﻿' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n', count: rows.length - 1 };
+  return { csv: '\uFEFF' + rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n', count: rows.length - 1 };
 }
-$('#csvBtn').addEventListener('click', async ()=>{
-  const { csv, count } = cycleCsv();
-  if(!count){ toast('No entries in this cycle yet'); return; }
+async function exportCsv(all){
+  const { csv, count } = cycleCsv(all);
+  if(!count){ toast('No expenses to export yet'); return; }
   try{
-    const name = 'money-tracker-cycle-' + state.monthNum + '-' + (cur().startDate || todayStr()) + '.csv';
+    const name = all ? 'money-tracker-all-cycles-' + todayStr() + '.csv' : 'money-tracker-cycle-' + state.monthNum + '-' + (cur().startDate || todayStr()) + '.csv';
     if(!await saveFile(name, csv, 'text/csv')){ toast('Export is not available in this view'); return; }
-    toast('Exported ' + count + ' entr' + (count===1?'y':'ies'));
+    toast('Exported ' + count + ' expense' + (count===1?'':'s'));
   }catch(e){ toast('Export failed'); }
+}
+$('#csvBtn').addEventListener('click', ()=>{
+  const kept = state.history.filter(h => h.days && h.days.length), noDays = state.history.filter(h => !h.days);
+  if(!kept.length) return exportCsv(false); // only this cycle has expenses: nothing to choose
+  const n = c => c + ' expense' + (c === 1 ? '' : 's');
+  $('#expThis').textContent = n(cycleCsv(false).count); $('#expAll').textContent = n(cycleCsv(true).count) + ' since ' + shortDate(kept[kept.length - 1].startDate);
+  $('#expNote').textContent = noDays.length ? noDays.map(h => h.label).reverse().join(', ').replace(/, ([^,]*)$/, ' and $1') + ' kept only totals, so ' + (noDays.length === 1 ? 'it is' : 'they are') + ' not in the file.' : '';
+  openForm('exportPanel', 'Export to CSV');
 });
+$('#exportPanel').addEventListener('click', e => { const b = e.target.closest('[data-export]'); if(b){ closeSheet(true); exportCsv(b.dataset.export === 'all'); } });
 document.getElementById('backupBannerBtn').addEventListener('click', ()=> $('#exportBtn').click());
 $('#importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
 document.getElementById('importFile').addEventListener('change', (e)=>{
