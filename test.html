@@ -191,6 +191,20 @@ document.getElementById('app').addEventListener('load', ()=>{
   // heatmap steps against a RM75 day
   eq('heatLevel steps', [0, 20, 60, 90].map(v => w.heatLevel(v, 75)), ['none', 'l1', 'l2', 'over']);
 
+  // bills that log themselves: once per due date, only from the day they were switched on, and never on the budget's back
+  const nf = { id:1, item:'Netflix', amt:55, dueDay:28, auto:true, autoFrom:'2026-11-20' };
+  const cyc = entries => ({ startDate:'2026-11-15', endDate:'2026-12-15', days:[{ date:'2026-11-28', entries }] });
+  eq('autoDue finds the due date', w.autoDue(nf, cyc([])), '2026-11-28');
+  eq('autoDue skips a due day before it was switched on', w.autoDue({ ...nf, autoFrom:'2026-11-29' }, cyc([])), null);
+  eq('autoDue skips one already logged, even if deleted since', w.autoDue({ ...nf, autoDone:'2026-11-28' }, cyc([])), null);
+  eq('autoDue comes back next cycle', w.autoDue({ ...nf, autoDone:'2026-11-28' }, { startDate:'2026-12-15', endDate:'2027-01-15', days:[] }), '2026-12-28');
+  eq('autoDue skips one paid by hand', w.autoDue(nf, cyc([{ item:'netflix', amt:55 }])), null);
+  eq('autoDue off', w.autoDue({ ...nf, auto:undefined }, cyc([])), null);
+  const logged = [{ item:'Netflix', amt:55, auto:1 }, { item:'Lunch', amt:12 }];
+  eq('autoHeld is the same before and after it logs', [w.autoHeld([nf], cyc([])), w.autoHeld([{ ...nf, autoDone:'2026-11-28' }], cyc(logged))], [55, 55]);
+  eq('daySpend and autoSpent split a day', [w.daySpend(logged), w.autoSpent(logged)], [12, 55]);
+  eq('weekDots: a bill that logged itself is not over budget', w.weekDots([{ date:'2026-11-23', entries:logged }], '2026-11-23', '2026-11-29', 40)[0], 'under');
+
   // savings goal: paydays up to the date (the date itself counts), rounded up to whole ringgit
   const gp = (g, saved, pay, t) => { const p = w.goalPlan(g, saved, pay, t); return [p.left, p.pct, p.n, p.need, p.eta]; };
   eq('goalPlan splits what is left over the paydays', gp({ amt:1500, date:'2027-03-25' }, 500, '2026-12-25', 200), [1000, 33, 4, 250, null]);
