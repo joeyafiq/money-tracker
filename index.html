@@ -3344,13 +3344,16 @@ function repeatEntry(dateStr, j){
 let swipe = null, swipeJustEnded = false;
 const SWIPE_AT = 90; // how far a row must be pulled before letting go counts
 function startSwipe(e){
-  if(swipe) return; // a second finger never takes over a swipe in progress
+  if(swipe){
+    if(!e.isPrimary) return; // a second finger never takes over a swipe in progress
+    endSwipe(null, false);   // a new first touch: the old one ended without telling us
+  }
   const row = e.target.closest('.entry-item[data-key]');
   if(!row || e.target.closest('button, input, select')) return;
-  swipe = { row, x: e.clientX, y: e.clientY, dx: 0, on: false };
+  swipe = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
 }
 function moveSwipe(e){
-  if(!swipe) return;
+  if(!swipe || e.pointerId !== swipe.id) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
   if(!swipe.on){
     if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ swipe = null; return; } // a scroll, not a swipe
@@ -3369,7 +3372,7 @@ function moveSwipe(e){
   swipe.row.dataset.swipe = dx > SWIPE_AT ? 'del' : dx < -SWIPE_AT ? 'again' : '';
 }
 function endSwipe(e, commit = true){
-  if(!swipe) return;
+  if(!swipe || (e && e.pointerId !== swipe.id)) return;
   const { row, dx, on } = swipe; swipe = null;
   if(!on) return;
   swipeJustEnded = true; setTimeout(()=>{ swipeJustEnded = false; }, 50);
@@ -3388,7 +3391,9 @@ function endSwipe(e, commit = true){
   box.addEventListener('pointermove', moveSwipe);
   box.addEventListener('pointerup', endSwipe);
   box.addEventListener('pointercancel', e => endSwipe(e, false));
-  box.addEventListener('lostpointercapture', e => endSwipe(e, false));
+  // a finger starts out captured by the name it touched, and handing it to the row reports that as lost:
+  // only the row losing it ends the swipe (a mouse never does this, so test swipes with real touch events)
+  box.addEventListener('lostpointercapture', e => { if(swipe && e.target === swipe.row) endSwipe(e, false); });
   // the tap that ends a swipe must not also open the editor
   box.addEventListener('click', e=>{ if(swipeJustEnded){ e.stopPropagation(); e.preventDefault(); } }, true);
 });
