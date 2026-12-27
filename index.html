@@ -1233,6 +1233,8 @@ const $ = s => document.querySelector(s);
 const THEME_KEY = 'duit_theme';
 const DATA_KEY = 'duit_tracker_v2';
 const AUTOBACKUP_KEY = 'duit_tracker_autobackup';
+const BASE_KEY = 'duit_tracker_synced'; // the last copies this device and the account agreed on
+const SENT_KEY = 'duit_tracker_sent';   // a copy on its way: iOS may close the app before the account answers
 
 // whole amounts lose the trailing .00; only show cents when there are cents
 function fmt(n){
@@ -1443,33 +1445,66 @@ function loadState(){
 // a failed write (storage full, private mode) would otherwise lose entries silently on reload
 function saveLocal(){
   try{ localStorage.setItem(DATA_KEY, JSON.stringify(state)); }
-  catch(e){ toast('Not saved on this device. Back up now.'); }
+  catch(e){
+    // full: the copies kept for syncing can go, the data itself cannot
+    try{ [BASE_KEY, SENT_KEY].forEach(k => localStorage.removeItem(k)); localStorage.setItem(DATA_KEY, JSON.stringify(state)); }
+    catch(e2){ toast('Not saved on this device. Back up now.'); }
+  }
 }
 // for fields typed digit by digit: save once typing pauses (and before the app goes to the background)
 var saveTimer = 0;
 function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{ saveTimer = 0; saveState(); }, 600); }
 document.addEventListener('visibilitychange', ()=>{
-  if(document.hidden && saveTimer){ clearTimeout(saveTimer); saveTimer = 0; saveState(); }
+  if(document.hidden && saveTimer){ clearTimeout(saveTimer); saveTimer = 0; saveState(); } // before wakeCloud sends it
 });
-// every real change: stamp it so the newest copy wins across devices, keep it here, send it to the account
+// every expense has an id, so two devices know when they mean the same one. Those from before ids are named after
+// what they say and their place that day, which gives the same id on every device
+function newId(){ return Math.random().toString(36).slice(2, 10); }
+function tagEntries(s, old){
+  [s.current].concat(s.history || []).forEach(c => (c.days || []).forEach(d => {
+    const n = {};
+    d.entries.forEach(e => {
+      if(e.id) return;
+      const k = 'o|' + [d.date, e.cat, e.masa, e.item, e.amt].join('|');
+      n[k] = (n[k] || 0) + 1; e.id = old ? k + '|' + n[k] : newId();
+    });
+  }));
+}
+// a bill's entry has the same id on every device, so logging it on two of them is still one payment
+function billEntryId(r, due){
+  const id = due ? 'a' + r.id + '-' + due : 'p' + r.id + '-' + cur().startDate;
+  return everyDay().some(d => d.entries.some(e => e.id === id)) ? newId() : id;
+}
+// every real change: stamp it, keep it here, send it to the account
+// always later than the copy it was built on, and never the same on two devices (hence the fraction): equal stamps
+// mean equal copies, so a save in the same millisecond as another, or a phone whose clock is slow, must not share one
+function stamp(){ return Math.max(Date.now(), Math.floor(state.savedAt || 0) + 1) + Math.random(); }
 function saveState(){
-  state.savedAt = Date.now();
+  tagEntries(state);
+  state.savedAt = stamp();
   saveLocal();
   cloudQueue();
 }
 
 // ---- cloud save: a copy of everything in the viewer's private claude.ai storage (the artifact's
 // `db`, under data/users/<id>/, which only that person can read), so no manual Backup/Restore.
-// This phone keeps its own copy too and works offline; the newest copy (savedAt) wins.
-// shortcut: last write wins, edits made on two devices in the same few seconds are not merged; fine for one person
-var cloud = { on:false, main:null, cycles:null, busy:false, dirty:false, sent:new Set(), status:'local', timer:0 };
+// This phone keeps its own copy too and works offline. When the account has something this device has not seen and
+// this device has changes of its own, the two are put together (mergeStates): no expense is lost to a "newer" copy.
+// The store has no transactions: of two devices saving in the same second, one can write over the other unseen. That one
+// still has its change, sees from `seen` that it was missed, and puts it in again
+var cloud = { on:false, main:null, cycles:null, busy:false, dirty:false, sent:new Set(), status:'local', timer:0,
+  base:null,    // the last copy both agreed on
+  copies:[],    // that one, the ones before it and those sent since, oldest first: what the other device may have built on
+  seen:[],      // stamps of the copies this one was built on, sent along so the other device can tell which
+  retry:0, mix:0 }; // mix counts the times another device's changes came in
 var DEVICE = Math.random().toString(36).slice(2);
-// past cycles live in their own documents (one each) so the main one stays well under 256 KB
+// past cycles live in their own documents (one each) so the main one stays well under 256 KB. One that changed also
+// travels inside the main document until its own is written, so a phone that goes away in between leaves nothing half new
 function cycleKey(h){ return 'c' + (String(h.label || '').replace(/\D/g, '') || h.startDate); }
 function cloudBody(){
   const s = JSON.parse(JSON.stringify(state));
-  s.history = (s.history || []).map(h => { const c = Object.assign({}, h); delete c.days; return c; });
-  return { savedAt: state.savedAt || 0, device: DEVICE, state: s };
+  s.history = (s.history || []).map(h => { const c = Object.assign({}, h); if(cloud.sent.has(cycleKey(h))) delete c.days; return c; });
+  return { savedAt: state.savedAt || 0, device: DEVICE, seen: cloud.seen, state: s };
 }
 function setCloudStatus(st){
   cloud.status = st;
@@ -1488,82 +1523,214 @@ function cloudQueue(){
   clearTimeout(cloud.timer);
   cloud.timer = setTimeout(cloudFlush, 1200); // one write per pause, not per tap
 }
+function soon(p){ return Promise.race([p, new Promise((_, no) => setTimeout(()=> no({ code:'timeout' }), 10000))]); }
+// one document, only if the account has really answered: a cached "nothing here" once let a new phone replace everything
+async function readDoc(ref){
+  const snap = await soon(ref.get());
+  if(snap.metadata && snap.metadata.fromCache) throw { code:'unconfirmed' };
+  return snap.exists ? snap.data() : null;
+}
+function keepCopy(copy){ cloud.copies = cloud.copies.filter(c => c.savedAt !== copy.savedAt).concat(copy).slice(-8); }
+function agree(copy, seen){
+  cloud.base = copy; keepCopy(copy); cloud.seen = [...new Set(cloud.seen.concat(seen || [], copy.savedAt))].slice(-24);
+  try{ localStorage.removeItem(SENT_KEY); localStorage.setItem(BASE_KEY, JSON.stringify({ seen: cloud.seen, copies: cloud.copies.slice(-2) })); }catch(e){ try{ localStorage.removeItem(BASE_KEY); }catch(e2){} }
+}
+// does the account hold something this device has not seen?
+function isNews(b){
+  if(!b || b.savedAt === state.savedAt) return false;
+  const ours = cloud.copies.find(c => c.savedAt === b.savedAt);
+  if(ours){ if(ours !== cloud.base) agree(ours); return false; }
+  if(b.device === DEVICE) return false; // an old write of this page that landed late: nothing in it is new here
+  return cloud.base ? true : (b.savedAt || 0) > (state.savedAt || 0);
+}
 async function cloudFlush(){
   if(!cloud.on || cloud.busy || !cloud.dirty) return;
+  clearTimeout(cloud.timer);
   cloud.busy = true; cloud.dirty = false; setCloudStatus('saving');
   let failed = false;
   try{
-    for(const h of state.history){
-      const k = cycleKey(h);
-      if(!h.days || cloud.sent.has(k)) continue;
-      cloud.sent.add(k); // before the write: a change made during it takes the mark off again
-      try{ await cloud.cycles.doc(k).set({ days: h.days }); }catch(e){ cloud.sent.delete(k); throw e; }
+    const b = await readDoc(cloud.main); // another device may have saved since: never write over what was not seen
+    if(isNews(b)) await takeRemote(b);
+    clearTimeout(cloud.timer); cloud.dirty = false;
+    if(unsent().length) markSent(await readCycles(state.history)); // after a start or an undo: only what really differs goes
+    if(!cloud.base || !b || b.savedAt !== state.savedAt || unsent().length){
+      const copy = JSON.parse(JSON.stringify(state)), body = cloudBody(), cycles = unsent().map(h => [cycleKey(h), { days: JSON.parse(JSON.stringify(h.days)), spent: h.spent }]);
+      cycles.forEach(([k]) => cloud.sent.add(k)); // before the write: a change made during it takes the mark off again
+      const sendCycles = async()=>{ for(const [k, d] of cycles) await soon(cloud.cycles.doc(k).set(d)); };
+      try{
+        const big = JSON.stringify(body).length > 200000; // years of entries at once (a restore): too much for one document
+        if(big){ body.state.history.forEach(h => { delete h.days; }); await sendCycles(); }
+        keepCopy(copy);
+        try{ localStorage.setItem(SENT_KEY, JSON.stringify(copy)); }catch(e){}
+        await soon(cloud.main.set(body));
+        agree(copy);
+        if(!big) await sendCycles();
+      }catch(e){ cycles.forEach(([k]) => cloud.sent.delete(k)); throw e; }
     }
-    await cloud.main.set(cloudBody());
     setCloudStatus('saved');
   }catch(e){
     failed = true; cloud.dirty = true; setCloudStatus('offline');
     if(e && e.code === 'quota_exceeded') toast('Your account storage is full. Use Back up to keep a copy.');
-    else setTimeout(cloudFlush, 20000);
+    else cloud.timer = setTimeout(cloudFlush, 20000);
   }finally{
     cloud.busy = false;
     if(cloud.dirty && !failed) cloudFlush(); // a change arrived while this write was out
   }
 }
-// take the account's newer copy, putting each past cycle's entries back from its own document
-// (force: the first read on this device; otherwise a change made here meanwhile is newer and stays)
-async function adoptRemote(body, force){
-  const at = state.savedAt, snap = await cloud.cycles.get();
-  if(!force && state.savedAt !== at) return false;
-  const byKey = {};
-  snap.docs.forEach(d => { byKey[d.id] = d.data().days; cloud.sent.add(d.id); });
-  const s = JSON.parse(JSON.stringify(body.state));
-  (s.history || []).forEach(h => { const days = byKey[cycleKey(h)]; if(days) h.days = JSON.parse(JSON.stringify(days)); });
-  s.savedAt = body.savedAt;
-  // keep this device's copy one step back, so Settings > Undo last restore can bring it back
-  try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(e){}
-  document.getElementById('undoBtn').style.display = '';
-  state = s; tidyHistory();
-  saveLocal(); syncInputs(); render();
-  return true;
+// read and save now, waiting for a run that is already out: two at once could put an older copy over a newer one
+async function syncNow(){
+  while(cloud.busy) await new Promise(r => setTimeout(r, 200));
+  cloud.dirty = true; await cloudFlush();
+  return cloud.status === 'saved';
 }
+function unsent(){ return state.history.filter(h => h.days && !cloud.sent.has(cycleKey(h))); }
+async function readCycles(history){
+  const q = await soon(cloud.cycles.get()), byKey = {};
+  q.docs.forEach(d => { byKey[d.id] = d.data(); });
+  if(q.metadata && q.metadata.fromCache) for(const h of history || []) byKey[cycleKey(h)] = await readDoc(cloud.cycles.doc(cycleKey(h)));
+  return byKey;
+}
+function markSent(byKey){
+  cloud.sent = new Set(state.history.filter(h => { const d = byKey[cycleKey(h)]; return d && d.spent === h.spent && JSON.stringify(d.days) === JSON.stringify(h.days); }).map(cycleKey));
+}
+// bring in the account's copy, with each past cycle's entries from its own document. Nothing changed here since both
+// agreed: take it as it is. Changed on both sides: put the two together and send the result
+async function takeRemote(body, again){
+  const theirs = JSON.parse(JSON.stringify(body.state)), byKey = await readCycles(theirs.history);
+  const own = (theirs.history || []).map(h => h.days ? null : byKey[cycleKey(h)]), off = (d, h) => d && d.days && d.spent != null && Math.abs(d.spent - h.spent) > 0.004;
+  // the other device saved between these two reads: read once more
+  if(!again && own.some((d, i) => off(d, theirs.history[i]))) return takeRemote(await readDoc(cloud.main) || body, true);
+  own.forEach((d, i) => {
+    if(!d || !d.days) return;
+    const h = theirs.history[i]; h.days = JSON.parse(JSON.stringify(d.days));
+    if(off(d, h)) shiftCarry(theirs, i, d.spent - h.spent); // still apart: the totals follow the expenses
+  });
+  theirs.savedAt = body.savedAt; tagEntries(theirs, true);
+  if(saveTimer){ clearTimeout(saveTimer); saveTimer = 0; saveState(); } // a field being typed counts as a change too
+  // changes count from the last copy both devices had, not the last one this device had: the other may never have seen that
+  if(cloud.base && body.seen) cloud.base = cloud.copies.filter(c => body.seen.includes(c.savedAt)).pop() || cloud.copies[0];
+  const both = cloud.base && !state.unsynced && state.savedAt !== cloud.base.savedAt, known = !!cloud.base;
+  if(!both && !known){
+    // no copy in common (a new phone, or one set up offline): the account wins, and what was here can be brought back
+    try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(e){}
+    document.getElementById('undoBtn').style.display = '';
+  }
+  const last = Math.max(state.savedAt || 0, theirs.savedAt || 0);
+  state = both ? mergeStates(cloud.base, state, theirs) : JSON.parse(JSON.stringify(theirs));
+  tidyHistory(); agree(theirs, body.seen); cloud.mix++;
+  markSent(byKey);
+  if(both){ state.savedAt = last; saveState(); } else saveLocal();
+  syncInputs(); render();
+  // an Undo on screen still works (it goes by id), so it is not covered
+  if(!$('#toast').classList.contains('show') || $('#toastAct').style.display === 'none')
+    toast(both ? 'Added the changes from your other device' : known ? 'Updated from your other device' : 'Loaded your saved data. Settings > Undo last restore brings back what this device had');
+}
+// two copies that both changed since `base`. The later one gives the frame (or the one that moved the cycle itself:
+// a new cycle, other dates) and everything only the other one changed is added to it. Where both changed the same
+// thing the frame's version stays; an expense edited on one and deleted on the other is kept
+function mergeStates(base, mine, theirs){
+  const J = x => JSON.stringify(x) || '', same = (a, b) => J(a) === J(b), copy = x => JSON.parse(J(x));
+  const frame = s => J([s.monthNum, s.current.startDate, s.current.endDate]);
+  const iMoved = frame(mine) !== frame(base), theyMoved = frame(theirs) !== frame(base);
+  const first = iMoved !== theyMoved ? (iMoved ? mine : theirs) : (mine.savedAt || 0) >= (theirs.savedAt || 0) ? mine : theirs;
+  const other = first === mine ? theirs : mine, out = copy(first);
+  // lists: by id, by name for categories, otherwise by what each item says
+  const keyed = l => { const n = {}; return (l || []).map(x => { const k = x && x.id != null ? 'i' + x.id : x && x.icon ? 'n' + x.name : J(x); n[k] = (n[k] || 0) + 1; return [k + '#' + n[k], x]; }); };
+  const list = (b, o, f) => {
+    const B = new Map(keyed(b)), O = new Map(keyed(o)), F = new Map(keyed(f));
+    const kept = keyed(f).filter(([k, x]) => O.has(k) || !B.has(k) || !same(x, B.get(k))).map(p => p[1]);
+    O.forEach((x, k) => {
+      if(F.has(k)){ if(B.has(k)) fields(B.get(k), x, F.get(k)); }
+      else if(!B.has(k) || !same(x, B.get(k))) kept.push(copy(x));
+    });
+    return kept;
+  };
+  const fields = (b, o, f, skip = []) => new Set([...Object.keys(b), ...Object.keys(o)]).forEach(k => {
+    if(skip.includes(k) || same(o[k], b[k])) return;
+    if(same(f[k], b[k])){ if(o[k] === undefined) delete f[k]; else f[k] = copy(o[k]); }
+    else if(Array.isArray(o[k]) && Array.isArray(f[k])) f[k] = list(b[k], o[k], f[k]);
+    else if(o[k] && f[k] && typeof o[k] === 'object' && typeof f[k] === 'object') fields(b[k] || {}, o[k], f[k]);
+  });
+  fields(base, other, out, ['history', 'current', 'monthNum', 'savedAt', 'unsynced']);
+  // the cycle's own figures: into the same cycle, or into the finished one if the frame has moved on
+  const bc = base.current, oc = other.current, sameAsBase = base.monthNum === other.monthNum, done = out.history.findIndex(h => h.startDate === oc.startDate);
+  if(done < 0) fields(sameAsBase ? bc : {}, oc, out.current, ['days', 'startDate', 'endDate', 'numDays', 'carriedIn', 'manualExtra']);
+  else if(sameAsBase){
+    const pay = (oc.startAmt || 0) - (bc.startAmt || 0), more = pay + extraIncomeSum(oc) - extraIncomeSum(bc), saved = movedTotal(oc) - movedTotal(bc);
+    out.history[done].income += pay;
+    if(more) shiftCarry(out, done, -more, true);
+    if(saved) out.current.savingsCarried = Math.max(0, Math.min((out.current.savingsCarried || 0) + saved, Math.max(out.current.carriedIn, 0)));
+    fields({ categoryTargets: bc.categoryTargets || {} }, { categoryTargets: oc.categoryTargets || {} }, out.current);
+  }
+  // expenses, wherever their day is now
+  const all = s => { const m = new Map(); [s.current].concat(s.history || []).forEach(c => (c.days || []).forEach(d => d.entries.forEach(e => m.set(e.id, { date: d.date, e })))); return m; };
+  const place = date => {
+    const day = out.current.days.find(d => d.date === date); if(day) return { day, i: -1 };
+    const i = out.history.findIndex(h => h.days && date >= h.startDate && date <= lastDayOf(h));
+    if(i < 0){ const l = out.current.days; return { day: l.length && (date < l[0].date ? l[0] : l[l.length - 1]), i }; } // no cycle has that day any more: the nearest one
+    const h = out.history[i]; let d = pastDay(h, date);
+    if(!d){ d = { date, entries: [] }; h.days.push(d); h.days.sort((x, y) => x.date < y.date ? -1 : 1); }
+    return { day: d, i };
+  };
+  const put = x => { const { day, i } = place(x.date); if(!day) return; day.entries.push(copy(x.e)); if(i >= 0) shiftCarry(out, i, x.e.amt); };
+  const take = x => { const { day, i } = place(x.date), k = day ? day.entries.findIndex(e => e.id === x.e.id) : -1; if(k < 0) return; day.entries.splice(k, 1); if(i >= 0) shiftCarry(out, i, -x.e.amt); };
+  const B = all(base), O = all(other), F = all(out);
+  // a bill that logged itself on both devices, and was taken out again on one of them, stays out
+  const did = (s, e) => (s.recurring || []).some(r => r.id === e.auto && e.id === 'a' + r.id + '-' + r.autoDone), cut = (s, e) => did(s, e) && !did(base, e);
+  O.forEach((x, id) => {
+    const was = B.get(id), now = F.get(id);
+    if(was && same(x, was)) return;
+    if(!now){ if(was || !cut(first, x.e)) put(x); } 
+    else if(was && same(now, was)){ take(now); put(x); }
+  });
+  B.forEach((was, id) => { const now = F.get(id); if(now && !O.has(id) && same(now, was)) take(now); });
+  F.forEach((now, id) => { if(!B.has(id) && !O.has(id) && cut(other, now.e)) take(now); });
+  out.history.forEach(h => { if(h.days) h.days = h.days.filter(d => d.entries.length); });
+  return out;
+}
+function retryCloud(){ setCloudStatus('offline'); clearTimeout(cloud.retry); cloud.retry = setTimeout(cloudStart, 30000); }
 async function cloudStart(){
-  const billsReady = ()=>{ autoReady = true; autoLogBills(); }; // this device now has the newest copy
+  cloud.retry = 0;
+  const billsReady = ()=>{ autoReady = true; autoLogBills(); }; // this device now has everything the account has
   if(!(window.claude && window.claude.use)){ billsReady(); return; } // e.g. GitHub Pages: this device only
   setCloudStatus('loading');
   // never write before reading: this device might be older than the account's copy, so until the whole
   // copy is in, nothing is sent (cloud.on stays off) and a failed read tries again
-  const retry = ()=>{ setCloudStatus('offline'); setTimeout(cloudStart, 30000); };
-  let snap;
   try{
     const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
     const uid = user ? await user.id() : null;
     if(!db || !uid){ setCloudStatus('local'); billsReady(); return; }
     cloud.main = db.doc('data/users/' + uid + '/state');
     cloud.cycles = cloud.main.collection('cycles');
-    snap = await Promise.race([cloud.main.get(), new Promise((_, no) => setTimeout(()=> no({ code:'timeout' }), 10000))]);
-    const remote = snap.exists ? snap.data() : null;
+    const b = await readDoc(cloud.main);
+    if(!cloud.base) try{
+      const o = JSON.parse(localStorage.getItem(BASE_KEY)), c = JSON.parse(localStorage.getItem(SENT_KEY));
+      if(o && o.copies.length){ cloud.copies = o.copies; cloud.base = o.copies[o.copies.length - 1]; cloud.seen = o.seen; if(c) keepCopy(c); }
+    }catch(e){}
     // a device that has never saved since this update has no stamp, and one set up before it could read the
     // account is unsynced: the account's copy wins over both
-    if(remote && (state.unsynced || !state.savedAt || (remote.savedAt || 0) > state.savedAt)){
-      await adoptRemote(remote, true);
-      cloud.on = true; setCloudStatus('saved');
-      toast("Loaded your saved data. Settings > Undo last restore brings back what this device had");
-    } else {
-      delete state.unsynced;
-      if(!state.savedAt) state.savedAt = Date.now();
-      saveLocal();
-      cloud.on = true; cloud.dirty = true; await cloudFlush(); // first time on this account, or this device has the newest changes
-    }
-  }catch(e){ retry(); return; }
+    if(b && (state.unsynced || !state.savedAt)){ cloud.base = null; await takeRemote(b); }
+    else if(isNews(b)) await takeRemote(b);
+    delete state.unsynced;
+    if(!state.savedAt) state.savedAt = stamp();
+    saveLocal();
+    cloud.on = true; cloud.dirty = true; await cloudFlush(); // sends what the account does not have yet
+  }catch(e){ retryCloud(); return; }
   render(); // drops the backup reminder now that saving is automatic
   billsReady();
   // the app open on another device saving while this one is open
   cloud.main.onSnapshot(s => {
     const b = s.exists && s.data();
-    if(!b || b.device === DEVICE || s.metadata.hasPendingWrites || (b.savedAt || 0) <= (state.savedAt || 0)) return;
-    adoptRemote(b).then(ok => { if(ok) toast('Updated from your other device'); }, ()=>{}); // unread: the next save or open tries again
+    if(!b || b.device === DEVICE || (s.metadata && (s.metadata.hasPendingWrites || s.metadata.fromCache)) || cloud.busy || !isNews(b)) return;
+    cloud.dirty = true; cloudFlush(); // reads it again, puts it in, and sends back only if there is something to send
   }, ()=>{});
+}
+// going to the background stops the timers: send now. Coming back, or back online: do not wait for them
+document.addEventListener('visibilitychange', wakeCloud);
+window.addEventListener('online', wakeCloud);
+function wakeCloud(){
+  if(cloud.retry && !document.hidden){ clearTimeout(cloud.retry); cloudStart(); }
+  else if(cloud.dirty) cloudFlush();
 }
 
 let state = loadState();
@@ -1623,6 +1790,7 @@ function tidyHistory(){
   if(m.numDays) resizeDays(m);
   tidyHistory();
   migrateLabels();
+  tagEntries(state, true);
   saveLocal(); // tidying old data is not a change worth syncing over a newer copy
 })();
 
@@ -1688,7 +1856,7 @@ async function changeDate(field, input){
   const m = cur();
   const ns = field === 'startDate' ? input.value : m.startDate;
   const ne = field === 'endDate' ? input.value : m.endDate;
-  const h = state.history[0], before = JSON.stringify(state);
+  const h = state.history[0], before = snapshot();
   if(field === 'startDate' && ns && h && ns <= lastDayOf(h)){
     // a day belongs to one cycle: the last one gives up the days this one takes
     if(ns <= h.startDate){ input.value = m.startDate; fieldErr('#startDate', h.label + ' began on ' + formatDateMY(h.startDate) + '. Pick a later day.', false); return; }
@@ -1778,19 +1946,19 @@ async function delRecur(id){
 function applyRecurring(month, dateStr){
   const day = month.days.find(d => d.date === dateStr) || month.days[0];
   if(day) (state.recurring || []).filter(r => !(r.auto && r.dueDay) && !recurPaid(r, month.days))
-    .forEach(r => day.entries.push({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true }));
+    .forEach(r => day.entries.push({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true, id: billEntryId(r) }));
 }
 function addRecurringNow(){
   const day = dayById(todayStr());
   if(!day){ noToday(); return; }
   // only what this cycle has not logged yet; one that logs itself brings the money already set aside for it
   const m = cur(), added = (state.recurring || []).filter(r => !recurPaid(r, m.days))
-    .map(r => Object.assign({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true }, autoDue(r, m) ? { auto: r.id } : {}));
+    .map(r => Object.assign({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true, id: billEntryId(r, autoDue(r, m)) }, autoDue(r, m) ? { auto: r.id } : {}));
   if(!added.length){ toast('Every bill is already logged this cycle'); return; }
   day.entries.push(...added);
   saveState(); render();
   toast('Added ' + added.length + ' bill' + (added.length === 1 ? '' : 's') + ' to today', 'Undo', ()=>{
-    day.entries = day.entries.filter(e => !added.includes(e));
+    added.forEach(dropEntry);
     saveState(); render();
   });
 }
@@ -1946,16 +2114,11 @@ async function autoLogBills(quiet){
   if(!autoReady || autoBusy || !ready().length) return;
   autoBusy = true;
   try{
-    if(cloud.on){
-      const snap = await Promise.race([cloud.main.get(), new Promise((_, no) => setTimeout(()=> no({ code:'timeout' }), 10000))]);
-      const b = snap.exists && snap.data();
-      if(b && (b.savedAt || 0) > (state.savedAt || 0)) await adoptRemote(b);
-    }
-  }catch(e){ return; } // offline: Today shows it as due, and the next open tries again
-  finally{ autoBusy = false; }
+    if(cloud.on && !(await syncNow())) return; // offline: Today shows it as due, and the next open tries again
+  }finally{ autoBusy = false; }
   const done = ready().filter(({r, due}) => {
     const day = dayById(due); if(!day) return false;
-    day.entries.push({ cat: r.cat, masa: '-', item: r.item, amt: r.amt, recur: true, auto: r.id });
+    day.entries.push({ cat: r.cat, masa: '-', item: r.item, amt: r.amt, recur: true, auto: r.id, id: billEntryId(r, due) });
     r.autoDone = due;
     return true;
   }).map(({r, due}) => ({ id: r.id, item: r.item, amt: r.amt, due }));
@@ -2218,7 +2381,7 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   const early = cur().endDate && nmDate < cur().endDate ? daysBetweenInclusive(nmDate, cur().endDate) - 1 : 0;
   // the sheet already shows the sums; only starting before the known payday asks first
   if(early && !(await showConfirm(newCycleSummary({ num: state.monthNum + 1, start: nmDate, pay: nmAmt, leftover, keep, bills, billSum, early, current: state.monthNum }), 'Start early', 'caution'))) return;
-  const before = JSON.stringify(state);
+  const before = snapshot();
   // archive current month
   state.history.unshift({
     label: 'Cycle ' + state.monthNum,
@@ -2255,9 +2418,7 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   document.getElementById('nmAmt').value = '';
   document.getElementById('nmEndDate').value = '';
   render();
-  // the cycle goes on, so its entries must be sent again when it really ends
-  const undoCycle = ()=>{ cloud.sent.delete(cycleKey(state.history[0])); state = JSON.parse(before); saveState(); syncInputs(); render(); };
-  toast('Cycle ' + state.monthNum + ' started', 'Undo', undoCycle);
+  toast('Cycle ' + state.monthNum + ' started', 'Undo', ()=> undoAll(before));
   // bills already due in it log now; the toast stays the cycle's, whose Undo takes them back too
   autoLogBills(true);
 });
@@ -2286,6 +2447,10 @@ function showConfirm(msg, okLabel, tone){
     cancelBtn.addEventListener('click', onCancel);
     modal.addEventListener('click', onBackdrop);
   });
+}
+// take an expense out again, wherever it is by now
+function dropEntry(entry){
+  for(const d of cur().days){ const i = d.entries.findIndex(e => e.id === entry.id); if(i >= 0) return d.entries.splice(i, 1); }
 }
 function dayById(dateStr){ return cur().days.find(d=>d.date===dateStr); }
 // ---- add-expense sheet: one form for every day, opened from the tab bar (+) or a day card
@@ -2468,7 +2633,11 @@ function openListForm(kind, key){
   openForm(F.panel, item ? F.edit : F.add);
 }
 // put everything back as it was, past cycles included
-function undoAll(before){ state = JSON.parse(before); cloud.sent.clear(); saveState(); syncInputs(); render(); }
+function snapshot(){ return { copy: JSON.stringify(state), mix: cloud.mix }; }
+function undoAll(before){
+  if(before.mix !== cloud.mix){ toast('Your other device has changed something since, so this can no longer be undone'); return; }
+  state = JSON.parse(before.copy); cloud.sent.clear(); saveState(); syncInputs(); render();
+}
 function everyDay(){ return [cur().days].concat(state.history.map(h => h.days || [])).flat(); }
 let madeCat = null; // the category just added, for the expense sheet that asked for it
 $('#confirmCat').addEventListener('click', ()=>{
@@ -2504,7 +2673,7 @@ function renameCat(from, to){
 }
 function delCat(i){
   const c = (state.cats || [])[i]; if(!c) return;
-  const before = JSON.stringify(state), n = catUse(c.name);
+  const before = snapshot(), n = catUse(c.name);
   if(n) c.off = true; else state.cats.splice(i, 1);
   delete (cur().categoryTargets || {})[c.name];
   saveState(); render();
@@ -2782,9 +2951,8 @@ function logEntry(entry, tick){
   if(tick && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(finish, 260); else finish();
   // like delete, any money written can be taken back for a few seconds
   toast(msg, 'Undo', ()=>{
-    const d2 = dayById(target), i = d2 ? d2.entries.indexOf(entry) : -1;
-    if(i >= 0) d2.entries.splice(i, 1);
-    if(debt) state.debts = state.debts.filter(x => x !== debt);
+    dropEntry(entry);
+    if(debt) state.debts = state.debts.filter(x => x.id !== debt.id);
     saveState(); render();
   });
   return true;
@@ -2813,7 +2981,7 @@ function shiftCarry(st, i, d, income){
 }
 // run one change on a finished cycle's days, carry its effect forward, and come back to that cycle on that day
 function changePast(h, msg, date, change){
-  const before = JSON.stringify(state), i = state.history.indexOf(h), sum = ()=> h.days.reduce((s, d) => s + dayTotalOf(d), 0), was = sum();
+  const before = snapshot(), i = state.history.indexOf(h), sum = ()=> h.days.reduce((s, d) => s + dayTotalOf(d), 0), was = sum();
   change();
   h.days = h.days.filter(d => d.entries.length).sort((a, b) => a.date < b.date ? -1 : 1);
   const d = Math.round((sum() - was) * 100) / 100;
@@ -2824,10 +2992,11 @@ function changePast(h, msg, date, change){
   setTimeout(()=>{ if(!document.querySelector('.sheet.show')) openCycle(i, date); }, 380);
 }
 function nextCycleName(i){ return i > 0 ? state.history[i - 1].label : 'Cycle ' + state.monthNum; }
+function pastNow(){ return state.history.find(h => cycleKey(h) === cycleKey(sheetPast)); } // the same cycle, also after a sync
 function savePast(amt){
   if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
-  const h = sheetPast, from = pastDay(h, sheetDate), old = sheetEdit && sheetEdit.entry, date = old ? $('#sDate').value || sheetDate : sheetDate;
-  if(!state.history.includes(h) || (old && !(from && from.entries.includes(old)))){ closeSheet(); toast('This expense was updated on another device. Open it again to edit.'); return; }
+  const h = pastNow(), from = h && pastDay(h, sheetDate), old = sheetEdit && from && from.entries.find(e => e.id === sheetEdit.entry.id), date = sheetEdit ? $('#sDate').value || sheetDate : sheetDate;
+  if(!h || (sheetEdit && !old)){ closeSheet(); toast('This expense was updated on another device. Open it again to edit.'); return; }
   if(date < h.startDate || date > lastDayOf(h)){ toast('Pick a day inside ' + h.label); return; }
   changePast(h, (old ? 'Updated ' : 'Saved ') + fmt(amt), date, ()=>{
     const e = Object.assign(old || {}, { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
@@ -2839,10 +3008,10 @@ function savePast(amt){
 }
 function saveEdit(amt){
   if(!$('#sheet').classList.contains('show')) return; // a second tap while the sheet is closing
-  const { date, entry } = sheetEdit;
-  const from = dayById(date), nd = $('#sDate').value || date, to = dayById(nd);
+  const { date } = sheetEdit;
+  const from = dayById(date), entry = from && from.entries.find(e => e.id === sheetEdit.entry.id), nd = $('#sDate').value || date, to = dayById(nd);
   // another device's copy came in while this was open: the expense on screen is no longer the saved one
-  if(!from || !from.entries.includes(entry)){ closeSheet(); toast('This expense was updated on another device. Open it again to edit.'); return; }
+  if(!entry){ closeSheet(); toast('This expense was updated on another device. Open it again to edit.'); return; }
   if(nd > todayStr() && nd !== date){ toast('Pick a day up to today'); return; } // iOS lets you pick past the field's max
   if(!to){ toast('Pick a day inside this cycle'); return; }
   const before = Object.assign({}, entry);
@@ -2851,8 +3020,8 @@ function saveEdit(amt){
   if(moved){ from.entries.splice(at, 1); to.entries.push(entry); }
   saveState(); closeSheet(); render();
   toast(moved ? 'Moved to ' + formatDateMY(nd) : 'Updated ' + fmt(amt), 'Undo', ()=>{
-    if(moved){ const k = to.entries.indexOf(entry); if(k >= 0) to.entries.splice(k, 1); from.entries.splice(Math.min(at, from.entries.length), 0, entry); }
-    Object.keys(entry).forEach(k => delete entry[k]); Object.assign(entry, before);
+    const back = dayById(date); if(!back) return;
+    dropEntry(entry); back.entries.splice(Math.min(at, back.entries.length), 0, before);
     saveState(); render();
   });
 }
@@ -2917,12 +3086,12 @@ $('#sSave').addEventListener('click', saveSheet);
 $('#sDelete').addEventListener('click', ()=>{
   if(!sheetEdit) return;
   if(sheetPast){
-    const h = sheetPast, d = pastDay(h, sheetEdit.date), k = d ? d.entries.indexOf(sheetEdit.entry) : -1, gone = sheetEdit.entry;
-    if(k < 0 || !state.history.includes(h)){ closeSheet(); return; }
+    const h = pastNow(), d = h && pastDay(h, sheetEdit.date), k = d ? d.entries.findIndex(e => e.id === sheetEdit.entry.id) : -1, gone = sheetEdit.entry;
+    if(k < 0){ closeSheet(); return; }
     changePast(h, 'Deleted ' + (gone.item || gone.cat || 'entry') + ' · ' + fmt(gone.amt), sheetEdit.date, ()=> d.entries.splice(k, 1));
     return;
   }
-  const { date, entry } = sheetEdit, i = (dayById(date) || { entries: [] }).entries.indexOf(entry);
+  const { date, entry } = sheetEdit, i = (dayById(date) || { entries: [] }).entries.findIndex(e => e.id === entry.id);
   closeSheet();
   if(i >= 0) delEntry(date, i); // delete toasts its own Undo
 });
@@ -3631,13 +3800,14 @@ function payRecur(id){
   if(!today){ noToday(); return; }
   // one that logs itself but could not yet (offline): its money is already set aside
   const due = autoDue(r, cur()), doneBefore = r.autoDone;
-  const entry = Object.assign({ cat: r.cat, masa: masaNow(), item: r.item, amt: r.amt }, due ? { recur: true, auto: r.id } : {});
+  const entry = Object.assign({ cat: r.cat, masa: masaNow(), item: r.item, amt: r.amt, id: billEntryId(r, due) }, due ? { recur: true, auto: r.id } : {});
   today.entries.push(entry);
   if(due && due <= todayStr()) r.autoDone = due; // its due day has passed: deleting it later must not log it again
   saveState(); render();
   toast('Logged ' + r.item + ' · ' + fmt(r.amt), 'Undo', ()=>{
-    const i = today.entries.indexOf(entry); if(i >= 0) today.entries.splice(i, 1);
-    r.autoDone = doneBefore; saveState(); render();
+    dropEntry(entry);
+    const now = state.recurring.find(x => x.id === r.id); if(now) now.autoDone = doneBefore;
+    saveState(); render();
   });
 }
 
@@ -3691,7 +3861,7 @@ function heatLevel(spent, base){
 function sheetEditChange(amt, original){ return original == null ? amt : amt - original; }
 function renderAfford(){
   const el = $('#sAfford');
-  if(sheetPast){ el.textContent = 'Changes what ' + nextCycleName(state.history.indexOf(sheetPast)) + ' started with'; return; }
+  if(sheetPast){ el.textContent = 'Changes what ' + nextCycleName(state.history.indexOf(pastNow())) + ' started with'; return; }
   const { spendable, days } = budgetCtx;
   if(!days){ el.textContent = ''; return; }
   const now = perDayAfter(spendable, days, 0);
@@ -4078,7 +4248,7 @@ function moveSurplus(amt){
   saveState(); render();
   cheer(`<b>${fmt(amt)} saved</b><br>${fmt(reserved(m))} kept in total${state.goal ? ' · ' + esc(state.goal.name) + ' ' + goalPlan(state.goal, savedNow(), null, 0).pct + '%' : ''}`);
   toast('Moved ' + fmt(amt) + ' to savings', 'Undo', ()=>{
-    m.savingsMoves = (m.savingsMoves || []).filter(x => x !== move);
+    const l = cur().savingsMoves || [], i = l.findIndex(x => x.date === move.date && x.amt === move.amt); if(i >= 0) l.splice(i, 1);
     $('#cheer').hidden = true;
     saveState(); render();
   });
@@ -4110,8 +4280,7 @@ function repeatEntry(dateStr, j){
   freshKey = todayStr() + '_' + (today.entries.length - 1);
   saveState(); render();
   toast('Logged again today · ' + fmt(src.amt), 'Undo', ()=>{
-    const i = today.entries.indexOf(entry); if(i >= 0) today.entries.splice(i, 1);
-    saveState(); render();
+    dropEntry(entry); saveState(); render();
   });
 }
 // the row a swipe deleted slides out and the gap closes; what it changed is already saved, only the redraw waits
