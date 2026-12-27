@@ -892,7 +892,8 @@
     </div>
     <label for="recurCat">Category</label>
     <select id="recurCat"></select>
-    <p class="sub step-help">With a due day, Today reminds you 3 days before.</p>
+    <div class="switch-row" id="recurAutoRow" style="min-height:44px; margin-top:12px;"><span>Log it automatically</span><button type="button" class="switch" id="recurAuto" role="switch" aria-checked="false" aria-label="Log it automatically" aria-describedby="recurHelp"></button></div>
+    <p class="sub step-help" id="recurHelp"></p>
     <button class="btn-primary save" id="confirmRecur">Save bill</button>
     <button type="button" class="sheet-delete" data-fsdel hidden>Delete this bill</button>
   </div>
@@ -1208,11 +1209,12 @@ async function adoptRemote(body){
   saveLocal(); syncInputs(); render();
 }
 async function cloudStart(){
-  if(!(window.claude && window.claude.use)) return; // e.g. GitHub Pages: this device only
+  const billsReady = ()=>{ autoReady = true; autoLogBills(); }; // this device now has the newest copy
+  if(!(window.claude && window.claude.use)){ billsReady(); return; } // e.g. GitHub Pages: this device only
   setCloudStatus('loading');
   const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]);
   const uid = user ? await user.id() : null;
-  if(!db || !uid){ setCloudStatus('local'); return; }
+  if(!db || !uid){ setCloudStatus('local'); billsReady(); return; }
   cloud.main = db.doc('data/users/' + uid + '/state');
   cloud.cycles = cloud.main.collection('cycles');
   let snap;
@@ -1234,6 +1236,7 @@ async function cloudStart(){
     cloud.dirty = true; await cloudFlush(); // first time on this account, or this device has the newest changes
   }
   render(); // drops the backup reminder now that saving is automatic
+  billsReady();
   // the app open on another device saving while this one is open
   cloud.main.onSnapshot(s => {
     const b = s.exists && s.data();
@@ -1379,6 +1382,16 @@ function fillNewCycleDefaults(){
 $('#toggleNewMonth').addEventListener('click', ()=> openNewCycle());
 
 document.getElementById('recurCat').innerHTML = CATEGORIES.map(c=>`<option value="${c}"${c==='Bills'?' selected':''}>${c}</option>`).join('');
+function renderRecurHelp(){
+  const day = parseInt($('#recurDay').value), on = $('#recurAuto').getAttribute('aria-checked') === 'true';
+  $('#recurHelp').textContent = !on ? 'With a due day, Today reminds you 3 days before.'
+    : !(day >= 1 && day <= 31) ? 'Add a due day so it knows when to log.'
+    : 'Logs itself on its due day. The money is kept out of your daily budget from the start of the cycle.';
+}
+$('#recurAuto').addEventListener('click', ()=>{
+  const b = $('#recurAuto'); b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true')); renderRecurHelp();
+});
+$('#recurDay').addEventListener('input', renderRecurHelp);
 $('#confirmRecur').addEventListener('click', ()=>{
   const item = document.getElementById('recurItem').value.trim();
   const amt = parseFloat(document.getElementById('recurAmt').value);
@@ -1387,13 +1400,19 @@ $('#confirmRecur').addEventListener('click', ()=>{
   state.recurring = state.recurring || [];
   const dueDay = parseInt($('#recurDay').value);
   const rec = { cat: document.getElementById('recurCat').value, item, amt, dueDay: dueDay >= 1 && dueDay <= 31 ? dueDay : undefined };
+  const auto = $('#recurAuto').getAttribute('aria-checked') === 'true';
+  if(auto && !rec.dueDay){ toast('Add a due day from 1 to 31'); $('#recurDay').focus(); return; }
   const was = editing('recur'); formEdit = null;
+  // only due days from the day it is switched on: an earlier one may have been paid outside the app
+  rec.auto = auto || undefined;
+  rec.autoFrom = auto ? (was && was.auto && was.autoFrom) || todayStr() : undefined;
   if(was){ Object.assign(was, rec); toast('Saved'); } else state.recurring.push(Object.assign({ id: Date.now() }, rec));
   $('#recurDay').value = '';
   document.getElementById('recurItem').value = '';
   document.getElementById('recurAmt').value = '';
   closeSheet();
   saveState(); render();
+  autoLogBills(); // due today: logs right away
 });
 async function delRecur(id){
   const r = (state.recurring||[]).find(x=>x.id===id);
@@ -1403,14 +1422,15 @@ async function delRecur(id){
   state.recurring = state.recurring.filter(x=>x.id!==id);
   saveState(); render();
 }
-// drop every recurring bill onto a day as real entries
-function applyRecurring(month, dateStr){
+// drop every recurring bill onto a day as real entries; a new cycle leaves out the ones that log themselves
+function applyRecurring(month, dateStr, skipAuto){
   const day = (month.days||[]).find(d=>d.date===dateStr) || (month.days||[])[0];
   if(!day) return 0;
-  (state.recurring||[]).forEach(r=>{
+  const bills = (state.recurring||[]).filter(r => !(skipAuto && r.auto && r.dueDay));
+  bills.forEach(r=>{
     day.entries.push({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true });
   });
-  return (state.recurring||[]).length;
+  return bills.length;
 }
 function addRecurringNow(){
   const day = dayById(todayStr());
@@ -1551,10 +1571,56 @@ function recurPaid(r, days){
   return (days || []).some(d => d.entries.some(e => (e.item || '').trim().toLowerCase() === n));
 }
 // recurring bills not logged yet that fall due from today up to the day before payday
+// bills that log themselves (r.auto): the due date still to be logged this cycle, or null.
+// autoFrom: the day it was switched on; autoDone: the last due date it logged, so a deleted one stays deleted
+function autoDue(r, m){
+  if(!r.auto) return null;
+  const due = recurDueDate(r.dueDay, m.startDate, m.endDate);
+  return due && !(due < r.autoFrom) && due !== r.autoDone && !recurPaid(r, m.days) ? due : null;
+}
+// their money is set aside from the first day, so the daily budget never counts it and the day one
+// lands on is not "over": entries carry `auto` and are left out wherever spending meets the budget
+function autoPending(recurs, m){ return (recurs || []).reduce((s, r) => autoDue(r, m) ? s + r.amt : s, 0); }
+function autoSpent(entries){ return entries.reduce((s, e) => e.auto ? s + e.amt : s, 0); }
+function daySpend(entries){ return entries.reduce((s, e) => e.auto ? s : s + e.amt, 0); }
+function autoHeld(recurs, m){ return autoPending(recurs, m) + (m.days || []).reduce((s, d) => s + autoSpent(d.entries), 0); }
+// already dealt with this cycle: paid, or logged by itself and then removed
+function recurSettled(r, due, m){ return recurPaid(r, m.days) || r.autoDone === due; }
+// log what has come due since the app was last open, each on its own due date. Never before the account's
+// copy has been read: saving from an out-of-date device would replace the newer copy
+let autoReady = false, autoBusy = false;
+async function autoLogBills(quiet){
+  const ready = ()=> (state.recurring || []).map(r => ({ r, due: autoDue(r, cur()) })).filter(x => x.due && x.due <= todayStr());
+  if(!autoReady || autoBusy || !ready().length) return;
+  autoBusy = true;
+  try{
+    if(cloud.on){
+      const snap = await Promise.race([cloud.main.get(), new Promise((_, no) => setTimeout(()=> no({ code:'timeout' }), 10000))]);
+      const b = snap.exists && snap.data();
+      if(b && (b.savedAt || 0) > (state.savedAt || 0)) await adoptRemote(b);
+    }
+  }catch(e){ return; } // offline: Today shows it as due, and the next open tries again
+  finally{ autoBusy = false; }
+  const done = ready().filter(({r, due}) => {
+    const day = dayById(due); if(!day) return false;
+    day.entries.push({ cat: r.cat, masa: '-', item: r.item, amt: r.amt, recur: true, auto: r.id });
+    r.autoDone = due;
+    return true;
+  }).map(({r, due}) => ({ id: r.id, item: r.item, amt: r.amt, due }));
+  if(!done.length) return;
+  saveState(); render();
+  if(quiet) return;
+  toast(done.length === 1 ? 'Logged ' + done[0].item + ' · ' + fmt(done[0].amt) + (done[0].due === todayStr() ? '' : ' on ' + shortDate(done[0].due))
+    : 'Logged ' + done.length + ' bills · ' + fmt(done.reduce((s, x) => s + x.amt, 0)), 'Undo', ()=>{
+    done.forEach(x => { const d = dayById(x.due), k = d ? d.entries.findIndex(e => e.auto === x.id) : -1; if(k >= 0) d.entries.splice(k, 1); });
+    saveState(); render();
+  });
+}
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) autoLogBills(); });
 function recurBeforePayday(recurs, days, start, today, payDate){
   return (recurs || []).reduce((s, r) => {
     const due = recurDueDate(r.dueDay, start, payDate);
-    return due && due >= today && !recurPaid(r, days) ? s + r.amt : s;
+    return due && due >= today && r.autoDone !== due && !recurPaid(r, days) ? s + r.amt : s;
   }, 0);
 }
 // due date of installment idx (0-based), counted monthly from when it started
@@ -1764,7 +1830,7 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
 
   const leftover = monthBalance(cur());
   const keep = carriedSavings(leftover, cur());
-  const bills = state.recurring || [], billSum = bills.reduce((s,r)=> s + r.amt, 0);
+  const bills = (state.recurring || []).filter(r => !(r.auto && r.dueDay)), billSum = bills.reduce((s,r)=> s + r.amt, 0);
   const early = cur().endDate && nmDate < cur().endDate ? daysBetweenInclusive(nmDate, cur().endDate) - 1 : 0;
   // the sheet already shows the sums; only starting before the known payday asks first
   if(early && !(await showConfirm(newCycleSummary({ num: state.monthNum + 1, start: nmDate, pay: nmAmt, leftover, keep, bills, billSum, early, current: state.monthNum }), 'Start early', 'caution'))) return;
@@ -1795,7 +1861,7 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   state.current.savingsCarried = carriedSavings(leftover, prev);
   openWeeks = {};
   // recurring bills land on the first day of the new cycle automatically
-  applyRecurring(state.current, nmDate);
+  applyRecurring(state.current, nmDate, true);
   saveState();
 
   syncInputs();
@@ -1803,9 +1869,10 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   document.getElementById('nmAmt').value = '';
   document.getElementById('nmEndDate').value = '';
   render();
-  toast('Cycle ' + state.monthNum + ' started', 'Undo', ()=>{
-    state = JSON.parse(before); saveState(); syncInputs(); render();
-  });
+  const undoCycle = ()=>{ state = JSON.parse(before); saveState(); syncInputs(); render(); };
+  toast('Cycle ' + state.monthNum + ' started', 'Undo', undoCycle);
+  // bills already due in it log now; the toast stays the cycle's, whose Undo takes them back too
+  autoLogBills(true);
 });
 
 // tone 'go' for a confirmation that is not destructive: the button stays green, not Ember
@@ -1965,6 +2032,7 @@ function openListForm(kind, key){
   $('#' + F.btn).textContent = item ? 'Save changes' : F.label;
   $('#' + F.panel + ' [data-fsdel]').hidden = !item;
   if(kind === 'goal') renderGoalNote();
+  if(kind === 'recur'){ $('#recurAuto').setAttribute('aria-checked', String(!!(item && item.auto))); renderRecurHelp(); }
   openForm(F.panel, item ? F.edit : F.add);
 }
 function editing(kind){ return formEdit && formEdit.kind === kind ? FORMS[kind].find(formEdit.key) : null; }
@@ -2091,8 +2159,9 @@ function renderNewCycleSum(){
   const m = cur(), pay = parseFloat($('#nmAmt').value) || 0, start = $('#nmDate').value, end = $('#nmEndDate').value;
   const left = monthBalance(m), keep = carriedSavings(left, m), saved = nextTarget(m) + keep;
   const days = start && end && end > start ? cycleDays(start, end) : 0;
-  $('#nmSum').innerHTML = setupSummary({ pay, carried: left, extra: 0, total: pay + left, saved, days, perDay: days ? (pay + left - saved) / days : 0 });
-  const bills = state.recurring || [], billSum = bills.reduce((s,r)=> s + r.amt, 0);
+  const held = days ? autoHeld(state.recurring, { startDate: start, endDate: end, days: [] }) : 0;
+  $('#nmSum').innerHTML = setupSummary({ pay, carried: left, extra: 0, total: pay + left, saved, bills: held, days, perDay: days ? (pay + left - saved - held) / days : 0 });
+  const bills = (state.recurring || []).filter(r => !(r.auto && r.dueDay)), billSum = bills.reduce((s,r)=> s + r.amt, 0);
   $('#nmBills').textContent = bills.length && $('#nmSum').innerHTML ? `Your ${bills.length} recurring bill${bills.length === 1 ? '' : 's'} (${fmt(billSum)}) will be logged on the first day.` : '';
   const early = m.endDate && start && start < m.endDate;
   $('#confirmNewMonth').textContent = 'Start Cycle ' + (state.monthNum + 1) + (early ? ' early' : '');
@@ -2420,6 +2489,7 @@ function render(){
   const weekCards = {}; // mondayKey -> array of card html
   const weekOrder = []; // chronological list of mondayKeys
   const weekTotals = {}; // mondayKey -> sum of day totals
+  const weekBills = {}; // mondayKey -> bills that logged themselves that week
   const weekDayCount = {}; // mondayKey -> number of days contributing
   // split into days that have arrived, vs future ones manually revealed on request
   const todayS = todayStr();
@@ -2431,7 +2501,8 @@ function render(){
   const visibleFuture = future.slice(0, manualExtra);
   const visibleDays = withinCutoff.concat(visibleFuture);
 
-  const availForTarget = totalAvailable(m) - plannedReserve(m);
+  const billsHeld = autoHeld(state.recurring, m), billsPending = autoPending(state.recurring, m);
+  const availForTarget = totalAvailable(m) - plannedReserve(m) - billsHeld;
   const idealPerDayTarget = m.numDays > 0 ? availForTarget / m.numDays : 0;
   let carryAllowance = 0; // rolls forward: saved yesterday = more today, overspent yesterday = less today
   let todayLeft = null;   // today's budget (base + carry) minus what's logged today
@@ -2442,14 +2513,14 @@ function render(){
     const dayTotal = day.entries.reduce((s,e)=>s+e.amt,0);
     totalSpent += dayTotal;
     carryAllowance -= movedOn(m, day.date); // moved to savings: no longer there to spend
-    const dayBudget = idealPerDayTarget + carryAllowance;
+    const dayBudget = idealPerDayTarget + carryAllowance + autoSpent(day.entries); // a bill that logs itself brings its own money
     const isOver = dayBudget > 0 && dayTotal > dayBudget;
     const carryIn = carryAllowance; // what yesterday left behind, shown on its own
     carryAllowance = dayBudget - dayTotal; // leftover/deficit rolls into the next day
     const dateStr = day.date;
     const wk = dateStr ? mondayOf(dateStr) : 'minggu';
     if(!weekCards[wk]){ weekCards[wk] = []; weekOrder.push(wk); weekTotals[wk] = 0; weekDayCount[wk] = 0; }
-    weekTotals[wk] += dayTotal;
+    weekTotals[wk] += dayTotal; weekBills[wk] = (weekBills[wk] || 0) + autoSpent(day.entries);
     weekDayCount[wk] += 1;
     const dateLabel = dateStr ? formatDateMY(dateStr) : 'Day';
 
@@ -2463,7 +2534,7 @@ function render(){
     const entriesOf = todayFull => `<div class="entry-list">
           ${day.entries.map((e,j)=>{
             if(isToday && !todayFull && j < day.entries.length - 1) return '';
-            const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null].filter(Boolean).join(' · ');
+            const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null, e.auto ? 'Logged itself' : null].filter(Boolean).join(' · ');
             const key = dateStr+'_'+j;
             return `
             <div class="entry-item${key === freshKey ? ' fresh' : ''}" data-key="${key}">
@@ -2504,7 +2575,7 @@ function render(){
         </div>
         ${isToday && day.entries.length ? catBar(day.entries, freshKey && freshKey.startsWith(dateStr + '_') ? (day.entries[Number(freshKey.slice(dateStr.length + 1))] || {}).cat : null) : ''}
         ${entriesHtml}
-        ${day.entries.length ? `<div class="today-foot">${usualLine(dayTotal)}${day.entries.length > 1 ? `<button type="button" class="show-all" id="todayAll" aria-label="Show all ${day.entries.length} expenses today">All ${day.entries.length}<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>` : ''}</div>` : ''}
+        ${day.entries.length ? `<div class="today-foot">${usualLine(daySpend(day.entries))}${day.entries.length > 1 ? `<button type="button" class="show-all" id="todayAll" aria-label="Show all ${day.entries.length} expenses today">All ${day.entries.length}<svg class="i" aria-hidden="true"><use href="#i-chev"/></svg></button>` : ''}</div>` : ''}
       </div>
     ` : foldHtml;
     // today's card leads the Today screen; the cycle list keeps every other day
@@ -2524,7 +2595,7 @@ function render(){
     // weeks start closed (today has its own card above); keep whichever the user opened
     const wasOpen = !!openWeeks[wk];
     if(wasOpen) det.setAttribute('open','');
-    const wkBudget = idealPerDayTarget * (weekDayCount[wk]||0);
+    const wkBudget = idealPerDayTarget * (weekDayCount[wk]||0) + (weekBills[wk]||0);
     const wkOver = weekTotals[wk] > wkBudget;
     det.innerHTML = `<summary>Week ${idx+1} <span class="rm" style="font-weight:600; ${wkOver?'color:var(--warn);':''}">${fmt(weekTotals[wk])} spent of ${fmt(wkBudget)}</span><span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary><div class="week-days">${weekCards[wk].join('')}</div>`;
     daysEl.appendChild(det);
@@ -2554,7 +2625,7 @@ function render(){
 
   const avail = totalAvailable(m);
   const balance = avail - totalSpent;
-  const spendableBalance = balance - reserved(m);
+  const spendableBalance = balance - reserved(m) - billsPending;
   const daysLogged = m.startDate ? withinCutoff.length : m.days.length;
   const daysLeft = Math.max(m.numDays - daysLogged, 0);
   const idealPerDay = idealPerDayTarget;
@@ -2599,8 +2670,8 @@ function render(){
   const recurs = state.recurring || [];
   const recurTotal = recurs.reduce((s,r)=>s+r.amt,0);
   recurList.innerHTML = recurs.length === 0
-    ? emptyState('i-bill', 'No recurring bills', 'Phone, rent, subscriptions. With a due day, Today reminds you before they are due.', 'recur', 'Add a bill')
-    : recurs.map(r => listRow('recur:' + r.id, catTile(r.cat), esc(r.item), esc(r.cat) + (r.dueDay ? ' · due day ' + r.dueDay : ''), fmt(r.amt), esc(r.item) + ', ' + fmt(r.amt))).join('')
+    ? emptyState('i-bill', 'No recurring bills', 'Phone, rent, subscriptions. Give one a due day and it can remind you, or log itself.', 'recur', 'Add a bill')
+    : recurs.map(r => listRow('recur:' + r.id, catTile(r.cat), esc(r.item), esc(r.cat) + (r.dueDay ? (r.auto ? ' · logs itself on day ' : ' · due day ') + r.dueDay : ''), fmt(r.amt), esc(r.item) + ', ' + fmt(r.amt))).join('')
       + `<div class="debt-sum-row" style="border-top:1px solid var(--line); margin-top:6px; padding-top:8px;">
            <span style="color:var(--muted);">Total per cycle</span><span class="stat-val">${fmt(recurTotal)}</span></div>
          <button class="btn-ghost btn-sm" id="addRecurNow" style="width:100%; margin-top:8px;">Add all to today</button>`;
@@ -2691,28 +2762,28 @@ function render(){
   let streak = 0;
   const pastDesc = withinCutoff.slice().sort((a,b)=> a.date < b.date ? 1 : -1);
   for(const d of pastDesc){
-    const t = d.entries.reduce((s,e)=>s+e.amt,0);
+    const t = daySpend(d.entries);
     if(idealPerDayTarget > 0 && t <= idealPerDayTarget) streak++;
     else break;
   }
 
   const extraSum = extraIncomeSum(m);
   $('#carryNote').innerHTML = setupSummary({ pay: m.startAmt || 0, carried: m.carriedIn || 0, extra: extraSum,
-    total: avail, saved: plannedReserve(m), days: m.numDays, perDay: idealPerDayTarget });
+    total: avail, saved: plannedReserve(m), bills: billsHeld, days: m.numDays, perDay: idealPerDayTarget });
   // Settings: "To spend" and the daily budget count to their new values as you type
   const sumSpend = [...$('#carryNote').querySelectorAll('.sum-row.total b')].pop(), sumDay = $('#carryNote .sum-day b');
-  if(sumSpend){ countNum(sumSpend, countShown.spend, avail - plannedReserve(m), fmt); countShown.spend = avail - plannedReserve(m); }
+  if(sumSpend){ countNum(sumSpend, countShown.spend, availForTarget, fmt); countShown.spend = availForTarget; }
   if(sumDay){ countNum(sumDay, countShown.day, idealPerDayTarget, fmt); countShown.day = idealPerDayTarget; }
 
   // compare what's spent with what an even pace would have spent by today
-  const spendable = Math.max(avail - reserved(m), 0);
-  const spentPct = spendable>0 ? Math.min(totalSpent/spendable*100, 100) : 0;
+  const spendable = Math.max(avail - reserved(m) - billsHeld, 0), freeSpent = totalSpent - (billsHeld - billsPending);
+  const spentPct = spendable>0 ? Math.min(freeSpent/spendable*100, 100) : 0;
   const timePct = m.numDays>0 ? Math.min(daysLogged/m.numDays*100, 100) : 0;
-  const paceDiff = spendable*timePct/100 - totalSpent;
+  const paceDiff = spendable*timePct/100 - freeSpent;
   const pastDays = withinCutoff.filter(d => d.date < todayS);
   const todayDay = dayById(todayS);
-  const forecast = paydayForecast(spendableBalance, pastDays.reduce((s,d)=> s + d.entries.reduce((a,e)=>a+e.amt,0), 0), pastDays.length,
-    todayDay ? todayDay.entries.reduce((a,e)=>a+e.amt,0) : 0, budgetCtx.days);
+  const forecast = paydayForecast(spendableBalance, pastDays.reduce((s,d)=> s + daySpend(d.entries), 0), pastDays.length,
+    todayDay ? daySpend(todayDay.entries) : 0, budgetCtx.days);
   const paceState = forecast === null
     ? (paceDiff < 0 ? [fmt(-paceDiff) + ' over plan', 'var(--warn)'] : ['On track', 'var(--good)'])
     : forecast >= 0 ? ['On pace to keep ' + fmt(forecast), 'var(--good)'] : ['On pace to run ' + fmt(-forecast) + ' short', 'var(--warn)'];
@@ -2737,7 +2808,7 @@ function render(){
   const carryLine = Math.abs(todayCarry) < 0.005 ? ''
     : todayCarry > 0 ? `, plus <b>${fmt(todayCarry)}</b> saved on earlier days` : `, minus <b>${fmt(-todayCarry)}</b> overspent earlier`;
   // a late instalment comes before saving: no offer while anything is overdue
-  const billsSoon = dueBeforePayday(state.debts, todayS, m.endDate) + recurBeforePayday(state.recurring, m.days, m.startDate, todayS, m.endDate);
+  const billsSoon = dueBeforePayday(state.debts, todayS, m.endDate) + recurBeforePayday((state.recurring || []).filter(r => !autoDue(r, m)), m.days, m.startDate, todayS, m.endDate);
   const offer = todayLeft === null || anyOverdue() ? 0 : surplusOffer(todayCarry - billsSoon, idealPerDay);
   const offerHtml = offer ? `<button class="hero-act soft" id="moveSurplus" data-amt="${offer}" aria-label="Move ${fmt(offer)} to savings. ${billsSoon > 0 ? 'Leaves ' + fmt(billsSoon) + ' for bills.' : 'Kept out of daily spending.'} Undo anytime."><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button>` : '';
   const hero = todayLeft === null ? null
@@ -2748,7 +2819,7 @@ function render(){
     <div class="hero-label">${todayLeft >= 0 ? 'Left to spend today' : 'Over budget today'}</div>
     <div class="hero-num${todayLeft>=0?'':' neg'}"><small>RM</small><span class="hero-val">${num(todayLeft)}</span></div>
     <div class="hero-sub" title="Daily budget ${fmt(idealPerDay)}${carryLine.replace(/<\/?b>/g, '')}">${budgetCtx.days > 1 ? `<b>${fmt(perDay)}</b> a day until payday` : `Daily budget <b>${fmt(idealPerDay)}</b>`}</div>${offerHtml}`;
-  const underDays = m.days.filter(d => d.entries.reduce((s,e)=>s+e.amt,0) <= idealPerDayTarget).length;
+  const underDays = m.days.filter(d => daySpend(d.entries) <= idealPerDayTarget).length;
   const topCat = catEntries[0];
   const storyHtml = `
     <div class="hero-label">Cycle ${state.monthNum} is done</div>
@@ -2774,8 +2845,9 @@ function render(){
     <details class="more-stats"${moreStatsOpen ? ' open' : ''}>
       <summary>More stats<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div>
-        <div class="stat-row"><span class="stat-label">Spent so far</span><span class="stat-val">${fmt(totalSpent)} · ${Math.round(spentPct)}%</span></div>
+        <div class="stat-row"><span class="stat-label">Spent so far</span><span class="stat-val">${fmt(totalSpent)}${billsHeld ? '' : ' · ' + Math.round(spentPct) + '%'}</span></div>
         <div class="stat-row"><span class="stat-label">Left until payday</span><span class="stat-val ${spendableBalance>=0?'':'neg'}">${fmt(spendableBalance)}</span></div>
+        ${billsPending>0 ? `<div class="stat-row"><span class="stat-label">Set aside for bills to come</span><span class="stat-val">${fmt(billsPending)}</span></div>` : ''}
         ${reserved(m)>0 ? `<div class="stat-row"><span class="stat-label">Saved in total</span><span class="stat-val pos">${fmt(reserved(m))}</span></div>` : ''}
         <div class="stat-row"><span class="stat-label">Days in</span><span class="stat-val">${daysLogged} of ${m.numDays}</span></div>
         <div class="stat-row"><span class="stat-label">A day until payday</span><span class="stat-val ${perDay>=0?'':'neg'}">${budgetCtx.days > 0 ? fmt(perDay) : '—'}</span></div>
@@ -2948,7 +3020,7 @@ function paydayForecast(left, spentBefore, daysBefore, todaySpent, daysLeft){
 function anyOverdue(){
   const m = cur(), t = todayStr();
   return (state.debts||[]).some(d => d.dir === 'owe' && debtCount(d) > 1 && !debtIsPaid(d) && debtDueDate(d, debtPaidCount(d)) < t)
-    || (state.recurring||[]).some(r => { const due = recurDueDate(r.dueDay, m.startDate, m.endDate); return due && due < t && !recurPaid(r, m.days); });
+    || (state.recurring||[]).some(r => { const due = recurDueDate(r.dueDay, m.startDate, m.endDate); return due && due < t && !recurSettled(r, due, m); });
 }
 function renderDue(){
   const soon = addDaysStr(todayStr(), 3);
@@ -2957,12 +3029,13 @@ function renderDue(){
     .filter(x => x.due <= soon);
   const m = cur();
   const bills = (state.recurring||[]).map(r => ({ r, due: recurDueDate(r.dueDay, m.startDate, m.endDate) }))
-    .filter(x => x.due && x.due <= soon && !recurPaid(x.r, m.days));
+    .filter(x => x.due && x.due <= soon && !recurSettled(x.r, x.due, m));
   $('#dueList').innerHTML = rows.map(({d, due}) => {
     const late = due < todayStr();
     return `<div class="due${late ? ' late' : ''}"><svg class="i"><use href="#i-alarm"/></svg><span><b>${esc(d.name)} ${fmt(Math.min(debtPer(d), debtBaki(d)))}</b><br>${late ? 'Overdue since ' : 'Due '}${formatDateMY(due)}</span></div>`;
   }).join('') + bills.map(({r, due}) => {
     const late = due < todayStr();
+    if(due > todayStr() && autoDue(r, m)) return `<div class="due"><svg class="i"><use href="#i-bill"/></svg><span><b>${esc(r.item)} ${fmt(r.amt)}</b><br>Logs itself ${formatDateMY(due)}</span></div>`;
     return `<div class="due${late ? ' late' : ''}"><svg class="i"><use href="#i-bill"/></svg><span><b>${esc(r.item)} ${fmt(r.amt)}</b><br>${late ? 'Overdue since ' : 'Due '}${formatDateMY(due)}</span><button class="due-act" data-payrecur="${r.id}">Log it</button></div>`;
   }).join('');
   $('#dueList').querySelectorAll('[data-payrecur]').forEach(b => b.addEventListener('click', ()=> payRecur(Number(b.dataset.payrecur))));
@@ -2972,7 +3045,9 @@ function payRecur(id){
   const r = (state.recurring||[]).find(x => x.id === id), today = dayById(todayStr());
   if(!r) return;
   if(!today){ toast('Today is not in this cycle'); return; }
-  today.entries.push({ cat: r.cat, masa: masaNow(), item: r.item, amt: r.amt });
+  // one that logs itself but could not yet (offline): its money is already set aside
+  const own = autoDue(r, cur()) ? { recur: true, auto: r.id } : {};
+  today.entries.push(Object.assign({ cat: r.cat, masa: masaNow(), item: r.item, amt: r.amt }, own));
   saveState(); render();
   toast('Logged ' + r.item + ' · ' + fmt(r.amt), 'Undo', ()=>{
     const t = dayById(todayStr()); if(!t) return;
@@ -3055,7 +3130,7 @@ function weekDots(days, monday, today, base){
     const date = addDaysStr(monday, i), d = (days || []).find(x => x.date === date);
     if(!d) return 'out';
     if(date > today) return 'future';
-    const t = d.entries.reduce((s,e)=> s + e.amt, 0);
+    const t = daySpend(d.entries);
     if(base > 0 && t > base) return 'over';
     return date === today ? 'today' : 'under';
   });
@@ -3121,7 +3196,7 @@ function usualCompare(todaySpent, pastTotals){
 // entries with no time count as early, since they could be anything
 function spentBy(entries, masa){
   const upto = { Morning: 0, Noon: 1, Night: 2 }[masa] ?? 2;
-  return entries.reduce((s, e) => s + ((({ Morning: 0, Noon: 1, Night: 2 })[e.masa] ?? 0) <= upto ? e.amt : 0), 0);
+  return entries.reduce((s, e) => s + (!e.auto && (({ Morning: 0, Noon: 1, Night: 2 })[e.masa] ?? 0) <= upto ? e.amt : 0), 0);
 }
 function usualLine(todaySpent){
   const today = todayStr(), from = addDaysStr(today, -14), now = masaNow(), totals = [];
@@ -3174,8 +3249,8 @@ function renderHeat(){
   const cells = Array(lead).fill('<span></span>');
   m.days.forEach(d => {
     const spent = d.entries.reduce((s,e)=> s + e.amt, 0);
-    const lvl = d.date > today ? 'future' : heatLevel(spent, budgetCtx.base);
-    cells.push(`<button type="button" class="heat ${lvl}${d.date === today ? ' today' : ''}" data-heat="${d.date}" data-spent="${spent}" aria-label="${formatDateMY(d.date)}: ${lvl === 'future' ? 'still to come' : fmt(spent) + ' of ' + fmt(budgetCtx.base) + (lvl === 'over' ? ', over budget' : lvl === 'none' ? ', nothing spent' : ', within budget')}">${Number(d.date.slice(8))}</button>`);
+    const lvl = d.date > today ? 'future' : heatLevel(daySpend(d.entries), budgetCtx.base);
+    cells.push(`<button type="button" class="heat ${lvl}${d.date === today ? ' today' : ''}" data-heat="${d.date}" data-spent="${spent}" aria-label="${formatDateMY(d.date)}: ${lvl === 'future' ? 'still to come' : fmt(spent) + ' of ' + fmt(budgetCtx.base + autoSpent(d.entries)) + (lvl === 'over' ? ', over budget' : lvl === 'none' ? ', nothing spent' : ', within budget')}">${Number(d.date.slice(8))}</button>`);
   });
   $('#heatGrid').innerHTML = ['M','T','W','T','F','S','S'].map(x => `<span class="heat-dow">${x}</span>`).join('') + cells.join('');
   renderDayChart(m, today);
@@ -3219,7 +3294,8 @@ function setupSummary(o){
   if(o.extra > 0) h += row('Extra income', fmt(o.extra));
   if(o.carried || o.extra > 0) h += row('Total this cycle', fmt(o.total), 'total');
   if(o.saved > 0) h += row('Kept as savings', minus(o.saved));
-  h += row('To spend', fmt(o.total - o.saved), 'total');
+  if(o.bills > 0) h += row('Bills that log themselves', minus(o.bills));
+  h += row('To spend', fmt(o.total - o.saved - (o.bills || 0)), 'total');
   h += `<div class="sum-day"><span>Starting daily budget, ${o.days} days</span><b>${fmt(o.perDay)}</b></div>`;
   return h;
 }
@@ -3238,7 +3314,7 @@ function moveSurplus(amt){
 function celebrateYesterday(){
   const y = addDaysStr(todayStr(), -1), day = dayById(y);
   if(!day || !day.entries.length || state.lastCelebrated === y || !budgetCtx.base) return;
-  const spent = day.entries.reduce((s,e)=> s + e.amt, 0);
+  const spent = daySpend(day.entries);
   state.lastCelebrated = y; saveLocal();
   if(spent > budgetCtx.base) return;
   cheer(`<b>Yesterday: ${fmt(budgetCtx.base - spent)} under budget</b><br>${fmt(spent)} of ${fmt(budgetCtx.base)}`);
