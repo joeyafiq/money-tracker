@@ -496,7 +496,8 @@
 
   .list-card{padding:4px 16px;}
   .list-row{display:flex; align-items:center; gap:12px; width:100%; padding:14px 0; background:none; border-radius:0; color:var(--ink); font-size:15px; font-weight:500; text-align:left;}
-  .list-row .theme-seg{margin:-4px 0 -4px auto; width:192px;} .theme-seg button{min-height:38px; padding:0; font-size:13px;}
+  #themeLabel{flex:none; white-space:nowrap;}
+  .list-row .theme-seg{margin:-4px 0 -4px auto; flex:0 1 192px; min-width:0;} .theme-seg button{min-height:38px; padding:0; font-size:13px;}
   .list-row + .list-row{border-top:1px solid var(--line);}
   .list-row svg.i{color:var(--accent);}
   .list-row .sub{display:block; font-size:12px; margin-top:1px;}
@@ -597,6 +598,7 @@
   .amount-rm{font-size:24px; font-weight:600; color:var(--muted);}
   .seg{display:grid; grid-template-columns:1fr 1fr; background:var(--surface-2); border-radius:12px; padding:3px; margin-bottom:12px;}
   .seg button{padding:8px 0; border-radius:12px; background:none; color:var(--muted);}
+  #copyNote{margin-bottom:12px;} textarea.copy-box{height:132px; padding:12px 14px; line-height:1.4; resize:none; overflow-wrap:anywhere;} .copy-box + .btn-primary{margin-top:16px;}
   .fs-seg{margin:12px 0 0;} .fs-seg button{min-height:42px; padding:0;} .seg-3{grid-template-columns:repeat(3, 1fr);} .seg-4{grid-template-columns:repeat(4, 1fr);}
   .seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12);}
   .chips{display:flex; gap:8px; overflow-x:auto; padding:2px 0 12px; scrollbar-width:none;}
@@ -648,7 +650,7 @@
   /* a third row of categories takes its room from the tiles and keys */
   #sheet.many #sCats .chip{min-height:48px; padding:4px 2px; gap:2px;} #sheet.many .key{height:46px;} #sheet.many .keypad{gap:6px;} #sheet.many .amount{padding:4px 0 8px;}
   /* the narrowest screens: labels stay on one line */
-  @media (max-width:340px){ .seg button{white-space:nowrap; letter-spacing:-.02em; font-size:13px;} #sheet .sheet-row{gap:6px;} #sCats .chip, .cat-grid .chip{padding-left:0; padding-right:0; letter-spacing:-.04em;} }
+  @media (max-width:340px){ .seg button{white-space:nowrap; letter-spacing:-.02em; font-size:13px;} .theme-seg button{font-size:12px; letter-spacing:-.03em;} .theme-seg{grid-template-columns:repeat(3, auto);} #themeLabel{letter-spacing:-.02em;} #sheet .sheet-row{gap:6px;} #sCats .chip, .cat-grid .chip{padding-left:0; padding-right:0; letter-spacing:-.04em;} }
   /* small phones: tighter rows so the whole keypad shows with Save */
   @media (max-height:750px){
     #sheet .grabber{margin-bottom:4px;} .amount{padding:2px 0 8px;} #sheet .afford{margin-bottom:6px;} .sheet-row{margin-bottom:6px;}
@@ -1066,6 +1068,17 @@
     <button type="button" class="list-row" data-export="this"><svg class="i"><use href="#i-down"/></svg><span>This cycle<span class="sub" id="expThis"></span></span></button>
     <button type="button" class="list-row" data-export="all"><svg class="i"><use href="#i-clock"/></svg><span>Every cycle<span class="sub" id="expAll"></span></span></button>
     <p class="fg-note" id="expNote"></p>
+  </div>
+  <div class="fs-panel" id="copyPanel" hidden>
+    <p class="fg-note" id="copyNote"></p>
+    <textarea class="field copy-box" id="copyBox" readonly aria-label="The text to copy"></textarea>
+    <button class="btn-primary save" id="copyBtn">Copy</button>
+  </div>
+  <div class="fs-panel" id="pastePanel" hidden>
+    <label for="pasteBox">Paste the backup you copied</label>
+    <textarea class="field copy-box" id="pasteBox" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+    <button class="btn-primary save" id="pasteBtn">Restore</button>
+    <button class="btn-ghost dd-wide" id="pasteFile">Choose a file instead</button>
   </div>
   <div class="fs-panel fs-list" id="catsPanel" hidden><div class="swipe-list" id="catsList"></div></div>
   <div class="fs-panel" id="catForm" hidden>
@@ -1590,7 +1603,12 @@ async function cloudFlush(){
     setCloudStatus('saved');
   }catch(e){
     failed = true; cloud.dirty = true; setCloudStatus('offline');
-    if(e && e.code === 'quota_exceeded') toast('Your account storage is full. Use Back up to keep a copy.');
+    if(e && e.code === 'invalid_argument' && JSON.stringify(cloudBody()).length < 200000){
+      // refused, and not for its size: this person was sent the link and may not save to it. The app then works like
+      // it does off claude.ai: on this device only, with automatic bills and the backup reminder
+      cloud.on = cloud.dirty = false; setCloudStatus('local'); setTimeout(render);
+    }
+    else if(e && e.code === 'quota_exceeded') toast('Your account storage is full. Use Back up to keep a copy.');
     else cloud.timer = setTimeout(cloudFlush, 20000);
   }finally{
     cloud.busy = false;
@@ -4659,15 +4677,32 @@ async function saveFile(filename, data, mime){
   return true;
 }
 
+// people the app was shared with cannot save files from it (`downloads` is null for them): they copy the text instead
+let noFiles = false, copied = null;
+if(window.claude && window.claude.use) claude.use('downloads').then(d => { noFiles = !d; }, ()=>{});
+function openCopy(title, note, text, then){
+  copied = then || null;
+  $('#copyNote').textContent = note; $('#copyBox').value = text;
+  openForm('copyPanel', title);
+}
+$('#copyBtn').addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText($('#copyBox').value); }
+  catch(e){ $('#copyBox').focus(); $('#copyBox').select(); toast('Press and hold the text, then tap Copy'); return; }
+  const then = copied; copied = null;
+  closeSheet(true); if(then) then();
+  toast('Copied. Now paste it somewhere safe, like Notes');
+});
+$('#copyBox').addEventListener('copy', ()=>{ if(copied){ copied(); copied = null; } }); // copied by hand counts too
+
 // backup / restore
 $('#exportBtn').addEventListener('click', async ()=>{
+  const done = ()=>{ state.lastBackupDate = todayStr(); saveState(); render(); };
   try{
-    const json = JSON.stringify(state, null, 2);
-    if(!await saveFile('money-tracker-backup.json', json, 'application/json')){
-      toast('Backup is not available in this view'); return;
+    if(!await saveFile('money-tracker-backup.json', JSON.stringify(state, null, 2), 'application/json')){
+      openCopy('Back up', 'Files can\'t be saved from here. Copy your data and paste it somewhere safe, like Notes. To bring it back, paste it under Restore from a backup.', JSON.stringify(state), done);
+      return;
     }
-    state.lastBackupDate = todayStr();
-    saveState(); render();
+    done();
     toast('Backup saved');
   }catch(e){ toast('Backup was not saved'); }
 });
@@ -4698,7 +4733,7 @@ async function exportCsv(all){
   if(!count){ toast('No expenses to export yet'); return; }
   try{
     const name = all ? 'money-tracker-all-cycles-' + todayStr() + '.csv' : 'money-tracker-cycle-' + state.monthNum + '-' + (cur().startDate || todayStr()) + '.csv';
-    if(!await saveFile(name, csv, 'text/csv')){ toast('Export is not available in this view'); return; }
+    if(!await saveFile(name, csv, 'text/csv')){ openCopy('Export to CSV', 'Files can\'t be saved from here. Copy the ' + count + ' expense' + (count === 1 ? '' : 's') + ' and paste ' + (count === 1 ? 'it' : 'them') + ' into Notes or a spreadsheet.', csv.replace('\uFEFF', '')); return; }
     toast('Exported ' + count + ' expense' + (count===1?'':'s'));
   }catch(e){ toast('Export failed'); }
 }
@@ -4712,22 +4747,22 @@ $('#csvBtn').addEventListener('click', ()=>{
 });
 $('#exportPanel').addEventListener('click', e => { const b = e.target.closest('[data-export]'); if(b){ closeSheet(true); exportCsv(b.dataset.export === 'all'); } });
 document.getElementById('backupBannerBtn').addEventListener('click', ()=> $('#exportBtn').click());
-$('#importBtn').addEventListener('click', ()=> document.getElementById('importFile').click());
+$('#importBtn').addEventListener('click', ()=>{ if(!noFiles) return $('#importFile').click(); $('#pasteBox').value = ''; openForm('pastePanel', 'Restore from a backup'); });
+$('#pasteFile').addEventListener('click', ()=> $('#importFile').click());
+$('#pasteBtn').addEventListener('click', ()=>{ if(!restoreFrom($('#pasteBox').value)) fieldErr('#pasteBox', 'That is not a Money Tracker backup'); });
+function restoreFrom(text){
+  let parsed; try{ parsed = readBackup(text); }catch(e){ return false; } // throws before anything here is touched
+  // snapshot current state before overwriting, so Restore can be undone
+  try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(err){}
+  state = parsed; delete state.unsynced;
+  saveState(); location.reload();
+  return true;
+}
 document.getElementById('importFile').addEventListener('change', (e)=>{
   const file = e.target.files[0];
   if(!file) return;
   const reader = new FileReader();
-  reader.onload = ()=>{
-    try{
-      const parsed = readBackup(reader.result); // throws before anything here is touched
-      // snapshot current state before overwriting, so Restore can be undone
-      try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(err){}
-      state = parsed; delete state.unsynced;
-      saveState(); location.reload();
-    }catch(err){
-      toast('That file is not a valid backup');
-    }
-  };
+  reader.onload = ()=>{ if(!restoreFrom(reader.result)) toast('That file is not a valid backup'); };
   reader.readAsText(file);
   e.target.value = '';
 });
