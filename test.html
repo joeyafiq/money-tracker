@@ -266,6 +266,20 @@ document.getElementById('app').addEventListener('load', ()=>{
   const s1 = w.stamp(), s2 = w.stamp();
   eq('two saves never share a stamp', s1 === s2, false);
 
+  // an instalment plan takes exactly its number of payments, whatever the sen do
+  const plan = (amt, n) => { const d = { dir:'owe', amt, n, dueDay:5, date:'2026-01-01', payments:[] }; while(!w.debtIsPaid(d) && d.payments.length < 40) d.payments.push({ amt: w.debtNext(d) }); return [d.payments.length, w.debtPaidCount(d), Math.round(w.debtPaidAmt(d) * 100) / 100]; };
+  eq('RM40 in 12 ends after 12 payments', plan(40, 12), [12, 12, 40]);
+  eq('RM11 in 6 ends after 6 payments', plan(11, 6), [6, 6, 11]);
+  eq('a plan settled early reads all paid', w.debtPaidCount({ amt:1000, perAmt:300, n:4, payments:[{ amt:1000 }] }), 4);
+  eq('a part payment is not a month', w.debtPaidCount({ amt:300, n:3, payments:[{ amt:99 }] }), 0);
+  // a bill is known by the entry it logged, even under another name
+  const nflx = { id:7, item:'Netflix' }, dayOf = e => [{ date:'2026-12-27', entries:[e] }];
+  eq('recurPaid by the id of its entry', [w.recurPaid(nflx, dayOf({ id:'p7-2026-12-11', item:'Netflix Dec', amt:5 })), w.recurPaid(nflx, dayOf({ id:'a7-2026-12-28', item:'x', amt:5 })), w.recurPaid(nflx, dayOf({ id:'p77-2026-12-11', item:'x', amt:5 }))], [true, true, false]);
+  eq('owedAmt: a share of a split bill, all of one paid for someone', [w.owedAmt({ amt:80 }, { split:2 }), w.owedAmt({ amt:80 }, {})], [40, 80]);
+  const bad = t => { try{ w.readBackup(t); return 'read'; }catch(e){ return 'refused'; } };
+  eq('readBackup refuses what is not a backup', [bad('null'), bad('{}'), bad('{"current":{}}'), bad('nope')], Array(4).fill('refused'));
+  eq('readBackup mends days without a list', w.readBackup('{"current":{"startDate":"2026-12-01","days":[{"date":"2026-12-01"},null,{"date":"2026-12-02","entries":[{"amt":"5"},{"amt":"x"}]}]}}').current.days, [{ date:'2026-12-01', entries:[] }, { date:'2026-12-02', entries:[{ amt:5 }] }]);
+
   const h = document.createElement('h2');
   h.className = failed ? 'fail' : 'pass';
   h.textContent = failed ? failed + ' failed' : 'All passed';
