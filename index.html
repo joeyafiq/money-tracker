@@ -51,6 +51,7 @@
     font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;
     margin:0; background:var(--bg); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    overflow-wrap:anywhere; /* a long word or link breaks instead of pushing the page sideways */
   }
   #scroller{
     position:fixed; left:0; right:0; top:var(--hide-t, 0px); bottom:var(--hide-b, 0px);
@@ -231,7 +232,7 @@
   .hh-word.less{color:var(--good);}
   .hh-cat{display:flex; align-items:center; gap:18px;}
   .hh-cat > div{min-width:0;}
-  .hh-cat .hero-num{font-size:40px;}
+  .hh-cat .hero-num{font-size:40px;} .hh-cat .hero-num.long{font-size:28px;}
   .donut{width:98px; height:98px; flex-shrink:0; transform:rotate(-90deg);}
   .donut circle{fill:none; stroke-width:16;}
   /* searching: only the results, until the box is cleared */
@@ -281,15 +282,17 @@
   .entry-item.fresh{animation:fadeInEntry .3s ease;}
   #toast{position:fixed; left:50%; transform:translate(-50%, 20px); bottom:calc(76px + env(safe-area-inset-bottom,0px) + var(--hide-b, 0px));
     background:var(--ink); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:13px; font-weight:600;
-    display:flex; align-items:center; gap:12px; max-width:calc(100% - 28px); box-shadow:0 6px 20px rgba(0,0,0,.3);
+    display:flex; align-items:center; gap:12px; width:max-content; max-width:calc(100% - 28px); box-shadow:0 6px 20px rgba(0,0,0,.3);
     opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:150;}
+  /* over the expense sheet it moves to the top, or it would cover the keys and Save */
+  html:has(#sheet.show) #toast{max-width:calc(100% - 128px); bottom:auto; top:calc(14px + env(safe-area-inset-top,0px) + var(--hide-t, 0px));}
   #toast.show{opacity:1; transform:translate(-50%, 0); pointer-events:auto;}
   /* how long Undo is still there */
   #toastBar{position:absolute; left:14px; right:14px; bottom:4px; height:2px; border-radius:8px; background:var(--toast-act); transform-origin:left; transform:scaleX(0);}
   #toastBar.run{animation:toastRun 6s linear both;}
   @keyframes toastRun{from{transform:scaleX(1);} to{transform:scaleX(0);}}
   @media (prefers-reduced-motion: reduce){ #toastBar.run{animation:none;} }
-  #toastAct{background:none; color:var(--toast-act); padding:4px 6px; font-size:13px; font-weight:800; min-height:36px;}
+  #toastAct{flex-shrink:0; white-space:nowrap; background:none; color:var(--toast-act); padding:4px 6px; font-size:13px; font-weight:800; min-height:36px;}
 
   /* ---- redesign: tab bar, single-number hero, add-expense sheet, line icons ---- */
   [hidden]{display:none !important;}
@@ -330,6 +333,7 @@
   .fg-row input[type=date]::-webkit-date-and-time-value{text-align:right;}
   .fg-row input::-webkit-calendar-picker-indicator{margin-left:6px;}
   .fg-row:focus-within{box-shadow:0 2px 0 -0.5px var(--accent);}
+  @media (max-width:340px){ .fg-row .ico{display:none;} } /* the smallest phones, and larger ones with Display Zoom */
   .fg-row > b{margin-left:auto; font-size:16px; font-weight:600;}
   .fg-row[hidden], .fg-note:empty{display:none;}
   .fg-note{margin:8px 2px 0; font-size:13px; line-height:1.4; color:var(--muted); text-wrap:pretty;}
@@ -350,9 +354,11 @@
   /* By category: each row opens its expenses */
   .cat-row{display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 0; background:none; border-radius:0; color:var(--ink); font-weight:400; text-align:left;}
   .cat-row + .cat-row{border-top:1px solid var(--line);}
-  .cat-main{flex:1; min-width:0; display:grid; gap:6px;}
+  .cat-main{flex:1; min-width:0; display:grid; grid-template-columns:minmax(0, 1fr); gap:6px;}
   .cat-top, .cat-meta{display:flex; justify-content:space-between; gap:10px; font-size:15px;}
-  .cat-top b{font-weight:600;}
+  .cat-top b{font-weight:600; white-space:nowrap;}
+  .cat-top > span:first-child, .cat-meta > span:first-child{min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .cat-meta > span:last-child:not(:first-child){flex-shrink:0;}
   .cat-meta{font-size:12px; color:var(--muted);} .cat-meta .less{color:var(--good);} .cat-meta .neg{color:var(--warn);}
   .cat-track{display:block; height:6px; border-radius:8px; overflow:hidden; background:var(--line);}
   .cat-track i{display:block; height:100%; border-radius:8px;}
@@ -465,6 +471,7 @@
   .cu-date.soon{background:var(--caution-soft); color:var(--caution);} .cu-date.soon b{color:var(--caution);}
   .cu-date.late{background:var(--warn-soft); color:var(--warn);} .cu-date.late b{color:var(--warn);}
   .cu-name{flex:1; min-width:0; font-size:15px;} .cu-name b{display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+  .debt-amt, .cu-amt{white-space:nowrap; flex-shrink:0;}
   .cu-amt{font-size:15px; font-weight:600;}
   .cu-act{width:68px; flex-shrink:0; text-align:center; font-size:13px; color:var(--muted);}
   .cu-act .due-act{width:100%; padding:0; background:var(--surface-2);}
@@ -555,7 +562,7 @@
   .title-row .icon-btn[aria-expanded="true"]{background:var(--accent-wash);}
   .grabber{width:38px; height:5px; border-radius:8px; background:var(--line); margin:0 auto 10px;}
   .sheet-top{display:flex; justify-content:space-between; align-items:center;}
-  .sheet-top h2{margin:0; font-size:17px;}
+  .sheet-top{gap:12px;} .sheet-top h2{margin:0; font-size:17px; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   /* the form sheet: labelled fields in the same 48px tray style as the rest of the app */
   .fs-panel{padding-bottom:4px;}
   #debtDetail{padding-top:10px;}
@@ -619,7 +626,7 @@
   .sheet-row .seg-time{flex:0 0 auto; display:flex; gap:2px;}
   .seg-time button{display:flex; align-items:center; justify-content:center; gap:5px; min-width:40px; min-height:38px; padding:0 9px; font-size:13px;}
   .seg-time svg.i{width:18px; height:18px;}
-  #sCats, .cat-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; overflow:visible;}
+  #sCats, .cat-grid{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; overflow:visible;}
   #sCats .chip, .cat-grid .chip{flex-direction:column; justify-content:center; gap:4px; min-height:58px; padding:8px 2px; border-radius:12px; text-align:center;}
   #sCats .chip span, .cat-grid .chip span{font-size:12px; line-height:1.2;}
   .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:4px 0;}
@@ -640,6 +647,8 @@
   .save-bar{position:sticky; bottom:0; z-index:2; display:grid; margin:0 -18px; padding:8px 18px calc(16px + env(safe-area-inset-bottom,0px)); background:var(--surface);}
   /* a third row of categories takes its room from the tiles and keys */
   #sheet.many #sCats .chip{min-height:48px; padding:4px 2px; gap:2px;} #sheet.many .key{height:46px;} #sheet.many .keypad{gap:6px;} #sheet.many .amount{padding:4px 0 8px;}
+  /* the narrowest screens: labels stay on one line */
+  @media (max-width:340px){ .seg button{white-space:nowrap; letter-spacing:-.02em; font-size:13px;} #sheet .sheet-row{gap:6px;} #sCats .chip, .cat-grid .chip{padding-left:0; padding-right:0; letter-spacing:-.04em;} }
   /* small phones: tighter rows so the whole keypad shows with Save */
   @media (max-height:750px){
     #sheet .grabber{margin-bottom:4px;} .amount{padding:2px 0 8px;} #sheet .afford{margin-bottom:6px;} .sheet-row{margin-bottom:6px;}
@@ -1486,7 +1495,9 @@ async function cloudFlush(){
   try{
     for(const h of state.history){
       const k = cycleKey(h);
-      if(h.days && !cloud.sent.has(k)){ await cloud.cycles.doc(k).set({ days: h.days }); cloud.sent.add(k); }
+      if(!h.days || cloud.sent.has(k)) continue;
+      cloud.sent.add(k); // before the write: a change made during it takes the mark off again
+      try{ await cloud.cycles.doc(k).set({ days: h.days }); }catch(e){ cloud.sent.delete(k); throw e; }
     }
     await cloud.main.set(cloudBody());
     setCloudStatus('saved');
@@ -1512,7 +1523,7 @@ async function adoptRemote(body, force){
   // keep this device's copy one step back, so Settings > Undo last restore can bring it back
   try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(e){}
   document.getElementById('undoBtn').style.display = '';
-  state = s;
+  state = s; tidyHistory();
   saveLocal(); syncInputs(); render();
   return true;
 }
@@ -1572,6 +1583,15 @@ const LEGACY_CAT = {'Makanan & Minuman':'Food & Drink','Pengangkutan':'Transport
   'Keperluan Harian':'Essentials','Hiburan':'Fun','Pelaburan':'Investment','Lain-lain':'Other'};
 const LEGACY_MASA = {'Pagi':'Morning','Tengahari':'Noon','Malam':'Night'};
 
+// a finished cycle ends before the next one begins (one started early used to keep its planned length)
+function tidyHistory(){
+  state.history.forEach((h, i) => {
+    const next = i ? state.history[i - 1].startDate : state.current.startDate;
+    if(!h.numDays || !next || !(h.startDate < next)) return;
+    const last = (h.days || []).reduce((a, d) => d.date > a ? d.date : a, h.startDate); // but keeps every day it has expenses on
+    h.numDays = Math.min(h.numDays, Math.max(cycleDays(h.startDate, next), daysBetweenInclusive(h.startDate, last)));
+  });
+}
 (function normalize(){
   // a restored file may be partial or from an older version; fill the
   // top-level fields render() relies on so it never crashes on load
@@ -1601,6 +1621,7 @@ const LEGACY_MASA = {'Pagi':'Morning','Tengahari':'Noon','Malam':'Night'};
     m.days.forEach((d,i)=>{ if(!d.date) d.date = addDaysStr(m.startDate, i); });
   }
   if(m.numDays) resizeDays(m);
+  tidyHistory();
   migrateLabels();
   saveLocal(); // tidying old data is not a change worth syncing over a newer copy
 })();
@@ -1667,6 +1688,21 @@ async function changeDate(field, input){
   const m = cur();
   const ns = field === 'startDate' ? input.value : m.startDate;
   const ne = field === 'endDate' ? input.value : m.endDate;
+  const h = state.history[0], before = JSON.stringify(state);
+  if(field === 'startDate' && ns && h && ns <= lastDayOf(h)){
+    // a day belongs to one cycle: the last one gives up the days this one takes
+    if(ns <= h.startDate){ input.value = m.startDate; fieldErr('#startDate', h.label + ' began on ' + formatDateMY(h.startDate) + '. Pick a later day.', false); return; }
+    const taken = (h.days || []).filter(d => d.date >= ns), sum = taken.reduce((s, d) => s + dayTotalOf(d), 0);
+    if(h.days) h.days = h.days.filter(d => d.date < ns);
+    h.numDays = cycleDays(h.startDate, ns);
+    if(sum) shiftCarry(state, 0, -sum);
+    m.startDate = ns; m.numDays = cycleDays(ns, m.endDate); clearErr(); resizeDays(m);
+    taken.forEach(d => { const to = dayById(d.date); if(to) to.entries.push(...d.entries); });
+    cloud.sent.delete(cycleKey(h));
+    saveState(); syncInputs(); render();
+    toast(h.label + ' now ends on ' + formatDateMY(lastDayOf(h)), 'Undo', ()=> undoAll(before));
+    return;
+  }
   const lost = (m.days||[]).filter(d => d.entries.length && (!ns || !ne || d.date < ns || d.date >= ne));
   if(lost.length){
     const n = lost.reduce((s,d)=>s+d.entries.length, 0);
@@ -1683,11 +1719,18 @@ async function changeDate(field, input){
 $('#startDate').addEventListener('change', e=> changeDate('startDate', e.target));
 $('#endDate').addEventListener('change', e=> changeDate('endDate', e.target));
 
+// the payday a month after this one. Paid on the 31st, February's payday is the 28th: on a month's last day
+// the payday before it knows the usual day, so March goes back to the 31st
+function nextPayday(date){
+  const first = addMonthStr(date.slice(0, 8) + '01', 1), dayOf = d => Number(d.slice(8)), atEnd = addDaysStr(date, 1) === first;
+  const want = atEnd && state.history.length && cur().startDate ? Math.max(dayOf(date), dayOf(cur().startDate)) : dayOf(date);
+  return first.slice(0, 8) + String(Math.min(want, dayOf(addDaysStr(addMonthStr(first, 1), -1)))).padStart(2, '0');
+}
 // the next cycle normally starts on the payday this one already knows about
 function fillNewCycleDefaults(){
   const start = cur().endDate || todayStr();
   $('#nmDate').value = start;
-  $('#nmEndDate').value = addMonthStr(start, 1); // always from the payday as it is now, never a date left from before
+  $('#nmEndDate').value = nextPayday(start); // always from the payday as it is now, never a date left from before
 }
 $('#toggleNewMonth').addEventListener('click', ()=> openNewCycle());
 
@@ -1731,19 +1774,14 @@ async function delRecur(id){
   state.recurring = state.recurring.filter(x=>x.id!==id);
   saveState(); render();
 }
-// drop every recurring bill onto a day as real entries; a new cycle leaves out the ones that log themselves
-function applyRecurring(month, dateStr, skipAuto){
-  const day = (month.days||[]).find(d=>d.date===dateStr) || (month.days||[])[0];
-  if(!day) return 0;
-  const bills = (state.recurring||[]).filter(r => !(skipAuto && r.auto && r.dueDay));
-  bills.forEach(r=>{
-    day.entries.push({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true });
-  });
-  return bills.length;
+// a new cycle's first day gets the recurring bills as real entries, without those that log themselves or are paid already
+function applyRecurring(month, dateStr){
+  const day = month.days.find(d => d.date === dateStr) || month.days[0];
+  if(day) (state.recurring || []).filter(r => !(r.auto && r.dueDay) && !recurPaid(r, month.days))
+    .forEach(r => day.entries.push({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true }));
 }
 function addRecurringNow(){
   const day = dayById(todayStr());
-  // outside the cycle applyRecurring would fall back to day 1, which is never what "today" means
   if(!day){ noToday(); return; }
   // only what this cycle has not logged yet; one that logs itself brings the money already set aside for it
   const m = cur(), added = (state.recurring || []).filter(r => !recurPaid(r, m.days))
@@ -2027,6 +2065,7 @@ $('#confirmDebt').addEventListener('click', ()=>{
 function toggleDebtPaid(id){
   const d = (state.debts||[]).find(x=>x.id === id);
   if(!d) return;
+  const wasPaid = d.paidDate;
   d.paid = !d.paid;
   d.paidDate = d.paid ? todayStr() : null;
   // money paid for someone was logged as spending, so getting it back is income again;
@@ -2034,7 +2073,11 @@ function toggleDebtPaid(id){
   if(d.dir === 'owed' && (d.note === 'paid for them' || d.split)){
     const inc = cur().extraIncome = cur().extraIncome || [];
     if(d.paid) inc.push({ note: 'Paid back: ' + d.name, amt: d.amt, date: todayStr(), debtId: d.id });
-    else { const i = inc.findIndex(x => x.debtId === d.id); if(i >= 0) inc.splice(i, 1); }
+    else {
+      const i = inc.findIndex(x => x.debtId === d.id), c = wasPaid && wasPaid < cur().startDate ? state.history.findIndex(h => h.startDate <= wasPaid) : -1;
+      if(i >= 0) inc.splice(i, 1);
+      else if(c >= 0) shiftCarry(state, c, d.amt, true); // it came in during a finished cycle: take it out of there
+    }
     toast(d.paid ? fmt(d.amt) + ' back in this cycle' : 'Marked as not paid back');
   }
   if(d.paid) cheer(d.dir === 'owe' ? `<b>${esc(d.name)} cleared</b><br>${fmt(d.amt)} paid off` : `<b>${esc(d.name)} paid you back</b><br>${fmt(d.amt)}`);
@@ -2127,6 +2170,23 @@ $('#debtList').addEventListener('keydown', e=>{
   if(r && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); openDebt(Number(r.dataset.debt)); }
 });
 
+// days in a row within the daily budget, newest first. A run does not end on payday: it goes on into finished
+// cycles that kept their daily budget, where a day without expenses spent nothing
+function streakDays(days, base){
+  if(!(base > 0) || !days.length) return 0;
+  const over = days.slice().sort((a, b) => a.date < b.date ? 1 : -1).findIndex(d => daySpend(d.entries) > base);
+  if(over >= 0) return over;
+  let n = days.length, next = cur().startDate;
+  for(const h of state.history){
+    if(!(h.base > 0) || !h.days || !h.numDays || addDaysStr(h.startDate, h.numDays) !== next) break;
+    for(let k = h.numDays - 1; k >= 0; k--, n++){
+      const d = pastDay(h, addDaysStr(h.startDate, k));
+      if(d && daySpend(d.entries) > h.base) return n;
+    }
+    next = h.startDate;
+  }
+  return n;
+}
 // what a new cycle does, one fact per line; leftover already includes the savings kept
 function newCycleSummary(o){
   const lines = [];
@@ -2148,9 +2208,13 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   // starting it now would close this cycle and leave no day to log on until then
   if(nmDate > todayStr()){ fieldErr('#nmDate', 'You can start this cycle on ' + formatDateMY(nmDate) + '. Paid early? Pick today.', false); return; }
 
-  const leftover = monthBalance(cur());
+  if(cur().startDate && nmDate <= cur().startDate){ fieldErr('#nmDate', 'Cycle ' + state.monthNum + ' began on ' + formatDateMY(cur().startDate) + '. Pick a later day.', false); return; }
+  const late = lateDays(nmDate), moved = late.reduce((s, d) => s + dayTotalOf(d), 0);
+  if(late.length && nmEndDate <= todayStr()){ fieldErr('#nmEndDate', 'Pick a day after today'); return; }
+
+  const leftover = monthBalance(cur()) + moved;
   const keep = carriedSavings(leftover, cur());
-  const bills = (state.recurring || []).filter(r => !(r.auto && r.dueDay)), billSum = bills.reduce((s,r)=> s + r.amt, 0);
+  const bills = (state.recurring || []).filter(r => !(r.auto && r.dueDay) && !recurPaid(r, late)), billSum = bills.reduce((s,r)=> s + r.amt, 0);
   const early = cur().endDate && nmDate < cur().endDate ? daysBetweenInclusive(nmDate, cur().endDate) - 1 : 0;
   // the sheet already shows the sums; only starting before the known payday asks first
   if(early && !(await showConfirm(newCycleSummary({ num: state.monthNum + 1, start: nmDate, pay: nmAmt, leftover, keep, bills, billSum, early, current: state.monthNum }), 'Start early', 'caution'))) return;
@@ -2159,15 +2223,15 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   state.history.unshift({
     label: 'Cycle ' + state.monthNum,
     startDate: cur().startDate,
-    numDays: cur().numDays,
+    numDays: Math.min(cur().numDays, cycleDays(cur().startDate, nmDate)), // started early: it ends the day before
     income: cur().startAmt,
     carriedIn: cur().carriedIn,
-    spent: monthSpent(cur()),
+    spent: Math.round((monthSpent(cur()) - moved) * 100) / 100,
     endingBalance: leftover,
     base: budgetCtx.base, // its daily budget, so its days can still be shown as under or over
     // entries are kept so past cycles stay searchable and comparable.
     // shortcut: all of it lives in localStorage (~100KB a year), trim old cycles if it nears the 5MB cap
-    days: cur().days.filter(d => d.entries.length)
+    days: cur().days.filter(d => d.entries.length && d.date < nmDate)
   });
 
   state.monthNum += 1;
@@ -2181,12 +2245,13 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   // instead of turning into next cycle's daily budget
   state.current.savingsCarried = carriedSavings(leftover, prev);
   openWeeks = {};
+  late.forEach(d => { const to = dayById(d.date); if(to) to.entries.push(...d.entries); });
   // recurring bills land on the first day of the new cycle automatically
-  applyRecurring(state.current, nmDate, true);
+  applyRecurring(state.current, nmDate);
   saveState();
 
   syncInputs();
-  closeSheet();
+  closeSheet(true);
   document.getElementById('nmAmt').value = '';
   document.getElementById('nmEndDate').value = '';
   render();
@@ -2409,6 +2474,7 @@ let madeCat = null; // the category just added, for the expense sheet that asked
 $('#confirmCat').addEventListener('click', ()=>{
   const name = $('#catName').value.trim().replace(/\s+/g, ' '), was = editing('cat'), look = { icon: $('#catIconV').value, color: $('#catColorV').value };
   if(!name){ fieldErr('#catName', 'Give it a name'); return; }
+  if(name in {}){ fieldErr('#catName', 'Pick another name'); return; } // words JavaScript objects already use
   const same = x => x.toLowerCase() === name.toLowerCase();
   if(CATEGORIES.some(same) || ownCats().some(x => x !== was && same(x.name))){ fieldErr('#catName', 'You already have ' + name); return; }
   if(!was && ownCats().length >= OWN_MAX){ fieldErr('#catName', 'You have ' + OWN_MAX + ' of your own already. Remove one first.', false); return; }
@@ -2565,25 +2631,28 @@ function listRow(edit, ico, name, meta, amt, label){
 }
 // next cycle: pay, dates and what it adds up to, before it starts
 function openNewCycle(){
-  const m = cur(), left = monthBalance(m);
   fillNewCycleDefaults();
-  $('#nmLeftRow').hidden = Math.abs(left) < 0.005;
-  $('#nmLeftRow .fg-name').textContent = (left < 0 ? 'Overspent in Cycle ' : 'Left from Cycle ') + state.monthNum;
-  $('#nmLeftRow b').textContent = (left < 0 ? '−' : '+') + fmt(Math.abs(left));
-  const kept = carriedSavings(left, m);
-  $('#nmLeftNote').textContent = kept > 0 ? `${fmt(kept)} of what's left is your savings, so it stays saved.` : left < 0 ? 'That comes off the new cycle.' : '';
   renderNewCycleSum();
   openForm('newCycleForm', 'New cycle');
 }
+// expenses already logged on or after the day the next cycle starts: they belong to it and move over
+function lateDays(from){ return from ? cur().days.filter(d => d.date >= from && d.entries.length) : []; }
 function renderNewCycleSum(){
   const m = cur(), pay = parseFloat($('#nmAmt').value) || 0, start = $('#nmDate').value, end = $('#nmEndDate').value;
-  const left = monthBalance(m), keep = carriedSavings(left, m), saved = nextTarget(m) + keep;
+  const late = lateDays(start), left = monthBalance(m) + late.reduce((s, d) => s + dayTotalOf(d), 0), keep = carriedSavings(left, m), saved = nextTarget(m) + keep;
   const days = start && end && end > start ? cycleDays(start, end) : 0;
-  const held = days ? autoHeld(state.recurring, { startDate: start, endDate: end, days: [] }) : 0;
+  const bills = (state.recurring || []).filter(r => !(r.auto && r.dueDay) && !recurPaid(r, late)), billSum = bills.reduce((s,r)=> s + r.amt, 0);
+  // the cycle as it will be on its first day, so the figure here is the one it starts with
+  const held = days ? autoHeld(state.recurring, { startDate: start, endDate: end, days: late.concat({ date: start, entries: bills.map(r => ({ item: r.item, amt: 0 })) }) }) : 0;
+  $('#nmLeftRow').hidden = Math.abs(left) < 0.005;
+  $('#nmLeftRow .fg-name').textContent = (left < 0 ? 'Overspent in Cycle ' : 'Left from Cycle ') + state.monthNum;
+  $('#nmLeftRow b').textContent = (left < 0 ? '−' : '+') + fmt(Math.abs(left));
+  const n = late.reduce((s, d) => s + d.entries.length, 0);
+  $('#nmLeftNote').textContent = [keep > 0 ? `${fmt(keep)} of what's left is your savings, so it stays saved.` : left < 0 ? 'That comes off the new cycle.' : '',
+    n ? `${n} expense${n === 1 ? '' : 's'} from ${shortDate(late[0].date)} on move${n === 1 ? 's' : ''} into Cycle ${state.monthNum + 1}.` : ''].filter(Boolean).join(' ');
   fitMoney();
   $('#nmSum').innerHTML = setupSlab({ label: 'Cycle ' + (state.monthNum + 1) + ' · starting daily budget', pay, total: pay + left, saved, bills: held, days, perDay: days ? (pay + left - saved - held) / days : 0 });
-  const bills = (state.recurring || []).filter(r => !(r.auto && r.dueDay)), billSum = bills.reduce((s,r)=> s + r.amt, 0);
-  $('#nmBills').textContent = bills.length ? `Your ${bills.length} recurring bill${bills.length === 1 ? '' : 's'} (${fmt(billSum)}) log on the first day.` : '';
+  $('#nmBills').textContent = bills.length ? `Your ${bills.length} recurring bill${bills.length === 1 ? '' : 's'} (${fmt(billSum)}) log${bills.length === 1 ? 's' : ''} on the first day.` : '';
   const early = m.endDate && start && start < m.endDate;
   $('#confirmNewMonth').textContent = 'Start Cycle ' + (state.monthNum + 1) + (early ? ' early' : '');
 }
@@ -2732,9 +2801,11 @@ function saveSheet(){
 }
 function lastDayOf(h){ return addDaysStr(h.startDate, (h.numDays || 1) - 1); }
 // a finished cycle's spending changed by d: what it left over, and so what every cycle after it began with, moves too
-function shiftCarry(st, i, d){
+// income: the money never came in, rather than being spent
+function shiftCarry(st, i, d, income){
   const cents = n => Math.round(n * 100) / 100, h = st.history, m = st.current, had = Math.max(m.carriedIn || 0, 0);
-  h[i].spent = cents(h[i].spent + d); h[i].endingBalance = cents(h[i].endingBalance - d);
+  if(!income) h[i].spent = cents(h[i].spent + d);
+  h[i].endingBalance = cents(h[i].endingBalance - d);
   for(let k = i - 1; k >= 0; k--){ h[k].carriedIn = cents((h[k].carriedIn || 0) - d); h[k].endingBalance = cents(h[k].endingBalance - d); }
   m.carriedIn = cents((m.carriedIn || 0) - d);
   // savings kept can never be more than what was left over
@@ -3223,14 +3294,7 @@ function render(){
     (setCats.length ? setCats.map(limitRow).join('') : '<p class="sub" style="font-size:13px; margin-bottom:4px;">Set a limit and Today warns you at 80% and when you go over.</p>')
     + (unsetCats.length ? `<details class="more-stats"${limitsOpen?' open':''}><summary>${setCats.length ? 'More categories' : 'Set a limit'}<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary><div>${unsetCats.map(limitRow).join('')}</div></details>` : '');
 
-  // streak: consecutive past/today days within the daily target, most recent first
-  let streak = 0;
-  const pastDesc = withinCutoff.slice().sort((a,b)=> a.date < b.date ? 1 : -1);
-  for(const d of pastDesc){
-    const t = daySpend(d.entries);
-    if(idealPerDayTarget > 0 && t <= idealPerDayTarget) streak++;
-    else break;
-  }
+  const streak = streakDays(withinCutoff, idealPerDayTarget);
 
   const extraSum = extraIncomeSum(m);
   $('#carryNote').innerHTML = setupSlab({ label: 'Cycle ' + state.monthNum + ' · starting daily budget', pay: m.startAmt || 0,
@@ -3803,10 +3867,12 @@ function spentBy(entries, masa){
   return entries.reduce((s, e) => s + (!e.auto && (({ Morning: 0, Noon: 1, Night: 2 })[e.masa] ?? 0) <= upto ? e.amt : 0), 0);
 }
 function usualLine(todaySpent){
-  const today = todayStr(), from = addDaysStr(today, -14), now = masaNow(), totals = [];
-  [cur().days, ...state.history.map(h => h.days || [])].forEach(list => (list || []).forEach(d => {
-    if(d.date >= from && d.date < today) totals.push(spentBy(d.entries, now));
-  }));
+  const today = todayStr(), now = masaNow(), totals = [];
+  for(let k = 14; k > 0; k--){ // a day without expenses counts as nothing spent, in the last cycle too
+    const d = addDaysStr(today, -k), h = d < cur().startDate && state.history.find(h => h.days && d >= h.startDate && d <= lastDayOf(h));
+    const day = h ? pastDay(h, d) || { entries: [] } : dayById(d);
+    if(day) totals.push(spentBy(day.entries, now));
+  }
   const u = usualCompare(todaySpent, totals);
   if(!u) return '';
   const text = u.kind === 'about' ? 'About usual for this time of day' : u.kind === 'more' ? fmt(u.diff) + ' more than usual by now' : fmt(-u.diff) + ' under usual by now';
@@ -3836,7 +3902,7 @@ function renderStreakAndRecap(streak){
   box.hidden = false;
   box.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-clock"/></svg><span aria-hidden="true">Last week ${fmt(w.total)}${vs ? ' · ' + vs : ''}</span>`;
   box.setAttribute('aria-label', `Last week you spent ${fmt(w.total)}${vs ? ', ' + vs + ' than the week before' : ''}, most on ${w.topCat}. Show in History`);
-  box.onclick = ()=>{ state.recapSeen = monday; saveState(); box.hidden = true; showTab('history'); setHistView('daily'); };
+  box.onclick = ()=>{ state.recapSeen = monday; saveState(); box.hidden = true; if($('#searchBox').value) $('#searchToggle').click(); showTab('history'); setHistView('daily'); };
 }
 
 // History's slab answers the question of the view under it
@@ -4255,26 +4321,27 @@ const TOUR = [
   ['#weekDots', 'How each day went', 'Green is within your daily budget, red is over it. Tap a day to see or fix it, swipe for earlier weeks.', 16],
   ['[data-tab="money"]', 'Bills, debts and goals', 'Add your monthly bills here so rent or Netflix never surprises you.', 16, 0]
 ];
-var tourAt = -1;
+var tourAt = -1, tourSteps = TOUR;
 function startTour(){
   showTab('today');
   if(isFresh()) return;
+  tourSteps = TOUR.filter(t => { const el = document.querySelector(t[0]); return el && el.offsetWidth; }); // only what is on screen now
   tourAt = 0; $('#tour').hidden = false;
   $('#scroller').inert = true; $('.tabbar').inert = true;
   tourStep();
 }
 function placeTour(){
   if(tourAt < 0) return;
-  const el = document.querySelector(TOUR[tourAt][0]); if(!el) return;
-  const b = el.getBoundingClientRect(), pad = TOUR[tourAt][4] ?? 6, ring = $('#tourRing'), card = $('#tourCard');
-  ring.style.cssText = `top:${b.top - pad}px; left:${b.left - pad}px; width:${b.width + pad * 2}px; height:${b.height + pad * 2}px; border-radius:${TOUR[tourAt][3]}px`;
+  const el = document.querySelector(tourSteps[tourAt][0]); if(!el) return;
+  const b = el.getBoundingClientRect(), pad = tourSteps[tourAt][4] ?? 6, ring = $('#tourRing'), card = $('#tourCard');
+  ring.style.cssText = `top:${b.top - pad}px; left:${b.left - pad}px; width:${b.width + pad * 2}px; height:${b.height + pad * 2}px; border-radius:${tourSteps[tourAt][3]}px`;
   const box = $('#scroller').getBoundingClientRect(), below = b.top + b.height / 2 < box.top + box.height / 2;
   card.style.top = (below ? b.bottom + pad + 14 : b.top - pad - 14 - card.offsetHeight) + 'px';
 }
 function tourStep(){
-  const [, title, text] = TOUR[tourAt], last = tourAt === TOUR.length - 1;
+  const [, title, text] = tourSteps[tourAt], last = tourAt === tourSteps.length - 1;
   $('#tourTitle').textContent = title; $('#tourText').textContent = text;
-  $('#tourCount').textContent = (tourAt + 1) + ' of ' + TOUR.length;
+  $('#tourCount').textContent = (tourAt + 1) + ' of ' + tourSteps.length;
   $('#tourNext').textContent = last ? 'Done' : 'Next'; $('#tourSkip').hidden = last;
   placeTour();
   $('#tourCard').focus({ preventScroll:true });
@@ -4283,7 +4350,7 @@ function endTour(){
   tourAt = -1; $('#tour').hidden = true;
   $('#scroller').inert = false; $('.tabbar').inert = false;
 }
-$('#tourNext').addEventListener('click', ()=>{ if(tourAt >= TOUR.length - 1) endTour(); else { tourAt++; tourStep(); } });
+$('#tourNext').addEventListener('click', ()=>{ if(tourAt >= tourSteps.length - 1) endTour(); else { tourAt++; tourStep(); } });
 $('#tourSkip').addEventListener('click', endTour);
 $('#tourBtn').addEventListener('click', startTour);
 window.addEventListener('resize', placeTour);
