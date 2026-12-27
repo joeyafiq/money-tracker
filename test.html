@@ -280,6 +280,10 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('readBackup refuses what is not a backup', [bad('null'), bad('{}'), bad('{"current":{}}'), bad('nope')], Array(4).fill('refused'));
   eq('readBackup mends days without a list', w.readBackup('{"current":{"startDate":"2026-12-01","days":[{"date":"2026-12-01"},null,{"date":"2026-12-02","entries":[{"amt":"5"},{"amt":"x"}]}]}}').current.days, [{ date:'2026-12-01', entries:[] }, { date:'2026-12-02', entries:[{ amt:5 }] }]);
 
+  // names offered over the keypad: this category's, this time of day and most used first, written as last time
+  const nm = (date, cat, masa, item, more) => ({ date, e:{ cat, masa, item, amt:1, ...more } });
+  eq('namesFor', w.namesFor([nm('2026-12-26','T','Noon','grab'), nm('2026-12-25','T','Morning','Petrol'), nm('2026-12-24','T','Morning','Petrol'), nm('2026-12-23','T','Night','Grab'), nm('2026-12-22','F','Morning','Kopi'), nm('2026-12-21','T','Morning',''), nm('2026-12-20','T','Morning','Pass',{ recur:true }), nm('2026-08-01','T','Morning','Old')], 'T', 'Morning', '2026-12-27', 8), ['Petrol', 'grab']);
+
   const h = document.createElement('h2');
   h.className = failed ? 'fail' : 'pass';
   h.textContent = failed ? failed + ' failed' : 'All passed';

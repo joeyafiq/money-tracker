@@ -51,6 +51,7 @@
     font-variant-numeric:tabular-nums; font-feature-settings:"tnum" 1;
     margin:0; background:var(--bg); color:var(--ink);
     font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    -webkit-tap-highlight-color:transparent; /* Android's blue flash: what you press dims or shrinks instead */
     overflow-wrap:anywhere; /* a long word or link breaks instead of pushing the page sideways */
   }
   #scroller{
@@ -377,6 +378,9 @@
   .slab{background:var(--slab); border-radius:20px; padding:20px; box-shadow:var(--slab-edge, none);
     --ink:var(--on-slab); --muted:var(--on-slab-muted); --good:#6cc28f; --warn:#f08a80;
     --surface-2:rgba(242,242,244,.16); color:var(--ink);}
+  #summaryCard .slab{position:relative;}
+  #summaryCard .eye{position:absolute; top:12px; right:12px; color:var(--muted); background:none;}
+  #summaryCard .slab .hero-label{padding-right:34px;}
   .hero-label{font-size:13px; color:var(--muted); font-weight:500;}
   .hero-num{font-size:56px; font-weight:800; letter-spacing:-.04em; line-height:1; margin:6px 0 8px; color:var(--ink);}
   .hero-num small{font-size:24px; font-weight:600; letter-spacing:0; color:var(--muted); margin-right:5px;}
@@ -631,7 +635,8 @@
   #sCats, .cat-grid{display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; overflow:visible;}
   #sCats .chip, .cat-grid .chip{flex-direction:column; justify-content:center; gap:4px; min-height:58px; padding:8px 2px; border-radius:12px; text-align:center;}
   #sCats .chip span, .cat-grid .chip span{font-size:12px; line-height:1.2;}
-  .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:4px 0;}
+  .keypad{display:grid; grid-template-columns:repeat(12,1fr); column-gap:0; row-gap:8px; margin:4px -4px;}
+  .key{grid-column:span 4; margin:0 4px;} .key.q{grid-column:span 3;}
   .key{height:52px; padding:0; border-radius:16px; background:var(--surface-2); color:var(--ink); font-size:26px; font-weight:600; display:grid; place-items:center; touch-action:manipulation; -webkit-user-select:none; user-select:none;}
   .key{transition:transform .12s cubic-bezier(.16,1,.3,1), background-color .12s;}
   .key:active{background:var(--line); transform:scale(.9); opacity:1;}
@@ -648,13 +653,13 @@
   #sDelete{margin:0 0 calc(10px + env(safe-area-inset-bottom,0px));}
   .save-bar{position:sticky; bottom:0; z-index:2; display:grid; margin:0 -18px; padding:8px 18px calc(16px + env(safe-area-inset-bottom,0px)); background:var(--surface);}
   /* a third row of categories takes its room from the tiles and keys */
-  #sheet.many #sCats .chip{min-height:48px; padding:4px 2px; gap:2px;} #sheet.many .key{height:46px;} #sheet.many .keypad{gap:6px;} #sheet.many .amount{padding:4px 0 8px;}
+  #sheet.many #sCats .chip{min-height:48px; padding:4px 2px; gap:2px;} #sheet.many .key{height:46px;} #sheet.many .keypad{row-gap:6px;} #sheet.many .amount{padding:4px 0 8px;}
   /* the narrowest screens: labels stay on one line */
   @media (max-width:340px){ .seg button{white-space:nowrap; letter-spacing:-.02em; font-size:13px;} .theme-seg button{font-size:12px; letter-spacing:-.03em;} .theme-seg{grid-template-columns:repeat(3, auto);} #themeLabel{letter-spacing:-.02em;} #sheet .sheet-row{gap:6px;} #sCats .chip, .cat-grid .chip{padding-left:0; padding-right:0; letter-spacing:-.04em;} }
   /* small phones: tighter rows so the whole keypad shows with Save */
   @media (max-height:750px){
     #sheet .grabber{margin-bottom:4px;} .amount{padding:2px 0 8px;} #sheet .afford{margin-bottom:6px;} .sheet-row{margin-bottom:6px;}
-    #sCats .chip{min-height:48px; padding:4px 2px; gap:2px;} .key{height:44px;} .keypad{gap:6px;} .save-bar{padding-top:0; padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));}
+    #sCats .chip{min-height:48px; padding:4px 2px; gap:2px;} .key{height:44px;} .keypad{row-gap:6px;} .save-bar{padding-top:0; padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));}
   }
   @media (prefers-reduced-motion: reduce){ .sheet, .scrim, .week-days.anim-in, .entry-item.fresh, .amount-num.bump{transition:none; animation:none;} }
 
@@ -671,7 +676,9 @@
     content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:max(100%, 44px); transform:translate(-50%, -50%);
   }
   .btn-ghost, .chip.quick, .field, .sheet-delete{min-height:44px;}
-  #sTpls{padding-bottom:7px;}
+  #sTpls{padding-bottom:7px; min-height:51px;}
+  .chip.name{font-weight:600; color:var(--ink);} .chip.name[aria-pressed=true]{background:var(--accent-wash); box-shadow:inset 0 0 0 1.5px var(--ink);}
+  #sMoreText{overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
   .more-stats > summary, .week-block > summary{min-height:44px;}
   .more-stats > summary{padding-bottom:4px;}
   .entry-item .ename[role=button]{min-height:44px; display:flex; flex-direction:column; justify-content:center;}
@@ -723,6 +730,8 @@
   .heat-legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:14px;}
   .heat-legend i.heat{display:inline-block; width:12px; height:12px; margin-right:5px; vertical-align:-1px;}
   .heat-legend i.heat.over::after{display:none;}
+  .entry-item[data-key]{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
+  .list-row.danger{color:var(--warn);}
   .entry-item[data-key], .swipe-list .debt-item{touch-action:pan-y; position:relative; transition:transform .2s ease;}
   .entry-item.swiping, .swipe-list .debt-item.swiping{transition:none; opacity:1;}
   .swipe-list{overflow-x:clip;}
@@ -832,6 +841,9 @@
     <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 15.5V4.5M7 9l5-5 5 5M5 20h14"/></symbol>
     <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 7 5 11l4 4"/><path d="M5 11h9a5 5 0 0 1 0 10h-2"/></symbol>
     <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 7h16M10 7V5h4v2M6.5 7l.9 11.1a1 1 0 0 0 1 .9h7.2a1 1 0 0 0 1-.9L17.5 7M10.5 11v5M13.5 11v5"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M4 4l16 16M9.9 5.800A9 9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-3 3.700M6.300 7.5A16 16 0 0 0 2.5 12S6 18.5 12 18.5a9 9 0 0 0 4.200-1.100M10 10a3 3 0 0 0 4.100 4.100"/></symbol>
+    <symbol id="i-pen" viewBox="0 0 24 24"><path d="M4 20l1-4.5L16.5 4a2.1 2.1 0 0 1 3 3L8 18.5 4 20ZM14.5 6l3.5 3.5"/></symbol>
     <symbol id="i-del" viewBox="0 0 24 24"><path d="M9 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5-6z"/><path d="m12 10 4 4M16 10l-4 4"/></symbol>
     <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12 21a6 6 0 0 0 6-6c0-3.5-2.5-5.5-3.5-8.5C13 9 12 10 10.5 10.5 10 8 10.5 5.5 12 3c-4 2-7 6.5-7 11a7 7 0 0 0 7 7z"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
@@ -1033,7 +1045,7 @@
   </div>
   <div class="chips" id="sCats" role="group" aria-label="Category"></div>
   <div class="chips" id="sTpls" aria-label="Shortcuts"></div>
-  <button type="button" class="more-toggle" id="sMoreToggle" aria-expanded="false"><svg class="i"><use href="#i-chev"/></svg>Note and more</button>
+  <button type="button" class="more-toggle" id="sMoreToggle" aria-expanded="false"><svg class="i"><use href="#i-chev"/></svg><span id="sMoreText">Note and more</span></button>
   <div class="more" id="sMore" hidden>
     <input class="field" id="sNote" aria-label="Note" placeholder="Note, e.g. nasi lemak" autocomplete="off" list="itemSuggest">
     <div class="switch-row"><span>Paid for someone (they owe me)</span><button type="button" class="switch" id="sForOther" role="switch" aria-checked="false" aria-label="Paid for someone"></button></div>
@@ -1049,7 +1061,7 @@
     <button type="button" class="key" data-k="1">1</button><button type="button" class="key" data-k="2">2</button><button type="button" class="key" data-k="3">3</button>
     <button type="button" class="key" data-k="4">4</button><button type="button" class="key" data-k="5">5</button><button type="button" class="key" data-k="6">6</button>
     <button type="button" class="key" data-k="7">7</button><button type="button" class="key" data-k="8">8</button><button type="button" class="key" data-k="9">9</button>
-    <button type="button" class="key fn" data-k="00">00</button><button type="button" class="key" data-k="0">0</button><button type="button" class="key fn" data-k="del" aria-label="Delete last digit"><svg class="i"><use href="#i-del"/></svg></button>
+    <button type="button" class="key fn q" data-k="00">00</button><button type="button" class="key q" data-k="0">0</button><button type="button" class="key fn q" data-k="add" aria-label="Add another amount"><svg class="i"><use href="#i-plus"/></svg></button><button type="button" class="key fn q" data-k="del" aria-label="Delete last digit"><svg class="i"><use href="#i-del"/></svg></button>
   </div>
   <div class="save-bar">
     <button class="btn-primary save" id="sSave" disabled>Save expense</button>
@@ -1064,6 +1076,7 @@
   <div class="fs-panel fs-list" id="comingPanel" hidden></div>
   <div class="fs-panel" id="catPanel" hidden></div>
   <div class="fs-panel" id="cyclePanel" hidden></div>
+  <div class="fs-panel" id="entryPanel" hidden></div>
   <div class="fs-panel" id="exportPanel" hidden>
     <button type="button" class="list-row" data-export="this"><svg class="i"><use href="#i-down"/></svg><span>This cycle<span class="sub" id="expThis"></span></span></button>
     <button type="button" class="list-row" data-export="all"><svg class="i"><use href="#i-clock"/></svg><span>Every cycle<span class="sub" id="expAll"></span></span></button>
@@ -1250,7 +1263,11 @@ const BASE_KEY = 'duit_tracker_synced'; // the last copies this device and the a
 const SENT_KEY = 'duit_tracker_sent';   // a copy on its way: iOS may close the app before the account answers
 
 // whole amounts lose the trailing .00; only show cents when there are cents
-function fmt(n){
+// amounts hidden with the eye on Today, for when someone is looking; kept on this device only
+var hideAmt = false;
+try{ hideAmt = localStorage.getItem('duit_hide') === '1'; }catch(e){}
+function fmt(n, show){
+  if(hideAmt && !show) return 'RM••';
   const v = Math.round(n*100)/100, a = Math.abs(v);
   return (v < 0 ? '−' : '') + 'RM' + (a % 1 < 0.005 ? a.toFixed(0) : a.toFixed(2));
 }
@@ -2500,13 +2517,13 @@ function showConfirm(msg, okLabel, tone){
   return new Promise(resolve=>{
     const modal = document.getElementById('confirmModal');
     document.getElementById('confirmMsg').textContent = msg;
-    modal.style.display = 'flex';
+    modal.style.display = 'flex'; watchBack();
     const okBtn = document.getElementById('confirmOk');
     const cancelBtn = document.getElementById('confirmCancel');
     okBtn.textContent = okLabel || 'Delete';
     okBtn.style.background = tone === 'go' ? 'var(--accent)' : tone === 'caution' ? 'var(--caution)' : 'var(--warn)';
     function cleanup(result){
-      modal.style.display = 'none';
+      modal.style.display = 'none'; watchBack();
       okBtn.removeEventListener('click', onOk);
       cancelBtn.removeEventListener('click', onCancel);
       modal.removeEventListener('click', onBackdrop);
@@ -2557,11 +2574,13 @@ function splitShare(amt, n){
 }
 function showSplit(){
   $('#sSplit').querySelectorAll('[data-split]').forEach(b => b.setAttribute('aria-pressed', Number(b.dataset.split) === sheetSplit));
-  const amt = Number(sheetCents || 0) / 100, sh = splitShare(amt, sheetSplit), note = $('#sSplitNote');
+  const amt = sheetAmt(), sh = splitShare(amt, sheetSplit), note = $('#sSplitNote');
   note.hidden = sheetSplit < 2;
   note.textContent = amt > 0 ? 'Your share ' + fmt(sh.mine) + ' · ' + fmt(sh.others) + ' goes to Owed to me' : 'Type the full bill; your share is worked out for you.';
 }
 let sheetCents = '';    // digits typed on the keypad, read as sen
+let sheetParts = [];    // what + has added up so far, in sen: several things on one receipt
+function sheetAmt(){ return sheetParts.reduce((s, c) => s + Number(c), Number(sheetCents || 0)) / 100; }
 let sheetPast = null;   // the finished cycle the sheet changes, or null for the current one
 let sheetEdit = null;   // {date, j, entry} while the sheet edits an existing expense
 function masaNow(){ const h = new Date().getHours(); return h < 11 ? 'Morning' : h < 17 ? 'Noon' : 'Night'; }
@@ -2579,18 +2598,21 @@ function likelyCat(rows, masa, today){
   return top && top[1] >= 3 ? top[0] : null;
 }
 function showSheetAmount(){
-  const v = Number(sheetCents || 0) / 100;
+  const v = sheetAmt();
   const el = $('#sAmtText');
   el.textContent = v.toLocaleString('en-MY', { minimumFractionDigits:2, maximumFractionDigits:2 });
-  el.classList.toggle('zero', !sheetCents);
+  el.classList.toggle('zero', !v);
   el.classList.toggle('long', el.textContent.length > 8);
-  $('#sSave').disabled = !sheetCents;
-  $('#sSave').textContent = sheetEdit ? 'Save changes' : sheetCents ? 'Save ' + fmt(v) : 'Save expense';
+  $('#sSave').disabled = !v;
+  $('#sSave').textContent = sheetEdit ? 'Save changes' : v ? 'Save ' + fmt(v, true) : 'Save expense';
+  renderQuick();
   if(sheetSplit > 1) showSplit();
   renderAfford();
 }
 function pressKey(k){
-  sheetCents = keyCents(sheetCents, k);
+  if(k === 'add'){ if(!Number(sheetCents) || sheetParts.length > 19) return; sheetParts.push(sheetCents); sheetCents = ''; }
+  else if(k === 'del' && !sheetCents && sheetParts.length) sheetCents = sheetParts.pop(); // back to the number before the +
+  else sheetCents = keyCents(sheetCents, k);
   showSheetAmount();
   const el = $('#sAmtText');
   el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
@@ -2624,6 +2646,7 @@ function openSheet(dateStr, j, past){
   $('#sDate').hidden = !editing;
   if(editing){ const last = past ? lastDayOf(past) : addDaysStr(m.endDate, -1); $('#sDate').value = sheetDate; $('#sDate').min = (past || m).startDate; $('#sDate').max = last < t ? last : t; }
   $('#sheetTitle').textContent = editing ? 'Edit expense' : sheetDate === t ? 'Add expense' : 'Add to ' + formatDateMY(sheetDate);
+  sheetParts = []; quickKey = null; pickedName = '';
   sheetCents = editing ? String(Math.round(editing.amt * 100)) : ''; $('#sNote').value = editing ? (editing.item || '') : '';
   showSheetAmount();
   // a note being edited stays in view; the paid-for-someone switch is only for new expenses
@@ -2636,6 +2659,19 @@ function openSheet(dateStr, j, past){
   raiseSheet($('#sheet'));
   $('#sheet').scrollTop = 0;
 }
+// Android's Back (button or gesture) closes what is open instead of leaving the app. Chrome only; elsewhere nothing changes
+let backWatch = null;
+function watchBack(){
+  const modal = $('#confirmModal').style.display === 'flex', open = modal || document.querySelector('.sheet.show');
+  if(!open){ if(backWatch){ backWatch.destroy(); backWatch = null; } return; }
+  if(backWatch || !('CloseWatcher' in window)) return;
+  try{ backWatch = new CloseWatcher(); }catch(e){ return; }
+  backWatch.onclose = ()=>{
+    backWatch = null;
+    if($('#confirmModal').style.display === 'flex') $('#confirmCancel').click(); else closeSheet();
+    watchBack(); // a list or a day may still be open under it
+  };
+}
 let sheetOpener = null;
 // the page behind stays still and out of reach (screen readers, keyboard) while a sheet is up
 function raiseSheet(sh){
@@ -2645,6 +2681,7 @@ function raiseSheet(sh){
   $('#scrim').hidden = false; sh.hidden = false;
   void sh.offsetWidth; // paint the closed position first so the slide-up animates
   $('#scrim').classList.add('show'); sh.classList.add('show');
+  watchBack();
   sh.focus({ preventScroll:true });
 }
 // closes whichever sheet is up (the expense sheet or the form sheet)
@@ -2655,6 +2692,7 @@ function closeSheet(full){
   fsBack = null;
   const then = sh.id === 'fsheet' ? afterForm : null; if(then) afterForm = null;
   $('#scrim').classList.remove('show'); sh.classList.remove('show');
+  watchBack();
   if(document.activeElement && sh.contains(document.activeElement)) document.activeElement.blur();
   document.documentElement.classList.remove('sheet-open');
   $('#scroller').inert = false; $('.tabbar').inert = false;
@@ -2936,6 +2974,7 @@ function showPanel(id, title){
   if(document.activeElement && fs.contains(document.activeElement) && document.activeElement !== fs) fs.focus({ preventScroll:true });
   clearErr();
   $('#fsTitle').textContent = title;
+  $('#' + id).dataset.title = title;
   fs.querySelectorAll('.fs-panel').forEach(p => p.hidden = p.id !== id);
   $('#fsAdd').hidden = !LIST_ADD[id];
   fs.scrollTop = 0;
@@ -3025,8 +3064,42 @@ function renderSheetChoices(){
   const have = new Set(tpls.map(t => t.item + '|' + t.amt));
   const sugg = suggestFor(allEntries(), sheetMasa, todayStr(), 3).filter(s => !have.has(s.item + '|' + s.amt));
   sheetQuick = tpls.concat(sugg);
-  $('#sTpls').hidden = !sheetQuick.length || !!sheetEdit || !!sheetPast;
-  $('#sTpls').innerHTML = '<span class="chips-label">Tap to log</span>' + sheetQuick.map((t,i) => `<button type="button" class="chip quick${i >= tpls.length ? ' sugg' : ''}" data-q="${i}" style="color:${catColor(t.cat)}" aria-label="Log ${esc(t.item)} ${fmt(t.amt)}">${catIcon(t.cat)}<span><b>${fmt(t.amt)}</b> ${esc(t.item)}</span></button>`).join('');
+  quickKey = null; renderQuick();
+}
+// names you have used for this category in the last 90 days: the ones from this time of day and the most used first
+function namesFor(rows, cat, masa, today, n){
+  const since = addDaysStr(today, -90), by = new Map();
+  rows.forEach(({ date, e }) => {
+    const name = (e.item || '').trim(), key = name.toLowerCase();
+    if(!key || e.cat !== cat || e.recur || date < since || date > today) return;
+    const g = by.get(key) || { name, score: 0 }; // newest first, so it is written the way it was last time
+    g.score += e.masa === masa ? 2 : 1; by.set(key, g);
+  });
+  return [...by.values()].sort((a, b) => b.score - a.score).slice(0, n).map(g => g.name);
+}
+// the row over the keypad. Before an amount: one-tap expenses. Once there is one: names for the chosen category, so a
+// note rarely needs the iOS keyboard. It never comes or goes while typing, or the keys would move under the finger
+let quickKey = null, pickedName = '';
+function renderQuick(){
+  const box = $('#sTpls'), rows = allEntries(), typed = sheetAmt() > 0, nTpl = (state.templates || []).length;
+  const names = typed || !sheetQuick.length ? namesFor(rows, sheetCat, sheetMasa, todayStr(), 8) : [];
+  const mode = names.length ? 'name' : sheetQuick.length ? (typed ? 'fill' : 'log') : 'none', key = [mode, sheetCat, sheetMasa].join('|');
+  if(key !== quickKey){
+    quickKey = key;
+    box.hidden = !!sheetEdit || !!sheetPast || (mode === 'none' && !rows.some(x => x.e.item));
+    box.setAttribute('aria-label', mode === 'name' ? 'Names you use' : 'Shortcuts');
+    box.innerHTML = `<span class="chips-label">${{ name: 'Name it', fill: 'Fill in', log: 'Tap to log', none: 'Names you use for ' + esc(sheetCat) + ' show here' }[mode]}</span>`
+      + (mode === 'name' ? names.map(n => `<button type="button" class="chip quick name" data-name="${esc(n)}">${esc(n)}</button>`).join('')
+      : sheetQuick.map((t,i) => `<button type="button" class="chip quick${i >= nTpl ? ' sugg' : ''}" data-q="${i}" style="color:${catColor(t.cat)}" aria-label="${typed ? 'Fill in ' + esc(t.item) : 'Log ' + esc(t.item) + ' ' + fmt(t.amt)}">${catIcon(t.cat)}<span>${typed ? '' : '<b>' + fmt(t.amt) + '</b> '}${esc(t.item)}</span></button>`).join(''));
+    box.scrollLeft = 0;
+  }
+  showNote();
+}
+// the chosen name is lit, and shows on the closed "Note and more" line
+function showNote(){
+  const note = $('#sNote').value.trim();
+  $('#sTpls').querySelectorAll('[data-name]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.name.toLowerCase() === note.toLowerCase())));
+  $('#sMoreText').textContent = note && $('#sMore').hidden ? 'Note: ' + note : 'Note and more';
 }
 let sheetQuick = [];
 // adds one entry to the sheet's day; "paid for someone" also records a debt owed to you
@@ -3059,7 +3132,7 @@ function logEntry(entry, tick){
   return true;
 }
 function saveSheet(){
-  const amt = Number(sheetCents || 0) / 100;
+  const amt = Math.round(sheetAmt() * 100) / 100;
   if(!validAmt(amt)){ toast('Enter an amount above 0'); return; }
   if(sheetPast){ savePast(amt); return; }
   if(sheetEdit){ saveEdit(amt); return; }
@@ -3177,13 +3250,15 @@ document.addEventListener('keydown', e=>{
   if($('#sheet').hidden || e.target.matches('input')) return;
   if(/^[0-9]$/.test(e.key)){ e.preventDefault(); pressKey(e.key); }
   else if(e.key === 'Backspace'){ e.preventDefault(); pressKey('del'); }
-  else if(e.key === 'Enter' && sheetCents && !e.target.closest('button')){ e.preventDefault(); saveSheet(); }
+  else if(e.key === '+'){ e.preventDefault(); pressKey('add'); }
+  else if(e.key === 'Enter' && sheetAmt() && !e.target.closest('button')){ e.preventDefault(); saveSheet(); }
 });
 $('#sNote').addEventListener('keydown', e=>{
   if(e.key === 'Enter'){ e.preventDefault(); saveSheet(); }
 });
 // while the note is being typed the keypad steps aside, so the sheet fits above the keyboard;
 // it comes back a moment after, so a tap on Save lands before anything moves
+$('#sNote').addEventListener('input', showNote);
 $('#sNote').addEventListener('focus', ()=>{ $('#sPad').hidden = true; });
 $('#sNote').addEventListener('blur', ()=> setTimeout(()=>{ $('#sPad').hidden = false; }, 200));
 $('#sSave').addEventListener('click', saveSheet);
@@ -3202,13 +3277,13 @@ $('#sDelete').addEventListener('click', ()=>{
 // a category made from the expense sheet: what was typed waits, and the sheet comes back with the new one chosen
 function newCatFromSheet(){
   const past = sheetPast, date = sheetDate, j = sheetEdit ? sheetEdit.j : undefined, day = $('#sDay').querySelector('[aria-pressed="true"]').dataset.day;
-  const was = { cents: sheetCents, masa: sheetMasa, cat: sheetCat, other: sheetForOther, split: sheetSplit, note: $('#sNote').value, more: !$('#sMore').hidden, on: $('#sDate').value };
+  const was = { cents: sheetCents, parts: sheetParts, masa: sheetMasa, cat: sheetCat, other: sheetForOther, split: sheetSplit, note: $('#sNote').value, more: !$('#sMore').hidden, on: $('#sDate').value };
   closeSheet(); madeCat = null;
   setTimeout(()=>{
     openListForm('cat');
     afterForm = ()=>{
       openSheet(date, j, past); if(!$('#sheet').classList.contains('show')) return;
-      sheetCents = was.cents; sheetMasa = was.masa; sheetCat = madeCat || was.cat; sheetForOther = was.other; sheetSplit = was.split; madeCat = null;
+      sheetCents = was.cents; sheetParts = was.parts; sheetMasa = was.masa; sheetCat = madeCat || was.cat; sheetForOther = was.other; sheetSplit = was.split; madeCat = null;
       $('#sNote').value = was.note; $('#sMore').hidden = !was.more; $('#sMoreToggle').setAttribute('aria-expanded', String(was.more)); if(j != null) $('#sDate').value = was.on;
       $('#sForOther').setAttribute('aria-checked', String(was.other));
       $('#sDay').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.day === day)));
@@ -3221,14 +3296,19 @@ $('#sCats').addEventListener('click', e=>{
   const b = e.target.closest('[data-cat]'); if(!b) return;
   sheetCat = b.dataset.cat;
   $('#sCats').querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === b));
+  if(pickedName && $('#sNote').value === pickedName) $('#sNote').value = ''; // a name picked for the other category; one you typed stays
+  pickedName = '';
+  renderQuick();
 });
 // a shortcut saves straight away with its own category, time, note and amount; with an amount
 // already typed it only fills in the category and note, so the typed amount is kept
 $('#sTpls').addEventListener('click', e=>{
+  const nm = e.target.closest('[data-name]');
+  if(nm){ $('#sNote').value = pickedName = nm.getAttribute('aria-pressed') === 'true' ? '' : nm.dataset.name; showNote(); return; } // again: off
   const b = e.target.closest('[data-q]');
   const t = b && sheetQuick[b.dataset.q];
   if(!t) return;
-  if(sheetCents){
+  if(sheetAmt()){
     sheetCat = t.cat; sheetMasa = t.masa || sheetMasa; $('#sNote').value = t.item;
     renderSheetChoices();
     toast('Filled in ' + t.item + '. Your amount stays');
@@ -3250,6 +3330,7 @@ $('#sMoreToggle').addEventListener('click', ()=>{
   const open = $('#sMore').hidden;
   $('#sMore').hidden = !open;
   $('#sMoreToggle').setAttribute('aria-expanded', open);
+  showNote();
 });
 $('#sForOther').addEventListener('click', ()=>{
   sheetForOther = !sheetForOther;
@@ -3392,7 +3473,7 @@ function render(){
     const entriesHtml = entriesOf(false);
     const n = day.entries.length;
     // a past (or revealed future) day is one row until it is opened: date, what was bought, its badge
-    dayBodies[dateStr] = { title: isToday ? 'Today' : dateLabel, html: `<div class="dp-head">${badge}</div>${entriesOf(true)}${n && state.swipeTipDone !== 2 ? '<div class="swipe-tip">Swipe right to delete, left to log again today</div>' : ''}<div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>` };
+    dayBodies[dateStr] = { title: isToday ? 'Today' : dateLabel, html: `<div class="dp-head">${badge}</div>${entriesOf(true)}${n && state.swipeTipDone !== 2 ? '<div class="swipe-tip">Swipe right to delete, left to log again today. Hold for more</div>' : ''}<div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>` };
     const foldHtml = `
       <details class="card day-fold" data-day="${dateStr}"${openDays[dateStr] ? ' open' : ''}>
         <summary>
@@ -3675,7 +3756,7 @@ function render(){
       mostDay && stat('Biggest day', formatDateMY(mostDay.date) + ' · ' + fmt(mostDay.total)),
       leastDay && mostDay && leastDay.date !== mostDay.date && stat('Lightest day', formatDateMY(leastDay.date) + ' · ' + fmt(leastDay.total))]);
   $('#summaryCard').innerHTML = `
-    <div class="slab">${ended ? storyHtml : heroOrCycle + pace}</div>
+    <div class="slab"><button type="button" class="icon-btn eye" id="eyeBtn" aria-pressed="${hideAmt}" aria-label="Hide amounts"><svg class="i"><use href="#i-eye${hideAmt ? 'off' : ''}"/></svg></button>${ended ? storyHtml : heroOrCycle + pace}</div>
     <details class="more-stats"${moreStatsOpen ? ' open' : ''}>
       <summary>More stats<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div class="stat-groups">${statGroups}</div>
@@ -3685,6 +3766,11 @@ function render(){
   const heroKind = ended ? 'story' : todayLeft === null ? 'cycle' : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days);
   const heroVal = $('#summaryCard .hero-val');
   if(heroVal) countHero(heroVal, heroKind === 'perday' ? perDay : heroKind === 'today' ? todayLeft : spendableBalance, heroKind);
+  $('#eyeBtn').addEventListener('click', ()=>{
+    hideAmt = !hideAmt; try{ localStorage.setItem('duit_hide', hideAmt ? '1' : ''); }catch(e){}
+    render(); $('#eyeBtn').focus({ preventScroll:true });
+    if(hideAmt) toast('Amounts hidden. Tap the eye to show them');
+  });
   const ms = document.getElementById('moveSurplus');
   if(ms) ms.addEventListener('click', ()=> moveSurplus(Number(ms.dataset.amt)));
   const snb = document.getElementById('startNextBtn');
@@ -3968,13 +4054,15 @@ function heatLevel(spent, base){
 function sheetEditChange(amt, original){ return original == null ? amt : amt - original; }
 function renderAfford(){
   const el = $('#sAfford');
+  // adding things up: the sum is the big figure, and what it is made of stands under it
+  if(sheetParts.length){ const l = sheetParts.concat(sheetCents || []).map(c => (Number(c) / 100).toFixed(2)); el.textContent = (l.length > 5 ? '… + ' : '') + l.slice(-5).join(' + ') + (sheetCents ? '' : ' +'); return; }
   if(sheetPast){ el.textContent = 'Changes what ' + nextCycleName(state.history.indexOf(pastNow())) + ' started with'; return; }
   const { spendable, days } = budgetCtx;
   if(!days){ el.textContent = ''; return; }
   const now = perDayAfter(spendable, days, 0);
   // an edit already counts in what is left, so only the difference changes the day's money
-  const change = sheetEditChange(Number(sheetCents || 0) / 100, sheetEdit && sheetEdit.entry.amt);
-  if(!sheetCents || Math.abs(change) < 0.005){ el.innerHTML = `Until payday: <b>${fmt(now)}</b> a day`; return; }
+  const change = sheetEditChange(sheetAmt(), sheetEdit && sheetEdit.entry.amt);
+  if(!sheetAmt() || Math.abs(change) < 0.005){ el.innerHTML = `Until payday: <b>${fmt(now)}</b> a day`; return; }
   const after = perDayAfter(spendable, days, change);
   el.innerHTML = after < 0
     ? `<span class="neg">This puts you ${fmt(-after * days)} over for the cycle</span>`
@@ -4450,6 +4538,45 @@ function swipeActs(row){
   }
   return null;
 }
+// hold an expense: the same actions as swipe and tap, spelled out, at the bottom of the screen near the thumb
+let entryMenu = null, held = false;
+function openEntryMenu(row){
+  const key = row.dataset.key, i = key.lastIndexOf('_'), date = key.slice(0, i), e = (dayById(date) || { entries: [] }).entries[parseInt(key.slice(i + 1))];
+  if(!e) return;
+  const t = todayStr(), to = date === t ? addDaysStr(t, -1) : t, up = $('#fsheet').classList.contains('show') && $('#fsheet .fs-panel:not([hidden])');
+  entryMenu = { date, id: e.id, to }; held = true; // the finger is still down: letting go must not also tap
+  try{ if(navigator.vibrate) navigator.vibrate(10); }catch(err){}
+  const act = (k, icon, label, cls) => `<button type="button" class="list-row${cls || ''}" data-act="${k}"><svg class="i" aria-hidden="true"><use href="#${icon}"/></svg><span>${label}</span></button>`;
+  $('#entryPanel').innerHTML = `<p class="sub cat-sub">${[fmt(e.amt), e.item ? esc(e.cat) : '', e.masa && e.masa !== '-' ? e.masa : '', formatDateMY(date)].filter(Boolean).join(' · ')}</p>`
+    + act('edit', 'i-pen', 'Edit') + act('again', 'i-plus', 'Log again today') + (dayById(to) ? act('move', 'i-cal', date === t ? 'Move to yesterday' : 'Move to today') : '') + act('del', 'i-bin', 'Delete', ' danger');
+  openForm('entryPanel', e.item || e.cat || 'Expense');
+  if(up) fsBack = { id: up.id, title: up.dataset.title }; // held in a day or a category: back to it afterwards
+}
+$('#entryPanel').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-act]'); if(!b || !entryMenu) return;
+  const { date, id, to } = entryMenu, at = ()=> (dayById(date) || { entries: [] }).entries.findIndex(e => e.id === id), k = b.dataset.act;
+  entryMenu = null;
+  if(at() < 0){ closeSheet(true); return; } // another device removed it meanwhile
+  if(k === 'edit'){ closeSheet(true); setTimeout(()=>{ const j = at(); if(j >= 0) openSheet(date, j); }, 320); return; }
+  closeSheet();
+  if(k === 'again') repeatEntry(date, at());
+  else if(k === 'del') delEntry(date, at());
+  else moveEntry(date, id, to);
+});
+function moveEntry(date, id, to){
+  const from = dayById(date), day = dayById(to), i = from ? from.entries.findIndex(e => e.id === id) : -1; if(i < 0 || !day) return;
+  const e = from.entries.splice(i, 1)[0];
+  fixOwed(e, e, date); // what is owed for it is found by its id from here on, not by its day
+  day.entries.push(e); saveState(); render();
+  toast('Moved to ' + (to === todayStr() ? 'today' : formatDateMY(to)), 'Undo', ()=>{
+    const back = dayById(date); if(!back) return;
+    dropEntry(e); back.entries.splice(Math.min(i, back.entries.length), 0, e);
+    saveState(); render();
+  });
+}
+document.addEventListener('pointerdown', ()=>{ held = false; }, true);
+document.addEventListener('click', e => { if(held){ held = false; e.preventDefault(); e.stopPropagation(); } }, true);
+document.addEventListener('contextmenu', e => { if(e.target.closest && e.target.closest('.entry-item[data-key]')) e.preventDefault(); }); // Android's own long press
 let swipe = null, swipeJustEnded = false;
 const SWIPE_AT = 90; // how far a row must be pulled before letting go counts
 function startSwipe(e){
@@ -4460,11 +4587,13 @@ function startSwipe(e){
   const row = e.target.closest('.entry-item[data-key], .swipe-list .debt-item');
   // while a deleted row slides out, the rows still carry their old places: wait for the redraw
   if(!row || document.querySelector('.leaving') || e.target.closest('button, input, select')) return;
-  swipe = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+  const s = swipe = { row, id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, on: false };
+  if(row.dataset.key) setTimeout(()=>{ if(swipe === s && !s.on && !s.moved && row.isConnected){ swipe = null; openEntryMenu(row); } }, 450);
 }
 function moveSwipe(e){
   if(!swipe || e.pointerId !== swipe.id) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+  if(Math.abs(dx) > 6 || Math.abs(dy) > 6) swipe.moved = true;
   if(!swipe.on){
     if(Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)){ swipe = null; return; } // a scroll, not a swipe
     if(Math.abs(dx) < 10) return;
