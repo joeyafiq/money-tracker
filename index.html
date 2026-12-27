@@ -82,6 +82,10 @@
   .btn-sm{padding:0 16px; font-size:13px; min-height:44px;}
   .stat-row{display:flex; justify-content:space-between; align-items:baseline; padding:5px 0; border-bottom:1px solid var(--line);}
   .stat-row:last-child{border-bottom:none;}
+  .stat-groups{padding-bottom:12px;}
+  .stat-groups .fg-title:first-child{margin-top:8px;} .stat-groups .fg-title{margin-top:16px;}
+  .stat-card{background:var(--surface); border-radius:16px; padding:4px 14px;}
+  .stat-card .stat-row{padding:9px 0;}
   .stat-label{font-size:13px; color:var(--muted);}
   .stat-val{font-size:15px; font-weight:600;}
   .pos{color:var(--good);} .neg{color:var(--warn);}
@@ -170,14 +174,6 @@
   .modal-box p{margin:0 0 16px; font-size:15px; color:var(--ink); line-height:1.5; white-space:pre-line;}
   .modal-actions{display:flex; gap:8px;}
   .modal-actions button{flex:1;}
-  .pill-row{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;}
-  .pill{
-    background:var(--bg); color:var(--muted); border:1px solid var(--line); border-radius:20px;
-    padding:8px 13px; min-height:38px; font-size:12px; font-weight:600; cursor:pointer;
-    display:inline-flex; align-items:center;
-  }
-  .pill.active{background:var(--accent-wash); color:var(--accent); border-color:transparent;}
-  .pill{border-radius:999px;}
   .debt-item{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; padding:12px 0; border-bottom:1px solid var(--line);}
   .debt-item:last-child{border-bottom:none;}
   .debt-item.paid{opacity:.45;}
@@ -518,13 +514,26 @@
   .fs-panel{padding-bottom:4px;}
   #debtDetail{padding-top:10px;}
   .fs-panel label, .fs-label{display:block; font-size:13px; color:var(--muted); margin:16px 0 6px;}
-  .fs-panel .pill-row{margin:12px 0 0;}
   .fs-panel .field, .fs-panel select{min-height:48px; padding:12px 14px; border:0; border-radius:12px; background:var(--surface-2); color:var(--ink);}
   .fs-panel .save{width:100%; margin-top:24px;}
   .dd-num{font:700 48px/1.05 ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing:-.03em; margin:6px 0 8px; font-variant-numeric:tabular-nums;}
   .dd-num small{font-size:24px; font-weight:600; color:var(--muted); margin-right:5px; letter-spacing:0;}
   .dd-num.pos{color:var(--good);}
   .dd-title{font-size:13px; font-weight:600; color:var(--muted); margin:24px 0 4px;}
+  .dd-edit > summary{min-height:48px; font-size:15px; color:var(--ink);}
+  /* savings goal: how much of it is there, as a ring that fills when the sheet opens */
+  .ring{position:relative; width:196px; margin:12px auto 0;}
+  .ring svg{display:block; width:100%; transform:rotate(-90deg);}
+  .ring circle{fill:none; stroke:var(--surface-2); stroke-width:14;}
+  .ring .ring-on{stroke:var(--good); stroke-linecap:round; animation:ringIn .8s cubic-bezier(.16,1,.3,1);}
+  .ring .ring-on.still{animation:none;}
+  @keyframes ringIn{from{stroke-dasharray:0 100;}}
+  .ring-in{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;}
+  .ring-num{font:700 28px/1.1 ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing:-.02em; font-variant-numeric:tabular-nums;}
+  .ring-num small{font-size:15px; font-weight:600; color:var(--muted); margin-right:3px; letter-spacing:0;}
+  .goal-top{margin:14px 0 0; text-align:center; font-size:15px; color:var(--muted);} .goal-top b{display:block; font-size:17px; color:var(--ink);}
+  #goalPanel .goal-line{text-align:center;} #goalPanel .step-help{text-align:center;}
+  @media (prefers-reduced-motion: reduce){ .ring .ring-on{animation:none;} }
   .goal-line{margin:14px 0 0; font-size:15px; line-height:1.45; text-wrap:pretty;}
   .goal-done{color:var(--good); font-weight:600;}
   .dd-wide{width:100%; min-height:48px; margin-top:12px; display:flex; align-items:center; justify-content:center; gap:6px;}
@@ -535,6 +544,7 @@
   .amount-rm{font-size:24px; font-weight:600; color:var(--muted);}
   .seg{display:grid; grid-template-columns:1fr 1fr; background:var(--surface-2); border-radius:12px; padding:3px; margin-bottom:12px;}
   .seg button{padding:8px 0; border-radius:12px; background:none; color:var(--muted);}
+  .fs-seg{margin:12px 0 0;} .fs-seg button{min-height:42px; padding:0;} .seg-3{grid-template-columns:repeat(3, 1fr);} .seg-4{grid-template-columns:repeat(4, 1fr);}
   .seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12);}
   .chips{display:flex; gap:8px; overflow-x:auto; padding:2px 0 12px; scrollbar-width:none;}
   .chips::-webkit-scrollbar{display:none;}
@@ -563,9 +573,9 @@
   .sheet-row .seg-time{flex:0 0 auto; display:flex; gap:2px;}
   .seg-time button{display:flex; align-items:center; justify-content:center; gap:5px; min-width:40px; min-height:38px; padding:0 9px; font-size:13px;}
   .seg-time svg.i{width:18px; height:18px;}
-  #sCats{display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; overflow:visible;}
-  #sCats .chip{flex-direction:column; justify-content:center; gap:4px; min-height:58px; padding:8px 2px; border-radius:12px; text-align:center;}
-  #sCats .chip span{font-size:12px; line-height:1.2;}
+  #sCats, .cat-grid{display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; overflow:visible;}
+  #sCats .chip, .cat-grid .chip{flex-direction:column; justify-content:center; gap:4px; min-height:58px; padding:8px 2px; border-radius:12px; text-align:center;}
+  #sCats .chip span, .cat-grid .chip span{font-size:12px; line-height:1.2;}
   .keypad{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:4px 0;}
   .key{height:52px; padding:0; border-radius:16px; background:var(--surface-2); color:var(--ink); font-size:26px; font-weight:600; display:grid; place-items:center; touch-action:manipulation; -webkit-user-select:none; user-select:none;}
   .key{transition:transform .12s cubic-bezier(.16,1,.3,1), background-color .12s;}
@@ -601,13 +611,13 @@
   .del::before, .del-x::before, .hdr-btn::before, .icon-btn::before, .paybtn::before, .seg button::before, .more-toggle::before, .switch::before, .heat::before, #toastAct::before{
     content:""; position:absolute; left:50%; top:50%; width:max(100%, 44px); height:max(100%, 44px); transform:translate(-50%, -50%);
   }
-  .btn-ghost, .pill, .chip.quick, .field, .sheet-delete{min-height:44px;}
+  .btn-ghost, .chip.quick, .field, .sheet-delete{min-height:44px;}
   #sTpls{padding-bottom:7px;}
   .more-stats > summary, .week-block > summary{min-height:44px;}
   .more-stats > summary{padding-bottom:4px;}
   .entry-item .ename[role=button]{min-height:44px; display:flex; flex-direction:column; justify-content:center;}
   .del, .del-x, .paybtn{display:inline-grid; place-items:center;}
-  .del svg.i, .del-x svg.i, .paybtn svg.i, .pill svg.i{width:16px; height:16px;}
+  .del svg.i, .del-x svg.i, .paybtn svg.i{width:16px; height:16px;}
   .hdr-btn.hdr-text{width:auto; height:32px; padding:0 12px; border-radius:20px; font-size:13px; font-weight:600; white-space:nowrap;}
   /* amounts and their buttons never wrap under the label */
   .entry-item > span:last-child:not(:first-child):not(.ename){flex-shrink:0; white-space:nowrap; display:flex; align-items:center; gap:2px;}
@@ -1014,13 +1024,13 @@
     <p class="fg-note" id="savingsCarriedHelp">Savings stay out of your daily budget. Lower "Already saved" to move some back into what you can spend.</p>
   </div>
   <div class="fs-panel" id="debtForm" hidden>
-    <div class="pill-row" id="debtDirGroup" role="group" aria-label="Who owes">
-      <button type="button" class="pill active" data-debtdir="owe">I owe</button>
-      <button type="button" class="pill" data-debtdir="owed">Owed to me</button>
+    <div class="seg fs-seg" id="debtDirGroup" role="group" aria-label="Who owes">
+      <button type="button" data-debtdir="owe" aria-pressed="true">I owe</button>
+      <button type="button" data-debtdir="owed" aria-pressed="false">Owed to me</button>
     </div>
-    <div class="pill-row" id="debtModeGroup" role="group" aria-label="How it is paid">
-      <button type="button" class="pill active" data-debtmode="once">One-off</button>
-      <button type="button" class="pill" data-debtmode="instal">Instalments</button>
+    <div class="seg fs-seg" id="debtModeGroup" role="group" aria-label="How it is paid">
+      <button type="button" data-debtmode="once" aria-pressed="true">One-off</button>
+      <button type="button" data-debtmode="instal" aria-pressed="false">Instalments</button>
     </div>
     <label for="debtName">Who or what</label>
     <input type="text" class="field" id="debtName" placeholder="e.g. Ali, phone" autocomplete="off">
@@ -1028,10 +1038,10 @@
     <input type="text" inputmode="numeric" autocomplete="off" data-money id="debtAmt" placeholder="0.00">
     <div id="debtInstalFields" hidden>
       <span class="fs-label" id="debtNLabel">How many months</span>
-      <div class="pill-row" id="debtNGroup" role="group" aria-labelledby="debtNLabel">
-        <button type="button" class="pill active" data-debtn="3">3</button>
-        <button type="button" class="pill" data-debtn="6">6</button>
-        <button type="button" class="pill" data-debtn="12">12</button>
+      <div class="seg fs-seg seg-3" id="debtNGroup" role="group" aria-labelledby="debtNLabel">
+        <button type="button" data-debtn="3" aria-pressed="true">3</button>
+        <button type="button" data-debtn="6" aria-pressed="false">6</button>
+        <button type="button" data-debtn="12" aria-pressed="false">12</button>
       </div>
       <div class="field-pair">
         <div><label for="debtPerMonth">Or RM a month</label><input type="text" inputmode="numeric" autocomplete="off" data-money id="debtPerMonth" placeholder="0.00"></div>
@@ -1050,8 +1060,9 @@
       <div><label for="recurAmt">Amount (RM)</label><input type="text" inputmode="numeric" autocomplete="off" data-money id="recurAmt" placeholder="0.00"></div>
       <div><label for="recurDay">Due day, optional</label><input type="number" inputmode="numeric" id="recurDay" min="1" max="31" placeholder="1 to 31"></div>
     </div>
-    <label for="recurCat">Category</label>
-    <select id="recurCat"></select>
+    <span class="fs-label" id="recurCatLabel">Category</span>
+    <div class="cat-grid" data-pick="recurCat" role="group" aria-labelledby="recurCatLabel"></div>
+    <select id="recurCat" hidden></select>
     <div class="switch-row" id="recurAutoRow" style="min-height:44px; margin-top:12px;"><span>Log it automatically</span><button type="button" class="switch" id="recurAuto" role="switch" aria-checked="false" aria-label="Log it automatically" aria-describedby="recurHelp"></button></div>
     <p class="sub step-help" id="recurHelp"></p>
     <button class="btn-primary save" id="confirmRecur">Save bill</button>
@@ -1082,10 +1093,12 @@
     <input type="text" class="field" id="tplItem" placeholder="e.g. Gardenia bread" autocomplete="off">
     <label for="tplAmt">Amount (RM)</label>
     <input type="text" inputmode="numeric" autocomplete="off" data-money id="tplAmt" placeholder="0.00">
-    <div class="field-pair">
-      <div><label for="tplCat">Category</label><select id="tplCat"></select></div>
-      <div><label for="tplMasa">Time of day</label><select id="tplMasa"></select></div>
-    </div>
+    <span class="fs-label" id="tplCatLabel">Category</span>
+    <div class="cat-grid" data-pick="tplCat" role="group" aria-labelledby="tplCatLabel"></div>
+    <select id="tplCat" hidden></select>
+    <span class="fs-label" id="tplMasaLabel">Time of day</span>
+    <div class="seg fs-seg seg-4" data-pick="tplMasa" role="group" aria-labelledby="tplMasaLabel" style="margin-top:0;"></div>
+    <select id="tplMasa" hidden></select>
     <button class="btn-primary save" id="confirmTemplate">Save shortcut</button>
     <button type="button" class="sheet-delete" data-fsdel hidden>Delete this shortcut</button>
   </div>
@@ -1821,6 +1834,8 @@ function debtDueDate(d, idx){
   return ymd(new Date(start.getFullYear(), m, Math.min(day, lastDay)));
 }
 
+// one segment of a group is pressed (or none)
+function pressSeg(group, btn){ $('#' + group).querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === btn))); }
 // the plan can be set either way: pick how many times, or say how much a month
 let debtPerMonth = 0;
 function syncDebtPerNote(){
@@ -1837,8 +1852,7 @@ function syncDebtPerNote(){
 }
 document.getElementById('debtModeGroup').querySelectorAll('[data-debtmode]').forEach(p=>{
   p.addEventListener('click', ()=>{
-    document.getElementById('debtModeGroup').querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
-    p.classList.add('active');
+    pressSeg('debtModeGroup', p);
     debtMode = p.dataset.debtmode;
     document.getElementById('debtInstalFields').hidden = debtMode !== 'instal';
     syncDebtPerNote();
@@ -1846,8 +1860,7 @@ document.getElementById('debtModeGroup').querySelectorAll('[data-debtmode]').for
 });
 document.getElementById('debtNGroup').querySelectorAll('[data-debtn]').forEach(p=>{
   p.addEventListener('click', ()=>{
-    document.getElementById('debtNGroup').querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
-    p.classList.add('active');
+    pressSeg('debtNGroup', p);
     debtN = parseInt(p.dataset.debtn);
     debtPerMonth = 0;
     document.getElementById('debtPerMonth').value = '';
@@ -1857,15 +1870,14 @@ document.getElementById('debtNGroup').querySelectorAll('[data-debtn]').forEach(p
 document.getElementById('debtPerMonth').addEventListener('input', e=>{
   debtPerMonth = parseFloat(e.target.value) || 0;
   if(debtPerMonth > 0){
-    document.getElementById('debtNGroup').querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
+    pressSeg('debtNGroup', null);
   }
   syncDebtPerNote();
 });
 document.getElementById('debtAmt').addEventListener('input', syncDebtPerNote);
 document.getElementById('debtDirGroup').querySelectorAll('[data-debtdir]').forEach(p=>{
   p.addEventListener('click', ()=>{
-    document.getElementById('debtDirGroup').querySelectorAll('.pill').forEach(x=>x.classList.remove('active'));
-    p.classList.add('active');
+    pressSeg('debtDirGroup', p);
     debtDir = p.dataset.debtdir;
   });
 });
@@ -1946,7 +1958,7 @@ async function delDebt(id){
 
 // a debt's own sheet: what is left, its payments, pay or settle, rename, delete
 let fsDebt = null;
-function openDebt(id){ fsDebt = id; openForm('debtDetail', ''); renderDebtDetail(); }
+function openDebt(id){ fsDebt = id; $('#debtDetail').innerHTML = ''; openForm('debtDetail', ''); renderDebtDetail(); }
 function renderDebtDetail(){
   const d = (state.debts||[]).find(x => x.id === fsDebt); if(!d) return;
   const n = debtCount(d), done = debtIsPaid(d), k = debtPaidCount(d), left = debtBaki(d);
@@ -1955,10 +1967,11 @@ function renderDebtDetail(){
   const fixedNote = d.dir === 'owed' && (d.note === 'paid for them' || d.split);
   const nextDue = n > 1 && !done ? debtDueDate(d, k) : null, t = todayStr();
   const pays = n > 1 ? (d.payments || []) : done && d.paidDate ? [{ date: d.paidDate, amt: d.amt }] : [];
+  const wasOpen = !!($('#debtDetail .dd-edit') || {}).open; // a payment redraws this sheet: keep what was opened
   $('#debtDetail').innerHTML = `
     <div class="hero-label">${d.dir === 'owe' ? 'You owe' : 'Owed to you'}${done ? ', all settled' : n > 1 ? ', still left' : ''}</div>
     <div class="dd-num${d.dir === 'owed' && !done ? ' pos' : ''}"><small>RM</small>${bare(done ? d.amt : left)}</div>
-    <div class="sub">${n > 1 ? `${k} of ${n} paid · ${fmt(debtPer(d))} a month · ${fmt(d.amt)} in total` : d.dir === 'owe' ? 'One-off, you owe them' : 'One-off, they owe you'} · since ${formatDateMY(d.date)}${d.note ? ' · ' + esc(d.note) : ''}</div>
+    <div class="sub">${n > 1 ? `${k} of ${n} paid · ${fmt(debtPer(d))} a month` : d.dir === 'owe' ? 'One-off, you owe them' : 'One-off, they owe you'}${d.note ? ' · ' + esc(d.note) : ''}</div>
     ${nextDue ? `<div class="sub debt-due${nextDue < t ? ' late' : nextDue <= addDaysStr(t, 3) ? ' soon' : ''}" style="margin-top:4px">${nextDue < t ? 'Overdue, was due ' : 'Next due '}${formatDateMY(nextDue)}</div>` : ''}
     ${n > 1 ? `<div class="debt-prog" role="img" aria-label="${Math.round(debtPaidAmt(d) / d.amt * 100)}% paid"><div style="width:${Math.round(debtPaidAmt(d) / d.amt * 100)}%"></div></div>` : ''}
     ${done ? '' : n > 1 ? `<label for="payamt_${d.id}">Pay now (RM)</label>
@@ -1967,11 +1980,14 @@ function renderDebtDetail(){
     ${done && n === 1 ? '<button class="btn-ghost dd-wide" id="ddPaid">Mark as not paid</button>' : ''}
     ${pays.length ? '<div class="dd-title">Payments</div>' + pays.slice().reverse().map(p => `<div class="stat-row"><span class="stat-label">${formatDateMY(p.date)}</span><span class="stat-val">${fmt(p.amt)}</span></div>`).join('') : ''}
     ${n > 1 && pays.length ? '<button class="btn-ghost dd-wide" id="ddUndo"><svg class="i"><use href="#i-undo"/></svg>Undo last payment</button>' : ''}
-    <div class="dd-title">Details</div>
+    <div class="dd-title">About</div>
+    ${n > 1 ? `<div class="stat-row"><span class="stat-label">Total</span><span class="stat-val">${fmt(d.amt)}</span></div>` : ''}
+    <div class="stat-row"><span class="stat-label">Since</span><span class="stat-val">${formatDateMY(d.date)}</span></div>
+    <details class="more-stats dd-edit"${wasOpen ? ' open' : ''}><summary>Edit details<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
     <label for="ddName">Name</label><input type="text" class="field" id="ddName" value="${esc(d.name)}" autocomplete="off">
     ${fixedNote ? '' : `<label for="ddNote">Note</label><input type="text" class="field" id="ddNote" value="${esc(d.note || '')}" autocomplete="off">`}
     <button class="btn-ghost dd-wide" id="ddSave">Save changes</button>
-    <button type="button" class="sheet-delete" id="ddDel">Delete this debt</button>`;
+    <button type="button" class="sheet-delete" id="ddDel">Delete this debt</button></details>`;
 }
 $('#debtDetail').addEventListener('click', e=>{
   const b = e.target.closest('button'), id = fsDebt, d = (state.debts||[]).find(x => x.id === id);
@@ -2212,10 +2228,25 @@ const FORMS = {
     fields: t => ({ tplItem: t ? t.item : '', tplAmt: t ? moneyStr(t.amt) : '', tplCat: t ? t.cat : CATEGORIES[0], tplMasa: t && t.masa ? t.masa : MASA[0] }) },
 };
 let formEdit = null;
+// tiles and segments that stand in for a <select>, which keeps the value
+function drawPicks(panel){
+  $('#' + panel).querySelectorAll('[data-pick]').forEach(box => {
+    const v = $('#' + box.dataset.pick).value;
+    box.innerHTML = box.classList.contains('cat-grid') ? catTiles(v)
+      : MASA.map(x => `<button type="button" data-val="${x}" aria-pressed="${x === v}">${x === '-' ? 'Any' : x}</button>`).join('');
+  });
+}
+function catTiles(v){ return CATEGORIES.map(c => `<button type="button" class="chip" data-cat="${c}" data-val="${c}" aria-pressed="${c === v}" style="color:${catColor(c)}">${catIcon(c)}<span>${c}</span></button>`).join(''); }
+document.querySelectorAll('[data-pick]').forEach(box => box.addEventListener('click', e => {
+  const b = e.target.closest('[data-val]'); if(!b) return;
+  $('#' + box.dataset.pick).value = b.dataset.val;
+  box.querySelectorAll('[data-val]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+}));
 function openListForm(kind, key){
   const F = FORMS[kind], item = key == null ? null : F.find(key);
   formEdit = item ? { kind, key } : null;
   Object.entries(F.fields(item)).forEach(([id, v]) => { $('#' + id).value = v; });
+  drawPicks(F.panel);
   $('#' + F.btn).textContent = item ? 'Save changes' : F.label;
   $('#' + F.panel + ' [data-fsdel]').hidden = !item;
   if(kind === 'goal') renderGoalNote();
@@ -2268,10 +2299,11 @@ function renderGoal(){
   const m = cur(), have = savedNow(), next = nextTarget(m), p = goalPlan(g, have, m.endDate, next);
   const planned = g.nextSave > 0 && g.nextSave !== (m.savingsTarget || 0);
   box.innerHTML = `
-    <div class="hero-label">${esc(g.name)}${p.left ? ', saved so far' : ', reached'}</div>
-    <div class="dd-num${p.left ? '' : ' pos'}"><small>RM</small>${bare(have)}</div>
-    <div class="sub">${p.pct}% of ${fmt(g.amt)}${p.left ? ' · ' + fmt(p.left) + ' to go' : ''}</div>
-    <div class="debt-prog" role="img" aria-label="${p.pct}% saved"><div style="width:${p.pct}%"></div></div>
+    <div class="ring" role="img" aria-label="${esc(g.name)}: ${fmt(have)} of ${fmt(g.amt)} saved, ${p.pct}%">
+      <svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="90"/><circle class="ring-on${panelUp('goalPanel') ? ' still' : ''}" cx="100" cy="100" r="90" pathLength="100" stroke-dasharray="${p.pct} 100"${p.pct > 0 ? '' : ' style="display:none"'}/></svg>
+      <div class="ring-in" aria-hidden="true"><span class="hero-label">${p.left ? 'Saved so far' : 'Reached'}</span><span class="ring-num"><small>RM</small>${bare(have)}</span><span class="sub">of ${fmt(g.amt)}</span></div>
+    </div>
+    <p class="goal-top"><b>${esc(g.name)}</b>${p.left ? `${p.pct}% · ${fmt(p.left)} to go` : 'You did it'}</p>
     <p class="goal-line">${p.left ? goalLine(g, p) : 'When you spend it, lower your savings in Settings by the same amount.'}</p>
     ${p.need > next ? `<button class="btn-primary save" id="goalApply">Set aside ${fmt(p.need)} from next payday</button>
       <p class="sub step-help">You set aside ${fmt(next)} now. This cycle's daily budget stays the same.</p>`
@@ -2446,7 +2478,7 @@ function sheetTarget(){
   return addDaysStr(sheetDate, back);
 }
 function renderSheetChoices(){
-  $('#sCats').innerHTML = CATEGORIES.map(c => `<button type="button" class="chip" data-cat="${c}" aria-pressed="${c===sheetCat}" style="color:${catColor(c)}">${catIcon(c)}<span>${c}</span></button>`).join('');
+  $('#sCats').innerHTML = catTiles(sheetCat);
   showMasa();
   // one-tap rows: your shortcuts first, then what you usually log at this time of day
   const tpls = state.templates || [];
@@ -2751,10 +2783,7 @@ function render(){
       <div class="card" id="todayCard" data-day="${dateStr}">
         <div class="day-head">
           <span class="day-title">Today<span class="day-date">${dateLabel}</span></span>
-          <span style="display:flex;align-items:center;gap:8px;">
-            ${badge}
-            ${dayX}
-          </span>
+          ${badge}
         </div>
         ${isToday && day.entries.length ? catBar(day.entries, freshKey && freshKey.startsWith(dateStr + '_') ? (day.entries[Number(freshKey.slice(dateStr.length + 1))] || {}).cat : null) : ''}
         ${entriesHtml}
@@ -3030,25 +3059,29 @@ function render(){
     const hn = $('#summaryCard .hero-num');
     if(hn) hn.classList.toggle('long', hn.textContent.length > 10); // "RM" + 8 characters fits a 393px phone at 54px
   });
+  const stat = (label, val, cls) => `<div class="stat-row"><span class="stat-label">${label}</span><span class="stat-val${cls ? ' ' + cls : ''}">${val}</span></div>`;
+  const statGroup = (title, rows) => rows.some(Boolean) ? `<h3 class="fg-title">${title}</h3><div class="stat-card">${rows.filter(Boolean).join('')}</div>` : '';
+  const statGroups = statGroup('Spending', [
+      stat('Spent so far', fmt(totalSpent) + (billsHeld ? '' : ' · ' + Math.round(spentPct) + '%')),
+      stat('Left until payday', fmt(spendableBalance), spendableBalance >= 0 ? '' : 'neg'),
+      stat('A day until payday', budgetCtx.days > 0 ? fmt(perDay) : '—', perDay >= 0 ? '' : 'neg'),
+      stat('Starting daily budget', fmt(idealPerDay)),
+      billsPending > 0 && stat('Set aside for bills to come', fmt(billsPending))])
+    + statGroup('Savings', [
+      reserve > 0 && stat('Saved in total', fmt(reserve), 'pos'),
+      m.savingsTarget > 0 && stat('Set aside this cycle', fmt(m.savingsTarget)),
+      movedTotal(m) > 0 && stat('Moved this cycle', fmt(movedTotal(m))),
+      m.savingsCarried > 0 && stat('Kept from past cycles', fmt(m.savingsCarried))])
+    + statGroup('Days', [
+      stat('Days in', daysLogged + ' of ' + m.numDays),
+      streak > 0 && stat('Under budget in a row', streak, 'pos'),
+      mostDay && stat('Biggest day', formatDateMY(mostDay.date) + ' · ' + fmt(mostDay.total)),
+      leastDay && mostDay && leastDay.date !== mostDay.date && stat('Lightest day', formatDateMY(leastDay.date) + ' · ' + fmt(leastDay.total))]);
   $('#summaryCard').innerHTML = `
     <div class="slab">${ended ? storyHtml : heroOrCycle + pace}</div>
     <details class="more-stats"${moreStatsOpen ? ' open' : ''}>
       <summary>More stats<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
-      <div>
-        <div class="stat-row"><span class="stat-label">Spent so far</span><span class="stat-val">${fmt(totalSpent)}${billsHeld ? '' : ' · ' + Math.round(spentPct) + '%'}</span></div>
-        <div class="stat-row"><span class="stat-label">Left until payday</span><span class="stat-val ${spendableBalance>=0?'':'neg'}">${fmt(spendableBalance)}</span></div>
-        ${billsPending>0 ? `<div class="stat-row"><span class="stat-label">Set aside for bills to come</span><span class="stat-val">${fmt(billsPending)}</span></div>` : ''}
-        ${reserved(m)>0 ? `<div class="stat-row"><span class="stat-label">Saved in total</span><span class="stat-val pos">${fmt(reserved(m))}</span></div>` : ''}
-        <div class="stat-row"><span class="stat-label">Days in</span><span class="stat-val">${daysLogged} of ${m.numDays}</span></div>
-        <div class="stat-row"><span class="stat-label">A day until payday</span><span class="stat-val ${perDay>=0?'':'neg'}">${budgetCtx.days > 0 ? fmt(perDay) : '—'}</span></div>
-        ${m.savingsTarget>0 ? `<div class="stat-row"><span class="stat-label">Savings set aside this cycle</span><span class="stat-val pos">${fmt(m.savingsTarget)}</span></div>` : ''}
-        ${movedTotal(m)>0 ? `<div class="stat-row"><span class="stat-label">Moved to savings this cycle</span><span class="stat-val pos">${fmt(movedTotal(m))}</span></div>` : ''}
-        ${m.savingsCarried>0 ? `<div class="stat-row"><span class="stat-label">Savings kept from past cycles</span><span class="stat-val pos">${fmt(m.savingsCarried)}</span></div>` : ''}
-        <div class="stat-row"><span class="stat-label">Starting daily budget</span><span class="stat-val">${fmt(idealPerDay)}</span></div>
-        ${streak>0 ? `<div class="stat-row"><span class="stat-label">Days under budget in a row</span><span class="stat-val pos">${streak}</span></div>` : ''}
-        ${mostDay ? `<div class="stat-row"><span class="stat-label">Biggest day</span><span class="stat-val">${formatDateMY(mostDay.date)} · ${fmt(mostDay.total)}</span></div>` : ''}
-        ${leastDay && mostDay && leastDay.date !== mostDay.date ? `<div class="stat-row"><span class="stat-label">Lightest day</span><span class="stat-val">${formatDateMY(leastDay.date)} · ${fmt(leastDay.total)}</span></div>` : ''}
-      </div>
+      <div class="stat-groups">${statGroups}</div>
     </details>
   `;
 
