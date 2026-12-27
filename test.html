@@ -43,6 +43,10 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('shiftCarry spent more', carry(10, 20), [220, 10, 10, 30, 30, 10]);
   eq('shiftCarry spent less', carry(10, -20), [180, 50, 50, 70, 70, 10]);
   eq('shiftCarry caps savings at what was left', carry(50, 20), [220, 10, 10, 30, 30, 30]);
+  // money taken back out of a finished cycle was never spent: only what was left over changes
+  { const st = { history:[{ spent:100, endingBalance:50, carriedIn:0 }], current:{ carriedIn:50, savingsCarried:0 } }; w.shiftCarry(st, 0, 20, true); eq('shiftCarry income', [st.history[0].spent, st.history[0].endingBalance, st.current.carriedIn], [100, 30, 30]); }
+  eq('nextPayday same day', w.nextPayday('2026-12-25'), '2027-01-25');
+  eq('nextPayday clamps to a short month', w.nextPayday('2026-01-31'), '2026-02-28');
   eq('shiftCarry leaves savings set by hand', carry(300, 20)[5], 300);
   eq('catTotalsOf biggest first', w.catTotalsOf([{ entries:[{ cat:'Fun', amt:5 }, { cat:'Bills', amt:3 }] }, { entries:[{ cat:'Bills', amt:4 }, { amt:1 }] }]), [['Bills', 7], ['Fun', 5], ['Other', 1]]);
   // big figures drop .00 the same way fmt() does everywhere else
