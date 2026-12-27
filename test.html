@@ -107,6 +107,12 @@ document.getElementById('app').addEventListener('load', ()=>{
   const slabText = o => w.setupSlab(o).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   eq('setupSlab splits the money', slabText({ label:'L', pay:800, total:1168.4, saved:400, bills:0, days:31, perDay:24.79 }), '|L|RM|24.79|a day for 31 days|To spend|RM768.40|Kept as savings|RM400|');
   eq('setupSlab short', slabText({ label:'L', pay:100, total:100, saved:80, bills:50, days:10, perDay:-3 }).includes('Savings and bills are RM30 more than this cycle\'s money.'), true);
+  // instalments that do not divide evenly: the last one asks for what is left, and lost sen are not still owed
+  const inst = (amt, n, pays) => ({ dir:'owe', amt, n, date:'2026-09-01', dueDay:5, payments: pays.map(x => ({ date:'2026-10-05', amt:x })) });
+  eq('debtNext is a month to the sen', w.debtNext(inst(100, 3, [])), 33.33);
+  eq('debtNext last month is the rest', Math.round(w.debtNext(inst(100, 3, [33.33, 33.33])) * 100) / 100, 33.34);
+  eq('debt with only rounding left is paid', [w.debtIsPaid(inst(100, 3, [33.33, 33.33, 33.33])), w.debtBaki(inst(100, 3, [33.33, 33.33, 33.33]))], [true, 0]);
+  eq('debt one month short is not paid', w.debtIsPaid(inst(1000, 12, Array(11).fill(83.33))), false);
   eq('setupSlab waits for pay', slabText({ label:'L', pay:0, total:0, saved:0, bills:0, days:31, perDay:0 }), '|L|RM|0|Add your pay and next payday to see it.|');
 
   // the save offer leaves room for instalments due before payday (not ones due after it, not ones already paid)
