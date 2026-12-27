@@ -153,7 +153,6 @@
   }
   .hdr-btn + .arrow{margin-left:10px !important;}
   #addDayBtn{display:none;}
-  .month-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
   .month-title{font-weight:700; font-size:16px;}
   .hist-item{padding:10px 0; border-bottom:1px solid var(--line); font-size:13px;}
   .hist-item:last-child{border-bottom:none;}
@@ -290,16 +289,48 @@
   .screen-title{font-size:28px; font-weight:700; letter-spacing:-.02em; margin:6px 0 16px;}
   .card-title{font-size:16px; display:block; margin-bottom:10px;}
   .screen-sub{font-size:15px; color:var(--muted); margin:-8px 0 16px; line-height:1.45; text-wrap:pretty;}
-  .step{margin-top:24px;}
-  .step-head{display:flex; align-items:center; gap:10px; margin:0 0 12px; font-size:15px; font-weight:600;}
-  .step-num{width:24px; height:24px; border-radius:50%; display:grid; place-items:center; flex-shrink:0;
-    background:var(--accent-wash); color:var(--accent); font-size:13px; font-weight:700;}
-  .step-opt{font-size:12px; font-weight:500; color:var(--muted);}
   .step-help{margin-top:8px; font-size:13px;}
   .field-err{margin:6px 0 0; font-size:13px; color:var(--warn);}
   [aria-invalid="true"]{box-shadow:inset 0 0 0 1.5px var(--warn);}
-  .welcome .field-err{margin:-6px 0 12px;} .welcome #wAmt + .field-err{margin:6px 0 0;}
   .field-pair{display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px;}
+  /* Pay, dates and savings: the result on a slab, then grouped rows (label left, value right) */
+  .setup-slab{margin-top:14px;}
+  .setup-slab .hero-label{margin:0;}
+  .setup-slab .dd-num{margin:6px 0 4px;}
+  .setup-slab .dd-num.neg{color:var(--warn);}
+  .setup-slab .dd-num.long{font-size:40px;}
+  .ss-sub{margin:0; font-size:15px; line-height:1.45; color:var(--muted); text-wrap:pretty;}
+  .ss-bar{display:flex; gap:3px; height:8px; margin:16px 0 10px;}
+  .ss-bar span{border-radius:8px; min-width:6px; transition:flex-grow .35s cubic-bezier(.2,.9,.2,1);}
+  .ss-row{display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); padding:3px 0;}
+  .ss-row i{width:8px; height:8px; border-radius:50%; flex-shrink:0;}
+  .ss-row b{margin-left:auto; color:var(--ink); font-weight:600;}
+  .fg-title{font-size:13px; font-weight:600; color:var(--muted); margin:24px 0 8px;}
+  .fg{background:var(--surface-2); border-radius:16px; padding:0 14px;}
+  .fg-row{display:flex; align-items:center; gap:12px; min-height:56px;}
+  .fg-row + .fg-row, .fg-row + .cyc{border-top:1px solid var(--line);}
+  .fg-row .ico{background:var(--surface); color:var(--ink);}
+  .fg-row .ico svg.i{width:18px; height:18px;}
+  .fs-panel .fg-row label, .fg-row .fg-name{flex:1 0 auto; max-width:62%; margin:0; padding:10px 0; font-size:15px; line-height:1.3; color:var(--ink);}
+  .fg-row .rm{font-size:15px; color:var(--muted); margin-right:-8px;}
+  .fg-row input{flex:1 1 0; width:0; min-width:0; background:none; border-radius:0; padding:12px 0; text-align:right; font-weight:600; outline:none;}
+  .fg-row input[data-money]{flex:none; width:5ch; max-width:12ch;} /* fitMoney() sizes it, so RM stays next to the number */
+  .fg-row input[type=date]{flex:0 0 146px;}
+  .fg-row input[type=date]::-webkit-date-and-time-value{text-align:right;}
+  .fg-row input::-webkit-calendar-picker-indicator{margin-left:6px;}
+  .fg-row:focus-within{box-shadow:0 2px 0 -0.5px var(--accent);}
+  .fg-row > b{margin-left:auto; font-size:16px; font-weight:600;}
+  .fg-row[hidden]{display:none;}
+  .fg-note{margin:8px 2px 0; font-size:13px; line-height:1.4; color:var(--muted); text-wrap:pretty;}
+  .cyc{padding:14px 0;}
+  .cyc[hidden]{display:none;}
+  .cyc-bar{height:6px; border-radius:8px; background:var(--line); overflow:hidden;}
+  .cyc-bar div{height:100%; border-radius:8px; background:var(--good); transition:width .35s cubic-bezier(.2,.9,.2,1);}
+  .cyc p{display:flex; justify-content:space-between; gap:12px; margin:8px 0 0; font-size:13px; color:var(--muted);}
+  .cyc b{color:var(--ink); font-weight:600;}
+  /* inside a row or the big first-run amount the text turns Sambal; the message sits under the whole group */
+  .fg-row [aria-invalid="true"], .ob-amt input[aria-invalid="true"]{box-shadow:none; color:var(--warn);}
+  .ob-amt:has([aria-invalid="true"]){border-color:var(--warn);}
   .setup-sum{margin-top:24px; background:var(--surface-2); border-radius:16px; padding:14px 16px;}
   .setup-sum:empty{display:none;}
   .sum-title{font-size:12px; font-weight:600; color:var(--muted); margin:0 0 8px;}
@@ -308,7 +339,6 @@
   .sum-row.total{border-top:1px solid var(--line); margin-top:4px; padding-top:7px;}
   .sum-day{display:flex; justify-content:space-between; align-items:baseline; gap:12px; border-top:1px solid var(--line); margin-top:8px; padding-top:10px; font-size:13px; color:var(--muted);}
   .sum-day b{font-size:17px; font-weight:700; color:var(--ink);}
-  .month-head .card-title{margin-bottom:0;}
   .field{width:100%; padding:11px 13px; border-radius:12px; border:0; background:var(--surface-2); color:var(--ink); font-family:inherit;}
 
   #summaryCard{padding:6px 0 10px;}
@@ -632,7 +662,64 @@
   .sw-act.again{left:100%; justify-content:flex-end; background:var(--good-soft); color:var(--good);}
   [data-swipe="del"] > .sw-act.del{background:var(--warn); color:var(--surface);}
   [data-swipe="again"] > .sw-act.again{background:var(--good); color:var(--surface);}
-  .welcome label{font-size:13px;}
+  /* first run: one question per screen, no tab bar until it is done */
+  html.onboard .tabbar, html.onboard #todayEyebrow, html.onboard #weekDots, html.onboard .chip-row, html.onboard .mini-title{display:none;}
+  html.onboard .wrap{padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));}
+  .welcome{display:flex; flex-direction:column;
+    min-height:calc(100vh - var(--hide-t, 0px) - var(--hide-b, 0px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);
+    min-height:calc(100dvh - var(--hide-t, 0px) - var(--hide-b, 0px) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 32px);}
+  .welcome[hidden], .ob[hidden], .ob-top[hidden]{display:none;}
+  .ob{display:flex; flex-direction:column; animation:obIn .3s cubic-bezier(.2,.9,.2,1);}
+  .ob:focus{outline:none;}
+  #ob0{flex:1;}
+  @keyframes obIn{ from{opacity:0; transform:translateX(16px);} }
+  .ob h1{margin:12px 0 8px; font-size:28px; line-height:1.15; font-weight:700; letter-spacing:-.02em; text-wrap:balance;}
+  .ob-lead{margin:0; font-size:15px; line-height:1.45; color:var(--muted); text-wrap:pretty;}
+  .ob-top{display:flex; align-items:center; gap:14px; min-height:44px;}
+  .ob-top .icon-btn svg.i{transform:rotate(180deg);}
+  .ob-dots{display:flex; gap:6px; flex:1; margin-right:50px;}
+  .ob-dots i{flex:1; height:4px; border-radius:8px; background:var(--line); transition:background .3s;}
+  .ob-dots i.on{background:var(--accent);}
+  .ob-demo{margin:24px 0 20px;}
+  .ob-demo .hero-num{margin-bottom:12px;}
+  .ob-demo .ss-bar{margin:0;}
+  .ob-pts{list-style:none; margin:0 0 24px; padding:0; display:grid; gap:14px;}
+  .ob-pts li{display:flex; align-items:center; gap:12px; font-size:15px; line-height:1.4;}
+  .ob-pts .ico{background:var(--surface); color:var(--ink);}
+  .ob-pts b{display:block; font-weight:600;}
+  .ob-pts span.sub{font-size:13px;}
+  .ob-go{margin-top:28px; width:100%;}
+  #ob0 .ob-go{margin-top:auto;}
+  .ob-link{min-height:48px; margin-top:4px; background:none; color:var(--muted); width:100%;}
+  .welcome .ob-amt{display:flex; align-items:baseline; gap:6px; margin:28px 0 0; padding:0 0 10px; border-bottom:2px solid var(--line); font-size:24px; font-weight:600; color:var(--muted);}
+  .ob-amt:focus-within{border-color:var(--accent);}
+  .ob-amt input[data-money]{flex:1; width:0; min-width:0; padding:0; min-height:56px; border-radius:0; background:none; outline:none; color:var(--ink);
+    font:700 48px/56px ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important; letter-spacing:-.03em; font-variant-numeric:tabular-nums;}
+  .ob-amt input::placeholder{color:var(--muted); opacity:.45;}
+  .ob-picks{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:24px;}
+  .ob-pick{min-height:64px; padding:10px 14px; border-radius:16px; background:var(--surface); color:var(--ink); text-align:left; font-size:15px; line-height:1.3;}
+  .ob-pick span{display:block; font-size:13px; font-weight:400; color:var(--muted);}
+  .ob-pick[aria-pressed="true"]{background:var(--accent-wash); box-shadow:inset 0 0 0 1.5px var(--accent);}
+  #obSaves{grid-template-columns:repeat(3, 1fr);}
+  .welcome .ob-lab{margin:18px 0 6px; font-size:13px;}
+  .ob input[type=date]{background:var(--surface);}
+  .ob-note{margin:12px 0 0; font-size:15px; line-height:1.45; color:var(--muted); min-height:22px;}
+  .ob-note b{color:var(--ink);}
+  #ob3 .ob-amt{margin-top:20px;}
+  /* the short tour: a ring around the real thing and one card that explains it */
+  .tour{position:fixed; inset:0; z-index:95;}
+  .tour[hidden]{display:none;}
+  .tour-ring{position:absolute; border-radius:24px; box-shadow:0 0 0 2px var(--accent), 0 0 0 200vmax rgba(0,0,0,.66); transition:top .35s cubic-bezier(.2,.9,.2,1), left .35s cubic-bezier(.2,.9,.2,1), width .35s cubic-bezier(.2,.9,.2,1), height .35s cubic-bezier(.2,.9,.2,1);}
+  .tour-card{position:absolute; left:18px; right:18px; max-width:524px; margin:0 auto; padding:18px; border-radius:20px; background:var(--surface); box-shadow:0 8px 24px -12px rgba(0,0,0,.45);}
+  .tour-card:focus{outline:none;}
+  .tour-card h2{margin:0 0 4px; font-size:17px; letter-spacing:-.01em;}
+  .tour-card p{margin:0; font-size:15px; line-height:1.45; color:var(--muted); text-wrap:pretty;}
+  .tour-acts{display:flex; align-items:center; gap:8px; margin-top:14px;}
+  .tour-acts span{margin-right:auto; font-size:13px; color:var(--muted);}
+  .tour-acts button{min-height:44px; border-radius:999px; padding:0 18px;}
+  .tour-acts .btn-primary{width:auto; min-width:96px;}
+  #tourSkip{background:none; color:var(--muted);}
+  @media (prefers-reduced-motion: reduce){ .ob{animation:none;} .tour-ring, .ss-bar span, .cyc-bar div{transition:none;} }
   @media (prefers-reduced-motion: reduce){ .cheer, .cheer-check{animation:none;} }
 </style>
 </head>
@@ -674,6 +761,8 @@
     <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M7 18.5a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18.5z"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
     <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M7 17a5 5 0 0 1 10 0M3 17h18M12 5v4M5.6 10.6 7 12M18.4 10.6 17 12M3 20h18"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.7a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8M12 16.6v.1"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></symbol>
   </defs>
 </svg>
@@ -689,17 +778,50 @@
       <button class="banner-act" id="backupBannerBtn">Back up now</button>
     </div>
     <div class="cheer" id="cheer" role="status" hidden></div>
-    <div class="card welcome" id="welcome" hidden>
-      <div class="screen-title" style="margin-top:0;">Let's set up your money</div>
-      <p class="sub" style="font-size:15px; margin-bottom:14px;">Three things and you're ready. You can change them later in Settings.</p>
-      <label for="wAmt">Pay for this cycle (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="wAmt" placeholder="e.g. 1500.00" aria-describedby="wAmtHelp">
-      <p class="sub step-help" id="wAmtHelp" style="margin-bottom:12px;">All the money you have to spend until your next pay.</p>
-      <label for="wDate">Next payday</label>
-      <input type="date" id="wDate" style="margin-bottom:12px;">
-      <label for="wSave">Put aside this cycle (RM), optional</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="wSave" placeholder="e.g. 200.00" style="margin-bottom:14px;">
-      <button class="btn-primary save" id="wStart">Start tracking</button>
+    <div class="welcome" id="welcome" hidden>
+      <div class="ob-top" id="obTop" hidden>
+        <button type="button" class="icon-btn" id="obBack" aria-label="Back"><svg class="i"><use href="#i-chev"/></svg></button>
+        <div class="ob-dots" id="obDots" role="img"><i></i><i></i><i></i></div>
+      </div>
+      <div class="ob" id="ob0" tabindex="-1">
+        <h1>Know what you can spend today</h1>
+        <p class="ob-lead">Your pay, shared out day by day, so it lasts until the next one.</p>
+        <div class="slab ob-demo" role="img" aria-label="Example: RM48.50 left to spend today">
+          <div class="hero-label">Left to spend today, for example</div>
+          <div class="hero-num"><small>RM</small>48.50</div>
+          <div class="ss-bar"><span style="flex:62 1 0; background:var(--good)"></span><span style="flex:38 1 0; background:var(--surface-2)"></span></div>
+        </div>
+        <ul class="ob-pts">
+          <li><span class="ico"><svg class="i"><use href="#i-wallet"/></svg></span><span><b>Set your pay once</b><span class="sub">Three quick questions, then you're ready.</span></span></li>
+          <li><span class="ico"><svg class="i"><use href="#i-plus"/></svg></span><span><b>Add what you spend</b><span class="sub">Tap +, type the amount, save.</span></span></li>
+          <li><span class="ico"><svg class="i"><use href="#i-sun"/></svg></span><span><b>See what's left each day</b><span class="sub">Spend less today and tomorrow gets more.</span></span></li>
+        </ul>
+        <button type="button" class="btn-primary save ob-go" data-obnext>Get started</button>
+        <button type="button" class="ob-link" id="obRestore">I have a backup file</button>
+      </div>
+      <div class="ob" id="ob1" tabindex="-1" hidden>
+        <h1><label for="wAmt" style="all:unset;">How much do you have until your next pay?</label></h1>
+        <p class="ob-lead" id="wAmtHelp">Your pay, or whatever is left of it now.</p>
+        <div class="ob-amt"><span aria-hidden="true">RM</span><input type="text" inputmode="numeric" enterkeyhint="next" autocomplete="off" data-money id="wAmt" placeholder="0.00" aria-describedby="wAmtHelp"></div>
+        <button type="button" class="btn-primary save ob-go" data-obnext>Continue</button>
+      </div>
+      <div class="ob" id="ob2" tabindex="-1" hidden>
+        <h1>When is your next payday?</h1>
+        <p class="ob-lead">Your money is shared out over the days until then.</p>
+        <div class="ob-picks" id="obPicks" role="group" aria-label="Common paydays"></div>
+        <label class="ob-lab" for="wDate">Or pick the date</label>
+        <input type="date" id="wDate">
+        <p class="ob-note" id="obDays" aria-live="polite"></p>
+        <button type="button" class="btn-primary save ob-go" data-obnext style="margin-top:16px;">Continue</button>
+      </div>
+      <div class="ob" id="ob3" tabindex="-1" hidden>
+        <h1>Put some aside as savings?</h1>
+        <p class="ob-lead">It stays out of your daily budget. You can change it any time.</p>
+        <div class="ob-picks" id="obSaves" role="group" aria-label="How much to save"></div>
+        <div class="ob-amt"><span aria-hidden="true">RM</span><input type="text" inputmode="numeric" autocomplete="off" data-money id="wSave" placeholder="0.00" aria-label="Savings this cycle, in RM"></div>
+        <div class="slab setup-slab" id="obSum" aria-live="polite" style="margin-top:20px;"></div>
+        <button type="button" class="btn-primary save ob-go" id="wStart" style="margin-top:20px;">Start tracking</button>
+      </div>
     </div>
     <div id="summaryCard"></div>
     <div class="chip-row"><div id="limitList"></div><div class="streak" id="streak"></div><button type="button" class="limit-chip recap-chip" id="recap" hidden></button></div>
@@ -777,9 +899,10 @@
       <button class="list-row" id="undoBtn" style="display:none;"><svg class="i"><use href="#i-undo"/></svg><span>Undo last restore</span></button>
       <input type="file" id="importFile" accept="application/json" style="display:none;">
     </div>
-    <h2 class="group-title">Look</h2>
+    <h2 class="group-title">Look and help</h2>
     <div class="card list-card">
       <button class="list-row" id="themeBtn"><svg class="i"><use href="#i-moon"/></svg><span>Appearance<span class="sub" id="themeLabel"></span></span></button>
+      <button class="list-row" id="tourBtn"><svg class="i"><use href="#i-help"/></svg><span>How the app works<span class="sub">A short tour of Today</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
     </div>
   </section>
 </div>
@@ -796,6 +919,13 @@
   </div>
 </nav>
 
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourText" hidden>
+  <div class="tour-ring" id="tourRing"></div>
+  <div class="tour-card" id="tourCard" tabindex="-1">
+    <h2 id="tourTitle"></h2><p id="tourText"></p>
+    <div class="tour-acts"><span id="tourCount"></span><button type="button" id="tourSkip">Skip</button><button type="button" class="btn-primary" id="tourNext">Next</button></div>
+  </div>
+</div>
 <div class="scrim" id="scrim" hidden></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1" hidden>
   <div class="grabber"></div>
@@ -847,37 +977,30 @@
   <div class="fs-panel fs-list" id="goalPanel" hidden></div>
   <div class="fs-panel fs-list" id="tplPanel" hidden><p class="sub" style="font-size:13px; padding-top:6px;">They show as one-tap buttons when you add an expense.</p><div class="swipe-list" id="templateList"></div></div>
   <div class="fs-panel fs-list" id="setupPanel" hidden>
-    <div class="month-head">
-      <span><span class="month-title" id="monthLabel"></span> <span class="rm" id="setupRecap"></span></span>
+    <div class="slab setup-slab" id="carryNote" aria-live="polite"></div>
+
+    <h3 class="fg-title">Money in</h3>
+    <div class="fg">
+      <div class="fg-row"><span class="ico"><svg class="i"><use href="#i-wallet"/></svg></span><label for="startAmt">Pay</label><span class="rm" aria-hidden="true">RM</span><input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" placeholder="0.00" aria-describedby="startAmtHelp"></div>
+      <div class="fg-row" id="carriedRow" hidden><span class="ico"><svg class="i"><use href="#i-undo"/></svg></span><span class="fg-name"></span><b></b></div>
+      <div class="fg-row" id="extraRow" hidden><span class="ico"><svg class="i"><use href="#i-plus"/></svg></span><span class="fg-name">Extra income</span><b></b></div>
     </div>
+    <p class="fg-note" id="startAmtHelp">Only this payday's money. What's left from last cycle is added for you.</p>
 
-    <div class="step">
-      <h2 class="step-head"><span class="step-num" aria-hidden="true">1</span>Your pay</h2>
-      <label for="startAmt">Pay for this cycle (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="startAmt" placeholder="e.g. 1500.00" aria-describedby="startAmtHelp">
-      <p class="sub step-help" id="startAmtHelp">Only this payday's money. What's left from last cycle is added for you.</p>
+    <h3 class="fg-title">Dates</h3>
+    <div class="fg">
+      <div class="fg-row"><span class="ico"><svg class="i"><use href="#i-flag"/></svg></span><label for="startDate">Start spending</label><input type="date" id="startDate"></div>
+      <div class="fg-row"><span class="ico"><svg class="i"><use href="#i-cal"/></svg></span><label for="endDate">Next payday</label><input type="date" id="endDate"></div>
+      <div class="cyc" id="cycleTrack" hidden></div>
     </div>
+    <p class="fg-note" id="daysNote"></p>
 
-    <div class="step">
-      <h2 class="step-head"><span class="step-num" aria-hidden="true">2</span>Your dates</h2>
-      <div class="field-pair">
-        <div><label for="startDate">Start spending</label><input type="date" id="startDate"></div>
-        <div><label for="endDate">Next payday</label><input type="date" id="endDate"></div>
-      </div>
-      <p class="sub step-help" id="daysNote"></p>
+    <h3 class="fg-title">Savings, optional</h3>
+    <div class="fg">
+      <div class="fg-row"><span class="ico"><svg class="i"><use href="#i-trend"/></svg></span><label for="savingsTarget">Put aside</label><span class="rm" aria-hidden="true">RM</span><input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="0.00"></div>
+      <div class="fg-row"><span class="ico"><svg class="i"><use href="#i-check"/></svg></span><label for="savingsCarried">Already saved</label><span class="rm" aria-hidden="true">RM</span><input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00" aria-describedby="savingsCarriedHelp"></div>
     </div>
-
-    <div class="step">
-      <h2 class="step-head"><span class="step-num" aria-hidden="true">3</span>Savings <span class="step-opt">optional</span></h2>
-      <label for="savingsTarget">Put aside this cycle (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsTarget" placeholder="e.g. 200.00" style="margin-bottom:12px;">
-      <label for="savingsCarried">Already saved from past cycles (RM)</label>
-      <input type="text" inputmode="numeric" autocomplete="off" data-money id="savingsCarried" placeholder="0.00" aria-describedby="savingsCarriedHelp">
-      <p class="sub step-help" id="savingsCarriedHelp">Savings never become daily spending. Lower this to move some back into what you can spend.</p>
-    </div>
-
-    <div class="setup-sum" id="carryNote" aria-live="polite"></div>
-
+    <p class="fg-note" id="savingsCarriedHelp">Savings stay out of your daily budget. Lower "Already saved" to move some back into what you can spend.</p>
   </div>
   <div class="fs-panel" id="debtForm" hidden>
     <div class="pill-row" id="debtDirGroup" role="group" aria-label="Who owes">
@@ -1047,7 +1170,7 @@ function fieldErr(sel, msg, focus = true){
   clearErr();
   const el = badField = $(sel), p = document.createElement('p');
   p.id = 'fieldErr'; p.className = 'field-err'; p.textContent = msg;
-  el.after(p);
+  (el.closest('.fg, .ob-amt') || el).after(p);
   el.dataset.desc = el.getAttribute('aria-describedby') || '';
   el.setAttribute('aria-describedby', ('fieldErr ' + el.dataset.desc).trim());
   el.setAttribute('aria-invalid', 'true');
@@ -1385,7 +1508,6 @@ function syncInputs(){
   $('#endDate').value = cur().endDate || '';
   $('#savingsTarget').value = moneyStr(cur().savingsTarget);
   $('#savingsCarried').value = moneyStr(cur().savingsCarried);
-  $('#monthLabel').textContent = 'Cycle ' + state.monthNum;
   $('#monthAccLabel').textContent = 'All days in Cycle ' + state.monthNum;
 }
 syncInputs();
@@ -2001,7 +2123,7 @@ function openSheet(dateStr, j){
   const t = todayStr();
   sheetDate = dateStr || t;
   if(!dayById(sheetDate)){
-    if(isFresh()){ toast('Fill in your pay and next payday first'); $('#wAmt').focus(); return; } // the setup card is right there on Today
+    if(isFresh()){ toast('Fill in your pay and next payday first'); showTab('today'); obShow(Math.max(obStep, 1)); return; } // the first question is right there
     toast('Today is not in this cycle. Set the dates in Settings'); return;
   }
   const editing = j != null ? dayById(sheetDate).entries[j] : null;
@@ -2708,13 +2830,12 @@ function render(){
 
   moreStatsOpen = !!(document.querySelector('#summaryCard .more-stats') || {}).open;
   limitsOpen = !!(document.querySelector('#targetList details') || {}).open;
-  $('#setupRecap').textContent = (m.startDate && m.endDate) ? (fmt(avail) + ' · ' + m.numDays + ' days') : '';
   // endDate is the day the next pay arrives
   const toPay = m.endDate ? daysBetweenInclusive(todayS, m.endDate) - 1 : -1;
   $('#todayEyebrow').textContent = formatDateMY(todayS) + cycleCountdown(toPay, m.endDate);
   $('#todayEyebrow').classList.toggle('last', toPay === 1);
   $('#daysNote').textContent = (m.startDate && m.endDate && m.numDays > 0)
-    ? (m.numDays + ' days to spend: ' + formatDateMY(m.startDate) + ' to ' + formatDateMY(addDaysStr(m.startDate, m.numDays - 1)) + '. Payday starts your next cycle.')
+    ? ('Your last spending day is ' + formatDateMY(addDaysStr(m.startDate, m.numDays - 1)) + '. Payday starts your next cycle.')
     : 'Pick both dates to see how many days this pay has to last.';
   // template list (management)
   const recurList = $('#recurList');
@@ -2819,12 +2940,23 @@ function render(){
   }
 
   const extraSum = extraIncomeSum(m);
-  $('#carryNote').innerHTML = setupSummary({ pay: m.startAmt || 0, carried: m.carriedIn || 0, extra: extraSum,
+  $('#carryNote').innerHTML = setupSlab({ label: 'Cycle ' + state.monthNum + ' · starting daily budget', pay: m.startAmt || 0,
     total: avail, saved: plannedReserve(m), bills: billsHeld, days: m.numDays, perDay: idealPerDayTarget });
-  // Settings: "To spend" and the daily budget count to their new values as you type
-  const sumSpend = [...$('#carryNote').querySelectorAll('.sum-row.total b')].pop(), sumDay = $('#carryNote .sum-day b');
-  if(sumSpend){ countNum(sumSpend, countShown.spend, availForTarget, fmt); countShown.spend = availForTarget; }
-  if(sumDay){ countNum(sumDay, countShown.day, idealPerDayTarget, fmt); countShown.day = idealPerDayTarget; }
+  // the daily budget counts to its new value as you type
+  const sumDay = $('#carryNote .ss-num');
+  if(sumDay){ countNum(sumDay, countShown.day, Math.abs(idealPerDayTarget), bare); countShown.day = Math.abs(idealPerDayTarget); }
+  fitMoney();
+  const carried = m.carriedIn || 0, cr = $('#carriedRow'), xr = $('#extraRow');
+  cr.hidden = Math.abs(carried) < 0.005; xr.hidden = !(extraSum > 0);
+  cr.querySelector('.fg-name').textContent = carried < 0 ? 'Overspent last cycle' : 'Left from last cycle';
+  cr.querySelector('b').textContent = (carried < 0 ? '−' : '+') + fmt(Math.abs(carried));
+  xr.querySelector('b').textContent = '+' + fmt(extraSum);
+  const dayNo = m.startDate ? daysBetweenInclusive(m.startDate, todayS) : 0, track = $('#cycleTrack');
+  track.hidden = !(m.startDate && m.endDate && m.numDays > 0);
+  if(!track.hidden){
+    const n = Math.min(Math.max(todayS < m.startDate ? 0 : dayNo, 0), m.numDays);
+    track.innerHTML = `<div class="cyc-bar"><div style="width:${(n / m.numDays * 100).toFixed(1)}%"></div></div><p><b>${m.numDays} day${m.numDays === 1 ? '' : 's'} to spend</b><span>${n ? 'Day ' + n + ' of ' + m.numDays : 'Not started yet'}</span></p>`;
+  }
 
   // compare what's spent with what an even pace would have spent by today
   const spendable = Math.max(avail - reserved(m) - billsHeld, 0), freeSpent = totalSpent - (billsHeld - billsPending);
@@ -3357,6 +3489,18 @@ $('#heatGrid').addEventListener('click', e=>{
 // yesterday ended under budget: say so once, the first time the app opens today
 // Settings' "how your money is split": pay + carried + extra = total, minus savings = to spend,
 // spread over the cycle's days. Empty until there is pay and a date range
+function fitMoney(){ document.querySelectorAll('.fg-row input[data-money]').forEach(i => i.style.width = Math.max(i.value.length, 4) + .4 + 'ch'); }
+// the setup result: starting daily budget, and a bar of where the cycle's money goes
+function setupSlab(o){
+  const label = `<p class="hero-label">${o.label}</p>`;
+  if(!(o.pay > 0) || !(o.days > 0)) return label + '<div class="dd-num"><small>RM</small>0</div><p class="ss-sub">Add your pay and next payday to see it.</p>';
+  const spend = o.total - o.saved - (o.bills || 0), short = spend < -0.004;
+  const parts = [['To spend', Math.max(spend, 0), 'var(--ink)'], ['Kept as savings', o.saved, 'var(--good)'], ['Bills that log themselves', o.bills || 0, catColor('Bills')]].filter((p, i) => !i || p[1] > 0);
+  return label + `<div class="dd-num${short ? ' neg' : ''}${bare(Math.abs(o.perDay)).length > 7 ? ' long' : ''}">${short ? '−' : ''}<small>RM</small><span class="ss-num">${bare(Math.abs(o.perDay))}</span></div>`
+    + `<p class="ss-sub">${short ? `Savings${o.bills > 0 ? ' and bills' : ''} are ${fmt(-spend)} more than this cycle's money.` : `a day for ${o.days} day${o.days === 1 ? '' : 's'}`}</p>`
+    + `<div class="ss-bar" aria-hidden="true">${parts.filter(p => p[1] > 0).map(p => `<span style="flex:${p[1].toFixed(2)} 1 0; background:${p[2]}"></span>`).join('')}</div>`
+    + parts.map(p => `<div class="ss-row"><i style="background:${p[2]}"></i>${p[0]}<b>${fmt(p[1])}</b></div>`).join('');
+}
 function setupSummary(o){
   if(!(o.pay > 0) || !(o.days > 0)) return '';
   const row = (label, val, cls) => `<div class="sum-row${cls ? ' ' + cls : ''}"><span>${label}</span><b>${val}</b></div>`;
@@ -3540,21 +3684,117 @@ function renderWelcome(){
   $('#welcome').hidden = !fresh;
   $('#summaryCard').hidden = fresh;
   $('#monthAccordion').hidden = true; // past days open in the day sheet from the week strip or History's calendar
-  if(fresh && !$('#wDate').value) $('#wDate').min = addDaysStr(todayStr(), 1);
+  if(fresh) $('#wDate').min = addDaysStr(todayStr(), 1);
+  syncOnboard();
 }
+// while the first-run questions are up on Today there is no tab bar or week strip
+function syncOnboard(){
+  document.documentElement.classList.toggle('onboard', isFresh() && !$('[data-screen="today"]').hidden);
+}
+var obStep = 0;
+// common paydays coming up, soonest first: the 25th, the month's last day, the 1st, a month from today
+function paydayPicks(today){
+  const [y, mo] = today.split('-').map(Number), at = (m, d) => ymd(new Date(y, m, d));
+  const next = d => { const a = at(mo - 1, d); return a > today ? a : at(mo, d); };
+  const last = at(mo, 0) > today ? at(mo, 0) : at(mo + 1, 0);
+  const seen = {};
+  return [['The 25th', next(25)], ['End of month', last], ['The 1st', at(mo, 1)], ['In a month', addMonthStr(today, 1)]]
+    .filter(p => !seen[p[1]] && (seen[p[1]] = true)).sort((a, b) => a[1] < b[1] ? -1 : 1);
+}
+function obShow(n){
+  clearErr();
+  obStep = n;
+  for(let i = 0; i < 4; i++) $('#ob' + i).hidden = i !== n;
+  $('#obTop').hidden = n === 0;
+  $('#obDots').setAttribute('aria-label', 'Question ' + n + ' of 3');
+  $('#obDots').querySelectorAll('i').forEach((d, i) => d.classList.toggle('on', i < n));
+  $('#scroller').scrollTop = 0;
+  if(n === 2) obDates();
+  if(n === 3) obSavings();
+  // focused inside the tap, so iOS opens the number pad for the first question
+  (n === 1 ? $('#wAmt') : $('#ob' + n)).focus({ preventScroll:true });
+}
+function obDates(){
+  const t = todayStr(), v = $('#wDate').value;
+  $('#obPicks').innerHTML = paydayPicks(t).map(([name, d]) => `<button type="button" class="ob-pick" data-pay="${d}" aria-pressed="${d === v}">${name}<span>${formatDateMY(d)}</span></button>`).join('');
+  const n = v > t ? cycleDays(t, v) : 0;
+  $('#obDays').innerHTML = n ? `<b>${n} day${n === 1 ? '' : 's'}</b> to spend, counting today.` : '';
+}
+function obSavings(){
+  const pay = parseFloat($('#wAmt').value) || 0, save = parseFloat($('#wSave').value) || 0, t = todayStr(), end = $('#wDate').value;
+  const opts = [0, 10, 20].map(p => [p, Math.round(pay * p / 100)]);
+  $('#obSaves').innerHTML = opts.map(([p, amt]) => `<button type="button" class="ob-pick" data-save="${amt}" aria-pressed="${Math.abs(save - amt) < 0.005}">${p ? p + '%' : 'Not now'}<span>${p ? fmt(amt) : 'RM0'}</span></button>`).join('');
+  const days = end > t ? cycleDays(t, end) : 0;
+  $('#obSum').innerHTML = setupSlab({ label: 'You can spend', pay, total: pay, saved: save, bills: 0, days, perDay: days ? (pay - save) / days : 0 });
+}
+function obNext(){
+  if(obStep === 1 && !validAmt(parseFloat($('#wAmt').value))){ fieldErr('#wAmt', 'Enter the money you have until payday'); return; }
+  if(obStep === 2 && !($('#wDate').value > todayStr())){ fieldErr('#wDate', 'Pick your next payday, after today', false); return; }
+  if(obStep < 3) obShow(obStep + 1);
+}
+document.querySelectorAll('[data-obnext]').forEach(b => b.addEventListener('click', obNext));
+$('#obBack').addEventListener('click', ()=> obShow(obStep - 1));
+$('#obRestore').addEventListener('click', ()=> $('#importBtn').click());
+$('#wAmt').addEventListener('keydown', e => { if(e.key === 'Enter') obNext(); });
+$('#wDate').addEventListener('change', obDates);
+$('#wSave').addEventListener('input', obSavings);
+$('#obPicks').addEventListener('click', e => { const b = e.target.closest('[data-pay]'); if(b){ clearErr(); $('#wDate').value = b.dataset.pay; obDates(); } });
+$('#obSaves').addEventListener('click', e => { const b = e.target.closest('[data-save]'); if(b){ clearErr(); $('#wSave').value = +b.dataset.save ? moneyStr(+b.dataset.save) : ''; obSavings(); } });
 $('#wStart').addEventListener('click', ()=>{
   const amt = parseFloat($('#wAmt').value), end = $('#wDate').value, save = parseFloat($('#wSave').value) || 0;
-  if(!validAmt(amt)){ fieldErr('#wAmt', 'Enter the money you have until payday'); return; }
-  if(!end || end <= todayStr()){ fieldErr('#wDate', 'Pick your next payday, after today'); return; }
+  if(!validAmt(amt)){ obShow(1); fieldErr('#wAmt', 'Enter the money you have until payday'); return; }
+  if(!end || end <= todayStr()){ obShow(2); fieldErr('#wDate', 'Pick your next payday, after today'); return; }
+  if(save >= amt){ fieldErr('#wSave', 'Savings need to be less than ' + fmt(amt)); return; }
   const m = cur();
   m.startAmt = amt; m.startDate = todayStr(); m.endDate = end; m.savingsTarget = save;
   m.numDays = cycleDays(m.startDate, m.endDate);
   resizeDays(m);
-  saveState();
-  $('#startAmt').value = moneyStr(amt); $('#startDate').value = m.startDate; $('#endDate').value = end; $('#savingsTarget').value = moneyStr(save);
-  render(); goToToday();
-  toast('All set. Tap + to log your first expense');
+  saveState(); syncInputs();
+  document.activeElement.blur();
+  render(); $('#scroller').scrollTop = 0;
+  setTimeout(startTour, 500);
 });
+
+// ---- the tour: points at the real parts of Today, one at a time ----
+const TOUR = [
+  ['#summaryCard .slab', 'What you can spend today', 'Your money until payday, shared out day by day. Spend less today and tomorrow gets more.', 24],
+  ['#openSheet', 'Add every spend here', 'Tap +, type the amount, pick a category, then Save. You can undo it straight after.', 999],
+  ['#weekDots', 'How each day went', 'Green is within your daily budget, red is over it. Tap a day to see or fix it.', 16],
+  ['[data-tab="money"]', 'Bills, debts and goals', 'Add your monthly bills here so rent or Netflix never surprises you.', 16, 0]
+];
+var tourAt = -1;
+function startTour(){
+  showTab('today');
+  if(isFresh()) return;
+  tourAt = 0; $('#tour').hidden = false;
+  $('#scroller').inert = true; $('.tabbar').inert = true;
+  tourStep();
+}
+function placeTour(){
+  if(tourAt < 0) return;
+  const el = document.querySelector(TOUR[tourAt][0]); if(!el) return;
+  const b = el.getBoundingClientRect(), pad = TOUR[tourAt][4] ?? 6, ring = $('#tourRing'), card = $('#tourCard');
+  ring.style.cssText = `top:${b.top - pad}px; left:${b.left - pad}px; width:${b.width + pad * 2}px; height:${b.height + pad * 2}px; border-radius:${TOUR[tourAt][3]}px`;
+  const box = $('#scroller').getBoundingClientRect(), below = b.top + b.height / 2 < box.top + box.height / 2;
+  card.style.top = (below ? b.bottom + pad + 14 : b.top - pad - 14 - card.offsetHeight) + 'px';
+}
+function tourStep(){
+  const [, title, text] = TOUR[tourAt], last = tourAt === TOUR.length - 1;
+  $('#tourTitle').textContent = title; $('#tourText').textContent = text;
+  $('#tourCount').textContent = (tourAt + 1) + ' of ' + TOUR.length;
+  $('#tourNext').textContent = last ? 'Done' : 'Next'; $('#tourSkip').hidden = last;
+  placeTour();
+  $('#tourCard').focus({ preventScroll:true });
+}
+function endTour(){
+  tourAt = -1; $('#tour').hidden = true;
+  $('#scroller').inert = false; $('.tabbar').inert = false;
+}
+$('#tourNext').addEventListener('click', ()=>{ if(tourAt >= TOUR.length - 1) endTour(); else { tourAt++; tourStep(); } });
+$('#tourSkip').addEventListener('click', endTour);
+$('#tourBtn').addEventListener('click', startTour);
+window.addEventListener('resize', placeTour);
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && tourAt >= 0) endTour(); });
 
 // past notes offered as suggestions while typing a note (native <datalist>)
 function renderSuggest(){
@@ -3691,6 +3931,7 @@ function showTab(name){
   document.querySelectorAll('[data-screen]').forEach(s => s.hidden = s.dataset.screen !== name);
   document.querySelectorAll('.tab').forEach(t => t.toggleAttribute('aria-current', t.dataset.tab === name));
   document.querySelectorAll('.tab[aria-current]').forEach(t => t.setAttribute('aria-current', 'page'));
+  syncOnboard();
   $('#scroller').scrollTop = 0; $('#miniTitle').classList.remove('show');
   const sec = document.querySelector(`[data-screen="${name}"]`);
   sec.classList.remove('tab-in'); void sec.offsetWidth; sec.classList.add('tab-in');

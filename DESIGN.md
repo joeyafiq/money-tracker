@@ -367,6 +367,12 @@ Kertas on Kabus, 20px corners, 16px padding, no border, no shadow; rows separate
 ### Inputs / Fields
 Borderless Tray fill, 12px radius, 48px tall, 16px text. Money fields are bank-style: digits fill from the right, the dot is never typed. Focus is a 2px Dakwat ring.
 
+### Grouped rows
+For a sheet with several settings at once: a 16px-rounded Tray group of 56px rows split by Rule hairlines. Each row is a 36px Kertas icon tile, a Body label on the left and the value or input on the right at 16px, 600, with a muted "RM" beside it. A Body-small note sits under the group, outside it.
+
+### First run and tour
+One question per screen on Kabus with a Headline question, a Body lead and the answer in 48px on a Rule underline (Dakwat on focus); choices are 64px Kertas tiles, Dakwat Wash with a 1.5px Dakwat outline when chosen. The tour dims the page and rings the real control in Dakwat, with one Kertas card explaining it.
+
 ### Add-expense sheet (signature)
 Slides up over a dimmed page (350ms, `cubic-bezier(.2,.9,.2,1)`) and locks it. Top to bottom: grabber, title and close, the Amount with "Until payday: RMx a day", the Today/Yesterday segment beside the three time segments (sunrise, sun, moon; the chosen one names itself), the 4-column grid of category tiles, shortcut and suggestion chips, "Note and more", the 3 by 4 keypad (52px Tray keys, 26px digits), and the Save pill. The iOS keyboard never opens for the amount.
 
