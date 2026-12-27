@@ -58,7 +58,7 @@
     padding-top:env(safe-area-inset-top,0px); scroll-padding-top:env(safe-area-inset-top,0px);
   }
   html.sheet-open #scroller{overflow:hidden;}
-  .wrap{max-width:560px; margin:0 auto; padding:12px max(18px, env(safe-area-inset-right,0px)) calc(96px + env(safe-area-inset-bottom,0px)) max(18px, env(safe-area-inset-left,0px));}
+  .wrap{max-width:560px; margin:0 auto; padding:12px max(18px, env(safe-area-inset-right,0px)) calc(84px + env(safe-area-inset-bottom,0px)) max(18px, env(safe-area-inset-left,0px));}
   .sub{color:var(--muted); font-size:12px; margin:0; line-height:1.35;}
   .card{
     background:var(--surface); border:0; border-radius:20px;
@@ -92,6 +92,7 @@
   /* today is the card you act on: a full accent ring, a lift and a larger title set it apart
      from the other days (no tint, which is the recap's, and never a side stripe) */
   #todayCard{box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 60%, transparent), 0 10px 24px -16px rgba(0,0,0,.45);}
+  #todayCard{margin-bottom:0;}
   #todayCard .day-title{font-size:17px; color:var(--accent); letter-spacing:-0.01em;}
   #todayCard .day-date{color:var(--muted);}
   #todayCard .day-badge{color:var(--ink); font-weight:600; border-color:transparent; background:var(--accent-wash);}
@@ -221,9 +222,6 @@
   .lim-over{color:var(--warn); font-weight:600;}
   .limit-info{display:flex; align-items:center; gap:12px; font-size:15px; color:var(--muted); padding-top:8px;}
   .limit-info b{color:var(--ink);}
-  .nm-lead{font-size:15px; padding-top:6px;}
-  .nm-lead b{color:var(--ink);}
-  #nmSum{margin-top:20px;}
   /* empty lists: an icon, what the list is for, and the way to fill it */
   .empty-state{display:flex; flex-direction:column; align-items:center; text-align:center; gap:6px; padding:12px 12px 8px;}
   .empty-state .ico{width:48px; height:48px; border-radius:16px; background:var(--surface-2); color:var(--muted); margin-bottom:4px;}
@@ -320,7 +318,7 @@
   .fg-row input::-webkit-calendar-picker-indicator{margin-left:6px;}
   .fg-row:focus-within{box-shadow:0 2px 0 -0.5px var(--accent);}
   .fg-row > b{margin-left:auto; font-size:16px; font-weight:600;}
-  .fg-row[hidden]{display:none;}
+  .fg-row[hidden], .fg-note:empty{display:none;}
   .fg-note{margin:8px 2px 0; font-size:13px; line-height:1.4; color:var(--muted); text-wrap:pretty;}
   .cyc{padding:14px 0;}
   .cyc[hidden]{display:none;}
@@ -331,19 +329,22 @@
   /* inside a row or the big first-run amount the text turns Sambal; the message sits under the whole group */
   .fg-row [aria-invalid="true"], .ob-amt input[aria-invalid="true"]{box-shadow:none; color:var(--warn);}
   .ob-amt:has([aria-invalid="true"]){border-color:var(--warn);}
-  .setup-sum{margin-top:24px; background:var(--surface-2); border-radius:16px; padding:14px 16px;}
-  .setup-sum:empty{display:none;}
-  .sum-title{font-size:12px; font-weight:600; color:var(--muted); margin:0 0 8px;}
-  .sum-row{display:flex; justify-content:space-between; gap:12px; font-size:13px; color:var(--muted); padding:3px 0;}
-  .sum-row b{color:var(--ink); font-weight:600;}
-  .sum-row.total{border-top:1px solid var(--line); margin-top:4px; padding-top:7px;}
-  .sum-day{display:flex; justify-content:space-between; align-items:baseline; gap:12px; border-top:1px solid var(--line); margin-top:8px; padding-top:10px; font-size:13px; color:var(--muted);}
-  .sum-day b{font-size:17px; font-weight:700; color:var(--ink);}
   .field{width:100%; padding:11px 13px; border-radius:12px; border:0; background:var(--surface-2); color:var(--ink); font-family:inherit;}
 
   #summaryCard{padding:6px 0 10px;}
   .today-foot{display:flex; align-items:center; gap:8px; min-height:44px; margin:-4px 0 -10px;}
   .today-foot .usual-line{margin:0; text-align:left; flex:1;}
+  /* By category: each row opens its expenses */
+  .cat-row{display:flex; align-items:center; gap:12px; width:100%; min-height:64px; padding:10px 0; background:none; border-radius:0; color:var(--ink); font-weight:400; text-align:left;}
+  .cat-row + .cat-row{border-top:1px solid var(--line);}
+  .cat-main{flex:1; min-width:0; display:grid; gap:6px;}
+  .cat-top, .cat-meta{display:flex; justify-content:space-between; gap:10px; font-size:15px;}
+  .cat-top b{font-weight:600;}
+  .cat-meta{font-size:12px; color:var(--muted);} .cat-meta .less{color:var(--good);}
+  .cat-track{display:block; height:6px; border-radius:8px; overflow:hidden; background:var(--line);}
+  .cat-track i{display:block; height:100%; border-radius:8px;}
+  .cat-row .chev{width:16px; height:16px; color:var(--muted);}
+  .cat-sub{margin:0 0 10px; font-size:13px;}
   .show-all{display:flex; align-items:center; gap:2px; min-height:44px; margin-left:auto; padding:0 0 0 12px; font-size:13px; font-weight:600; color:var(--ink); background:none; border:0;}
   .show-all svg.i{width:14px; height:14px;}
   .slab{background:var(--slab); border-radius:20px; padding:20px; box-shadow:var(--slab-edge, none);
@@ -426,6 +427,12 @@
   .due{display:flex; align-items:center; gap:10px; background:var(--caution-soft); border-radius:16px; padding:8px 8px 8px 14px; min-height:56px; margin-bottom:10px; font-size:15px; line-height:1.3;}
   .due svg.i{color:var(--caution);}
   .due.late{background:var(--warn-soft);}
+  /* two or more due: one row that opens them in the sheet */
+  button.due{width:100%; padding:8px 14px; color:var(--ink); text-align:left; font-weight:400;}
+  .due-all{flex:1; min-width:0;}
+  .due-all span{display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px;}
+  .due svg.chev{width:16px; height:16px; color:var(--muted);}
+  #duePanel{padding-top:12px;}
   .due.late svg.i{color:var(--warn);}
   #todayEyebrow.last{color:var(--caution); font-weight:600;}
   /* other days fold to one row; opening one shows its expenses */
@@ -611,12 +618,14 @@
   .chip.sugg{border-style:dashed; border-color:color-mix(in srgb, currentColor 45%, transparent);}
   .streak:empty{display:none;}
   .sr-only{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;}
-  .chip-row{display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin:-4px -18px 10px; padding:0 18px; overflow-x:auto; scrollbar-width:none;}
+  .chip-row{display:flex; flex-wrap:nowrap; align-items:center; gap:8px; margin:-10px -18px 4px; padding:6px 18px; overflow-x:auto; scrollbar-width:none;}
   .chip-row::-webkit-scrollbar{display:none;}
   .chip-row > *, .chip-row .limit-chip{flex-shrink:0; white-space:nowrap;}
   .chip-row:not(:has(.streak:not(:empty), .limit-chip)){display:none;}
   .chip-row #limitList{display:contents;}
-  .chip-row .streak, .chip-row .limit-chip{margin:0;}
+  /* every pill in the row is 32px; the row's own padding holds the 44px touch area */
+  .chip-row .streak, .chip-row .limit-chip{position:relative; min-height:32px; margin:0; padding:0 12px 0 10px; border-radius:999px;}
+  .chip-row .limit-chip::before{content:""; position:absolute; inset:-6px 0;}
   .streak{display:inline-flex; align-items:center; gap:6px; margin:-6px 0 14px; padding:6px 11px 6px 9px; border-radius:20px; font-size:13px; font-weight:600; color:var(--good); background:var(--good-soft);}
   .streak svg.i{width:16px; height:16px;}
   .recap{background:var(--surface-2);}
@@ -970,6 +979,8 @@
   <div class="grabber"></div>
   <div class="sheet-top"><h2 id="fsTitle"></h2><span class="st-acts"><button class="icon-btn" id="fsAdd" aria-label="Add" hidden><svg class="i"><use href="#i-plus"/></svg></button><button class="icon-btn" id="closeFs" aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button></span></div>
   <div class="fs-panel" id="dayPanel" hidden></div>
+  <div class="fs-panel" id="duePanel" hidden></div>
+  <div class="fs-panel" id="catPanel" hidden></div>
   <div class="fs-panel fs-list" id="debtsList" hidden><div class="swipe-list" id="debtList"></div></div>
   <div class="fs-panel fs-list" id="recurPanel" hidden><div class="swipe-list" id="recurList"></div></div>
   <div class="fs-panel fs-list" id="topupPanel" hidden><div class="swipe-list" id="topupList"></div></div>
@@ -1088,15 +1099,19 @@
     <button type="button" class="sheet-delete" id="limitRemove" hidden>Remove limit</button>
   </div>
   <div class="fs-panel" id="newCycleForm" hidden>
-    <p class="sub nm-lead" id="nmLead"></p>
-    <label for="nmAmt">Pay coming in (RM)</label>
-    <input type="text" inputmode="numeric" autocomplete="off" data-money id="nmAmt" placeholder="0.00">
-    <div class="field-pair">
-      <div><label for="nmDate">Starts on</label><input type="date" id="nmDate"></div>
-      <div><label for="nmEndDate">Next payday</label><input type="date" id="nmEndDate"></div>
+    <div class="slab setup-slab" id="nmSum" aria-live="polite"></div>
+    <h3 class="fg-title">Money in</h3>
+    <div class="fg">
+      <div class="fg-row"><span class="ico"><svg class="i"><use href="#i-wallet"/></svg></span><label for="nmAmt">Pay coming in</label><span class="rm" aria-hidden="true">RM</span><input type="text" inputmode="numeric" autocomplete="off" data-money id="nmAmt" placeholder="0.00"></div>
+      <div class="fg-row" id="nmLeftRow"><span class="ico"><svg class="i"><use href="#i-undo"/></svg></span><span class="fg-name"></span><b></b></div>
     </div>
-    <div class="setup-sum" id="nmSum" aria-live="polite"></div>
-    <p class="sub step-help" id="nmBills"></p>
+    <p class="fg-note" id="nmLeftNote"></p>
+    <h3 class="fg-title">Dates</h3>
+    <div class="fg">
+      <div class="fg-row"><span class="ico"><svg class="i"><use href="#i-flag"/></svg></span><label for="nmDate">Starts on</label><input type="date" id="nmDate"></div>
+      <div class="fg-row"><span class="ico"><svg class="i"><use href="#i-cal"/></svg></span><label for="nmEndDate">Next payday</label><input type="date" id="nmEndDate"></div>
+    </div>
+    <p class="fg-note" id="nmBills"></p>
     <button class="btn-primary save" id="confirmNewMonth">Start new cycle</button>
   </div>
 </section>
@@ -2322,8 +2337,11 @@ function listRow(edit, ico, name, meta, amt, label){
 function openNewCycle(){
   const m = cur(), left = monthBalance(m);
   fillNewCycleDefaults();
-  $('#nmLead').innerHTML = left >= 0 ? `Cycle ${state.monthNum} ends with <b>${fmt(left)}</b> left over. It carries into the new cycle.`
-                                     : `Cycle ${state.monthNum} ends <b>${fmt(-left)}</b> over. That comes off the new cycle.`;
+  $('#nmLeftRow').hidden = Math.abs(left) < 0.005;
+  $('#nmLeftRow .fg-name').textContent = (left < 0 ? 'Overspent in Cycle ' : 'Left from Cycle ') + state.monthNum;
+  $('#nmLeftRow b').textContent = (left < 0 ? '−' : '+') + fmt(Math.abs(left));
+  const kept = carriedSavings(left, m);
+  $('#nmLeftNote').textContent = kept > 0 ? `${fmt(kept)} of what's left is your savings, so it stays saved.` : left < 0 ? 'That comes off the new cycle.' : '';
   renderNewCycleSum();
   openForm('newCycleForm', 'New cycle');
 }
@@ -2332,9 +2350,10 @@ function renderNewCycleSum(){
   const left = monthBalance(m), keep = carriedSavings(left, m), saved = nextTarget(m) + keep;
   const days = start && end && end > start ? cycleDays(start, end) : 0;
   const held = days ? autoHeld(state.recurring, { startDate: start, endDate: end, days: [] }) : 0;
-  $('#nmSum').innerHTML = setupSummary({ pay, carried: left, extra: 0, total: pay + left, saved, bills: held, days, perDay: days ? (pay + left - saved - held) / days : 0 });
+  fitMoney();
+  $('#nmSum').innerHTML = setupSlab({ label: 'Cycle ' + (state.monthNum + 1) + ' · starting daily budget', pay, total: pay + left, saved, bills: held, days, perDay: days ? (pay + left - saved - held) / days : 0 });
   const bills = (state.recurring || []).filter(r => !(r.auto && r.dueDay)), billSum = bills.reduce((s,r)=> s + r.amt, 0);
-  $('#nmBills').textContent = bills.length && $('#nmSum').innerHTML ? `Your ${bills.length} recurring bill${bills.length === 1 ? '' : 's'} (${fmt(billSum)}) will be logged on the first day.` : '';
+  $('#nmBills').textContent = bills.length ? `Your ${bills.length} recurring bill${bills.length === 1 ? '' : 's'} (${fmt(billSum)}) log on the first day.` : '';
   const early = m.endDate && start && start < m.endDate;
   $('#confirmNewMonth').textContent = 'Start Cycle ' + (state.monthNum + 1) + (early ? ' early' : '');
 }
@@ -2707,17 +2726,8 @@ function render(){
     const entriesOf = todayFull => `<div class="entry-list">
           ${day.entries.map((e,j)=>{
             if(isToday && !todayFull && j < day.entries.length - 1) return '';
-            const tag = [e.cat ? esc(e.cat) : null, (e.masa && e.masa!=='-') ? e.masa : null, e.auto ? 'Logged itself' : null].filter(Boolean).join(' · ');
-            const key = dateStr+'_'+j;
-            return `
-            <div class="entry-item${key === freshKey ? ' fresh' : ''}" data-key="${key}">
-              ${catTile(e.cat)}<span class="ename" data-editidx="${key}" role="button" tabindex="0" aria-label="Edit ${esc(e.item || e.cat)} ${fmt(e.amt)}">
-                <div style="font-weight:600;">${e.item ? esc(e.item) : esc(e.cat || e.name || 'Expense')}</div>
-                ${(e.item && tag) ? `<div class="rm" style="font-size:12px; margin-top:2px;">${tag}</div>` : ''}
-              </span>
-              <span class="eright"><span class="eamt">${fmt(e.amt)}</span></span>
-            </div>
-          `;}).join('') || (isToday
+            return entryRow(dateStr, j, e, e.cat);
+          }).join('') || (isToday
             ? `<div class="empty empty-today" style="padding:12px 0;"><svg class="i" aria-hidden="true"><use href="#i-food"/></svg><span>Nothing yet today. ${({ Morning:'Breakfast first?', Noon:'Lunch time?', Night:'Anything for dinner?' })[masaNow()]} Tap + to add.</span></div>`
             : '<div class="empty" style="padding:12px 0;">Nothing logged yet</div>')}
         </div>`;
@@ -2795,6 +2805,7 @@ function render(){
     b.addEventListener('click', ()=> delWholeDay(b.dataset.delwholeday));
   });
   refreshDay();
+  if(panelUp('catPanel')) renderCat();
 
   const avail = totalAvailable(m);
   const balance = avail - totalSpent;
@@ -2883,21 +2894,17 @@ function render(){
     const diff = (catTotals[c]||0) - (prevCat[c]||0);
     if(Math.abs(diff) < 0.005) return '';
     // spending more than last cycle is information, not a fault; spending less is the good news
-    return ` <span style="font-size:12px; color:${diff>0?'var(--muted)':'var(--good)'};">${fmt(Math.abs(diff))} ${diff>0?'more':'less'} than last</span>`;
+    return `<span${diff > 0 ? '' : ' class="less"'}>${fmt(Math.abs(diff))} ${diff>0?'more':'less'} than last</span>`;
   };
   $('#categoryCard').innerHTML = catEntries.length === 0
     ? '<div class="month-title" style="font-size:15px; margin-bottom:6px;">By category</div>' + emptyState('i-trend', 'Nothing spent yet', 'Your spending by category shows here once you log an expense.')
     : '<div class="month-title" style="font-size:15px; margin-bottom:10px;">By category</div>' +
       catEntries.map(([c,amt])=>{
         const pct = catGrand>0 ? Math.round(amt/catGrand*100) : 0;
-        return `<div style="margin-bottom:10px;">
-          <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:4px;">
-            <span>${catIcon(c)} ${esc(c)}${vsPrev(c)}</span><span class="stat-val" style="font-size:13px;">${fmt(amt)} · ${pct}%</span>
-          </div>
-          <div style="background:var(--line); border-radius:8px; height:7px; overflow:hidden;">
-            <div style="background:${catColor(c)}; width:${pct}%; height:100%;"></div>
-          </div>
-        </div>`;
+        return `<button type="button" class="cat-row" data-cat="${esc(c)}">${catTile(c)}<span class="cat-main">
+          <span class="cat-top"><span>${esc(c)}</span><b>${fmt(amt)}</b></span>
+          <span class="cat-track"><i style="background:${catColor(c)}; width:${pct}%"></i></span>
+          <span class="cat-meta"><span>${pct}%</span>${vsPrev(c)}</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
       }).join('');
 
   // highlight: most and least expensive logged day (days with at least one entry)
@@ -3213,17 +3220,26 @@ function renderDue(){
   const m = cur();
   const bills = (state.recurring||[]).map(r => ({ r, due: recurDueDate(r.dueDay, m.startDate, m.endDate) }))
     .filter(x => x.due && x.due <= soon && !recurSettled(x.r, x.due, m));
-  $('#dueList').innerHTML = rows.map(({d, due}) => {
-    const late = due < todayStr();
-    return `<div class="due${late ? ' late' : ''}"><svg class="i"><use href="#i-alarm"/></svg><span><b>${esc(d.name)} ${fmt(Math.min(debtPer(d), debtBaki(d)))}</b><br>${late ? 'Overdue since ' : 'Due '}${formatDateMY(due)}</span><button class="due-act" data-paydebt="${d.id}" aria-label="Pay ${esc(d.name)}">Pay</button></div>`;
-  }).join('') + bills.map(({r, due}) => {
-    const late = due < todayStr();
-    if(due > todayStr() && autoDue(r, m)) return `<div class="due"><svg class="i"><use href="#i-bill"/></svg><span><b>${esc(r.item)} ${fmt(r.amt)}</b><br>Logs itself ${formatDateMY(due)}</span></div>`;
-    return `<div class="due${late ? ' late' : ''}"><svg class="i"><use href="#i-bill"/></svg><span><b>${esc(r.item)} ${fmt(r.amt)}</b><br>${late ? 'Overdue since ' : 'Due '}${formatDateMY(due)}</span><button class="due-act" data-payrecur="${r.id}">Log it</button></div>`;
-  }).join('');
-  $('#dueList').querySelectorAll('[data-payrecur]').forEach(b => b.addEventListener('click', ()=> payRecur(Number(b.dataset.payrecur))));
-  $('#dueList').querySelectorAll('[data-paydebt]').forEach(b => b.addEventListener('click', ()=> swipePay(state.debts.find(d => d.id === Number(b.dataset.paydebt)))));
+  const t = todayStr(), items = rows.map(({d, due}) => ({ name: d.name, amt: Math.min(debtPer(d), debtBaki(d)), due, icon: 'i-alarm',
+      act: `<button class="due-act" data-paydebt="${d.id}" aria-label="Pay ${esc(d.name)}">Pay</button>` }))
+    .concat(bills.map(({r, due}) => { const auto = due > t && autoDue(r, m);
+      return { name: r.item, amt: r.amt, due, icon: 'i-bill', auto, act: auto ? '' : `<button class="due-act" data-payrecur="${r.id}" aria-label="Log ${esc(r.item)}">Log it</button>` }; }))
+    .sort((a, b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+  const cards = items.map(x => `<div class="due${x.due < t ? ' late' : ''}"><svg class="i"><use href="#${x.icon}"/></svg><span><b>${esc(x.name)} ${fmt(x.amt)}</b><br>${x.auto ? 'Logs itself ' : x.due < t ? 'Overdue since ' : 'Due '}${formatDateMY(x.due)}</span>${x.act}</div>`).join('');
+  const late = items.some(x => x.due < t);
+  // one is shown whole; more would push today's card off the screen, so they fold into one row
+  $('#dueList').innerHTML = items.length < 2 ? cards
+    : `<button type="button" class="due${late ? ' late' : ''}" id="dueAll"><svg class="i" aria-hidden="true"><use href="#i-alarm"/></svg><span class="due-all"><b>${items.length} ${rows.length ? 'payments' : 'bills'} due · ${fmt(items.reduce((s, x) => s + x.amt, 0))}</b><span>${items.map(x => esc(x.name) + ' ' + (x.due < t ? 'overdue' : x.due === t ? 'today' : shortDate(x.due))).join(' · ')}</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
+  if(panelUp('duePanel')){ if(items.length) $('#duePanel').innerHTML = cards; else closeSheet(true); }
+  else $('#duePanel').innerHTML = cards;
 }
+function panelUp(id){ return !$('#' + id).hidden && $('#fsheet').classList.contains('show'); }
+[$('#dueList'), $('#duePanel')].forEach(box => box.addEventListener('click', e => {
+  const bill = e.target.closest('[data-payrecur]'), debt = e.target.closest('[data-paydebt]');
+  if(bill) payRecur(Number(bill.dataset.payrecur));
+  else if(debt) swipePay(state.debts.find(d => d.id === Number(debt.dataset.paydebt)));
+  else if(e.target.closest('#dueAll')) openForm('duePanel', 'Due soon');
+}));
 // log a recurring bill as paid today, in one tap; undoable
 function payRecur(id){
   const r = (state.recurring||[]).find(x => x.id === id), today = dayById(todayStr());
@@ -3348,6 +3364,33 @@ function jumpToDay(date){
   setTimeout(()=> card.classList.remove('flash'), 1300);
 }
 $('#weekDots').addEventListener('click', e => { const b = e.target.closest('[data-jump]'); if(b) openDay(b.dataset.jump); });
+// one expense: tap to edit, swipe to delete or repeat; `first` leads the small line (its category, or its date)
+function entryRow(date, j, e, first){
+  const key = date + '_' + j, tag = [first ? esc(first) : null, (e.masa && e.masa !== '-') ? e.masa : null, e.auto ? 'Logged itself' : null].filter(Boolean).join(' · ');
+  return `
+            <div class="entry-item${key === freshKey ? ' fresh' : ''}" data-key="${key}">
+              ${catTile(e.cat)}<span class="ename" data-editidx="${key}" role="button" tabindex="0" aria-label="Edit ${esc(e.item || e.cat)} ${fmt(e.amt)}">
+                <div style="font-weight:600;">${e.item ? esc(e.item) : esc(e.cat || e.name || 'Expense')}</div>
+                ${(tag && (e.item || first !== e.cat)) ? `<div class="rm" style="font-size:12px; margin-top:2px;">${tag}</div>` : ''}
+              </span>
+              <span class="eright"><span class="eamt">${fmt(e.amt)}</span></span>
+            </div>
+          `;
+}
+// a category in the form sheet: its total and every expense this cycle, newest first
+let catOpen = null;
+function openCat(c){ catOpen = c; renderCat(); openForm('catPanel', c); }
+function renderCat(){
+  if(!catOpen) return;
+  const rows = [], days = cur().days;
+  let all = 0;
+  days.forEach(d => d.entries.forEach((e, j) => { all += e.amt; if((e.cat || e.name || 'Other') === catOpen) rows.push({ d: d.date, j, e }); }));
+  rows.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.j - a.j);
+  const sum = rows.reduce((s, x) => s + x.e.amt, 0);
+  $('#catPanel').innerHTML = `<div class="dd-num"><small>RM</small>${bare(sum)}</div>`
+    + (rows.length ? `<p class="sub cat-sub">${rows.length} expense${rows.length === 1 ? '' : 's'} · ${Math.round(sum / all * 100)}% of this cycle's spending</p><div class="entry-list">${rows.map(x => entryRow(x.d, x.j, x.e, formatDateMY(x.d))).join('')}</div>`
+      : '<p class="sub cat-sub">Nothing here this cycle.</p>');
+}
 // a past day in the form sheet: its badge, expenses, + Add expense and the clear bin
 let dayOpen = null;
 function openDay(date, sheet){
@@ -3360,14 +3403,15 @@ function refreshDay(){
   if(!dayOpen || $('#dayPanel').hidden || !$('#fsheet').classList.contains('show')) return;
   if(dayBodies[dayOpen]) $('#dayPanel').innerHTML = dayBodies[dayOpen].html;
 }
-$('#dayPanel').addEventListener('click', e=>{
+[$('#dayPanel'), $('#catPanel')].forEach(box => box.addEventListener('click', e=>{
   const ed = e.target.closest('[data-editidx]'), add = e.target.closest('[data-addfor]'), del = e.target.closest('[data-delwholeday]');
   if(del) return delWholeDay(del.dataset.delwholeday);
   if(!ed && !add) return;
   closeSheet(true);
   // the expense sheet opens once the day sheet has slid away
   setTimeout(()=>{ if(add) openSheet(add.dataset.addfor); else { const k = ed.dataset.editidx, i = k.lastIndexOf('_'); openSheet(k.slice(0, i), parseInt(k.slice(i + 1))); } }, 320);
-});
+}));
+$('#categoryCard').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if(b) openCat(b.dataset.cat); });
 // today's spending against the average of the last 14 days you tracked (needs 7);
 // within 15% (or RM2) is "about usual"
 function usualCompare(todaySpent, pastTotals){
@@ -3500,20 +3544,6 @@ function setupSlab(o){
     + `<p class="ss-sub">${short ? `Savings${o.bills > 0 ? ' and bills' : ''} are ${fmt(-spend)} more than this cycle's money.` : `a day for ${o.days} day${o.days === 1 ? '' : 's'}`}</p>`
     + `<div class="ss-bar" aria-hidden="true">${parts.filter(p => p[1] > 0).map(p => `<span style="flex:${p[1].toFixed(2)} 1 0; background:${p[2]}"></span>`).join('')}</div>`
     + parts.map(p => `<div class="ss-row"><i style="background:${p[2]}"></i>${p[0]}<b>${fmt(p[1])}</b></div>`).join('');
-}
-function setupSummary(o){
-  if(!(o.pay > 0) || !(o.days > 0)) return '';
-  const row = (label, val, cls) => `<div class="sum-row${cls ? ' ' + cls : ''}"><span>${label}</span><b>${val}</b></div>`;
-  const minus = n => '−' + fmt(Math.abs(n));
-  let h = '<p class="sum-title">How your money is split</p>' + row('Pay', fmt(o.pay));
-  if(Math.abs(o.carried) >= 0.005) h += row(o.carried > 0 ? 'Left over from last cycle' : 'Overspent last cycle', o.carried > 0 ? fmt(o.carried) : minus(o.carried));
-  if(o.extra > 0) h += row('Extra income', fmt(o.extra));
-  if(o.carried || o.extra > 0) h += row('Total this cycle', fmt(o.total), 'total');
-  if(o.saved > 0) h += row('Kept as savings', minus(o.saved));
-  if(o.bills > 0) h += row('Bills that log themselves', minus(o.bills));
-  h += row('To spend', fmt(o.total - o.saved - (o.bills || 0)), 'total');
-  h += `<div class="sum-day"><span>Starting daily budget, ${o.days} days</span><b>${fmt(o.perDay)}</b></div>`;
-  return h;
 }
 // keep what earlier days saved instead of letting it become today's spending; undoable
 function moveSurplus(amt){
@@ -3664,7 +3694,7 @@ function endSwipe(e, commit = true){
   act.run();
 }
 // today's card, the day sheet, and the lists of debts, bills, income and shortcuts
-[$('section[data-screen="today"]'), $('#dayPanel'), ...document.querySelectorAll('.swipe-list')].forEach(box=>{
+[$('section[data-screen="today"]'), $('#dayPanel'), $('#catPanel'), ...document.querySelectorAll('.swipe-list')].forEach(box=>{
   box.addEventListener('pointerdown', startSwipe);
   box.addEventListener('pointermove', moveSwipe);
   box.addEventListener('pointerup', endSwipe);

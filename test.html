@@ -107,9 +107,7 @@ document.getElementById('app').addEventListener('load', ()=>{
   const slabText = o => w.setupSlab(o).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
   eq('setupSlab splits the money', slabText({ label:'L', pay:800, total:1168.4, saved:400, bills:0, days:31, perDay:24.79 }), '|L|RM|24.79|a day for 31 days|To spend|RM768.40|Kept as savings|RM400|');
   eq('setupSlab short', slabText({ label:'L', pay:100, total:100, saved:80, bills:50, days:10, perDay:-3 }).includes('Savings and bills are RM30 more than this cycle\'s money.'), true);
-  eq('setupSummary empty without pay', w.setupSummary({ pay:0, carried:0, extra:0, total:0, saved:0, days:31, perDay:0 }), '');
-  const sumText = w.setupSummary({ pay:800, carried:368.4, extra:0, total:1168.4, saved:400, days:31, perDay:24.79 }).replace(/<[^>]+>/g, '|').replace(/\|+/g, '|');
-  eq('setupSummary rows', sumText, '|How your money is split|Pay|RM800|Left over from last cycle|RM368.40|Total this cycle|RM1168.40|Kept as savings|−RM400|To spend|RM768.40|Starting daily budget, 31 days|RM24.79|');
+  eq('setupSlab waits for pay', slabText({ label:'L', pay:0, total:0, saved:0, bills:0, days:31, perDay:0 }), '|L|RM|0|Add your pay and next payday to see it.|');
 
   // the save offer leaves room for instalments due before payday (not ones due after it, not ones already paid)
   const owe = { dir:'owe', date:'2026-10-28', dueDay:30, amt:300, n:3, perAmt:100, payments:[{date:'2026-10-30', amt:100}] };
