@@ -1443,14 +1443,28 @@ function loadState(){
   return { history: [], current: freshMonth(0, todayStr(), '', 0), monthNum: 1, templates: [], unsynced: true };
 }
 // a failed write (storage full, private mode) would otherwise lose entries silently on reload
+var localAt; // the stamp of what is stored on this device, as this page last wrote or read it
 function saveLocal(){
-  try{ localStorage.setItem(DATA_KEY, JSON.stringify(state)); }
+  const put = ()=>{ localStorage.setItem(DATA_KEY, JSON.stringify(state)); localAt = state.savedAt; };
+  try{ put(); }
   catch(e){
     // full: the copies kept for syncing can go, the data itself cannot
-    try{ [BASE_KEY, SENT_KEY].forEach(k => localStorage.removeItem(k)); localStorage.setItem(DATA_KEY, JSON.stringify(state)); }
+    try{ [BASE_KEY, SENT_KEY].forEach(k => localStorage.removeItem(k)); put(); }
     catch(e2){ toast('Not saved on this device. Back up now.'); }
   }
 }
+// the app open in two tabs of one browser: they share the storage, so when one saves the other takes it over.
+// Otherwise the one that saves last would put back its own older data
+function otherTab(){
+  let s; try{ s = JSON.parse(localStorage.getItem(DATA_KEY)); }catch(e){ return; }
+  if(!s || !s.current || s.savedAt === localAt || saveTimer) return;
+  state = s; localAt = s.savedAt;
+  loadCopies(); cloud.sent.clear(); cloud.mix++;
+  syncInputs(); render();
+}
+window.addEventListener('storage', e=>{ if(e.key === DATA_KEY) otherTab(); else if(e.key === BASE_KEY) loadCopies(); });
+['focus', 'pageshow'].forEach(ev => window.addEventListener(ev, otherTab)); // a tab the browser had put to sleep
+document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) otherTab(); });
 // for fields typed digit by digit: save once typing pauses (and before the app goes to the background)
 var saveTimer = 0;
 function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(()=>{ saveTimer = 0; saveState(); }, 600); }
@@ -1534,6 +1548,12 @@ function keepCopy(copy){ cloud.copies = cloud.copies.filter(c => c.savedAt !== c
 function agree(copy, seen){
   cloud.base = copy; keepCopy(copy); cloud.seen = [...new Set(cloud.seen.concat(seen || [], copy.savedAt))].slice(-24);
   try{ localStorage.removeItem(SENT_KEY); localStorage.setItem(BASE_KEY, JSON.stringify({ seen: cloud.seen, copies: cloud.copies.slice(-2) })); }catch(e){ try{ localStorage.removeItem(BASE_KEY); }catch(e2){} }
+}
+function loadCopies(){
+  try{
+    const o = JSON.parse(localStorage.getItem(BASE_KEY)), c = JSON.parse(localStorage.getItem(SENT_KEY));
+    if(o && o.copies.length){ cloud.copies = o.copies; cloud.base = o.copies[o.copies.length - 1]; cloud.seen = o.seen; if(c) keepCopy(c); }
+  }catch(e){}
 }
 // does the account hold something this device has not seen?
 function isNews(b){
@@ -1686,6 +1706,13 @@ function mergeStates(base, mine, theirs){
   B.forEach((was, id) => { const now = F.get(id); if(now && !O.has(id) && same(now, was)) take(now); });
   F.forEach((now, id) => { if(!B.has(id) && !O.has(id) && cut(other, now.e)) take(now); });
   out.history.forEach(h => { if(h.days) h.days = h.days.filter(d => d.entries.length); });
+  // a category of your own removed on one device and used on the other: removed, but its expenses keep its look
+  const known = new Set(CATEGORIES.concat((out.cats || []).map(c => c.name)));
+  all(out).forEach(({ e }) => {
+    if(known.has(e.cat)) return; known.add(e.cat);
+    const c = [first, other, base].flatMap(s => s.cats || []).find(c => c.name === e.cat);
+    if(c) out.cats = (out.cats || []).concat(Object.assign(copy(c), { off: true }));
+  });
   return out;
 }
 function retryCloud(){ setCloudStatus('offline'); clearTimeout(cloud.retry); cloud.retry = setTimeout(cloudStart, 30000); }
@@ -1703,10 +1730,7 @@ async function cloudStart(){
     cloud.main = db.doc('data/users/' + uid + '/state');
     cloud.cycles = cloud.main.collection('cycles');
     const b = await readDoc(cloud.main);
-    if(!cloud.base) try{
-      const o = JSON.parse(localStorage.getItem(BASE_KEY)), c = JSON.parse(localStorage.getItem(SENT_KEY));
-      if(o && o.copies.length){ cloud.copies = o.copies; cloud.base = o.copies[o.copies.length - 1]; cloud.seen = o.seen; if(c) keepCopy(c); }
-    }catch(e){}
+    if(!cloud.base) loadCopies();
     // a device that has never saved since this update has no stamp, and one set up before it could read the
     // account is unsynced: the account's copy wins over both
     if(b && (state.unsynced || !state.savedAt)){ cloud.base = null; await takeRemote(b); }
@@ -1759,6 +1783,19 @@ function tidyHistory(){
     h.numDays = Math.min(h.numDays, Math.max(cycleDays(h.startDate, next), daysBetweenInclusive(h.startDate, last)));
   });
 }
+// days as the app relies on them: each with a list of expenses that have an amount (old or hand-made backups may not)
+function cleanDays(c){
+  if(c.days == null) return;
+  c.days = (Array.isArray(c.days) ? c.days : []).filter(d => d && typeof d === 'object');
+  c.days.forEach(d => { d.entries = (Array.isArray(d.entries) ? d.entries : []).filter(e => e && isFinite(parseFloat(e.amt))); d.entries.forEach(e => { e.amt = parseFloat(e.amt); }); });
+}
+function readBackup(text){
+  const b = JSON.parse(text);
+  if(!b || !b.current || typeof b.current.startDate !== 'string') throw new Error('bad format');
+  b.history = (Array.isArray(b.history) ? b.history : []).filter(h => h && typeof h === 'object');
+  [b.current].concat(b.history).forEach(cleanDays);
+  return b;
+}
 (function normalize(){
   // a restored file may be partial or from an older version; fill the
   // top-level fields render() relies on so it never crashes on load
@@ -1766,6 +1803,7 @@ function tidyHistory(){
   if(!state.monthNum) state.monthNum = 1;
   const m = cur();
   if(!Array.isArray(m.days)) m.days = [];
+  [m].concat(state.history).forEach(cleanDays);
   if(!m.extraIncome) m.extraIncome = [];
   if(m.savingsCarried == null) m.savingsCarried = 0;
   if(!m.categoryTargets) m.categoryTargets = {};
@@ -1853,7 +1891,10 @@ $('#startAmt').addEventListener('input', e=>{ cur().startAmt = parseFloat(e.targ
 // moving the cycle dates drops the days that fall outside the new range, so ask
 // first whenever that would throw away logged entries
 async function changeDate(field, input){
-  const m = cur();
+  let m = cur();
+  const v = input.value;
+  // "Reset" in the iPhone date picker empties it; a cycle without this date would drop every day in it
+  if(!v && m[field]){ input.value = m[field]; toast('A cycle needs this date. Pick another day instead.'); return; }
   const ns = field === 'startDate' ? input.value : m.startDate;
   const ne = field === 'endDate' ? input.value : m.endDate;
   const h = state.history[0], before = snapshot();
@@ -1871,13 +1912,16 @@ async function changeDate(field, input){
     toast(h.label + ' now ends on ' + formatDateMY(lastDayOf(h)), 'Undo', ()=> undoAll(before));
     return;
   }
-  const lost = (m.days||[]).filter(d => d.entries.length && (!ns || !ne || d.date < ns || d.date >= ne));
+  const out = m => (m.days||[]).filter(d => d.entries.length && (!ns || !ne || d.date < ns || d.date >= ne)), lost = out(m), count = l => l.reduce((s, d) => s + d.entries.length, 0);
   if(lost.length){
-    const n = lost.reduce((s,d)=>s+d.entries.length, 0);
+    const n = count(lost);
     const ok = await showConfirm('These dates leave out ' + lost.length + ' day' + (lost.length===1?'':'s') + ' with ' + n + ' logged entr' + (n===1?'y':'ies') + '. They will be removed.', 'Change dates');
-    if(!ok){ input.value = m[field] || ''; return; }
+    if(!ok){ input.value = cur()[field] || ''; return; }
+    // a sync may have replaced everything while the question was up: ask again if more would go
+    m = cur(); input.value = v;
+    if(count(out(m)) !== n) return changeDate(field, input);
   }
-  m[field] = input.value;
+  m[field] = v;
   m.numDays = cycleDays(m.startDate, m.endDate);
   clearErr();
   if(m.startDate && m.endDate && m.numDays === 0) fieldErr('#endDate', 'Pick a day after the start date', false);
@@ -1956,9 +2000,12 @@ function addRecurringNow(){
     .map(r => Object.assign({ cat:r.cat, masa:'-', item:r.item, amt:r.amt, recur:true, id: billEntryId(r, autoDue(r, m)) }, autoDue(r, m) ? { auto: r.id } : {}));
   if(!added.length){ toast('Every bill is already logged this cycle'); return; }
   day.entries.push(...added);
+  const late = (state.recurring || []).filter(r => added.some(e => e.auto === r.id) && recurDueDate(r.dueDay, m.startDate, m.endDate) <= todayStr()).map(r => [r.id, r.autoDone]);
+  const mark = f => late.forEach(([id, was]) => { const r = state.recurring.find(x => x.id === id); if(r) r.autoDone = f(r, was); });
+  mark(r => recurDueDate(r.dueDay, m.startDate, m.endDate)); // its due day has passed: deleting it later must not log it again
   saveState(); render();
   toast('Added ' + added.length + ' bill' + (added.length === 1 ? '' : 's') + ' to today', 'Undo', ()=>{
-    added.forEach(dropEntry);
+    added.forEach(dropEntry); mark((r, was) => was);
     saveState(); render();
   });
 }
@@ -1984,8 +2031,9 @@ async function delTemplate(idx){
   const t = (state.templates||[])[idx];
   if(!t) return;
   const ok = await showConfirm('Delete the "' + t.item + '" shortcut?');
-  if(!ok) return;
-  state.templates.splice(idx,1);
+  const i = state.templates.findIndex(x => JSON.stringify(x) === JSON.stringify(t));
+  if(!ok || i < 0) return;
+  state.templates.splice(i,1);
   saveState(); render();
 }
 
@@ -2006,8 +2054,9 @@ async function delTopup(idx){
   const t = list[idx];
   if(!t) return;
   const ok = await showConfirm('Delete "' + t.note + '" (' + fmt(t.amt) + ')?');
-  if(!ok) return;
-  list.splice(idx,1);
+  const now = cur().extraIncome || [], i = now.findIndex(x => JSON.stringify(x) === JSON.stringify(t));
+  if(!ok || i < 0) return;
+  now.splice(i,1);
   saveState(); render();
 }
 
@@ -2065,8 +2114,11 @@ function debtBaki(d){
 }
 function debtPaidCount(d){
   if(debtCount(d) === 1) return d.paid ? 1 : 0;
-  // floor, so a part-payment doesn't count as a whole month cleared
-  return Math.min(Math.floor(debtPaidAmt(d) / debtPer(d) + 0.005), debtCount(d));
+  const paid = debtPaidAmt(d), per = debtPer(d), sen = Math.round(per * 100) / 100 || per;
+  if(paid >= d.amt - 0.005) return debtCount(d);
+  // floor, so a part-payment doesn't count as a whole month cleared. A month is paid to the sen: RM40 in 12 is
+  // 3.33 a time, and eleven of those are eleven months, not ten and a bit
+  return Math.min(Math.floor(paid / Math.min(per, sen) + 0.005), debtCount(d));
 }
 // instalments I owe that fall due from today up to the day before payday: money a save offer must leave alone
 function dueBeforePayday(debts, today, payDate){
@@ -2085,10 +2137,11 @@ function recurDueDate(dueDay, start, payDate){
   }
   return null;
 }
-// a recurring bill counts as paid once this cycle has an entry with its name
+// a recurring bill counts as paid once this cycle has an entry with its name, or the one it logged (billEntryId),
+// whatever that one is called now
 function recurPaid(r, days){
-  const n = (r.item || '').trim().toLowerCase();
-  return (days || []).some(d => d.entries.some(e => (e.item || '').trim().toLowerCase() === n));
+  const n = (r.item || '').trim().toLowerCase(), mine = e => e.id && (e.id.startsWith('a' + r.id + '-') || e.id.startsWith('p' + r.id + '-'));
+  return (days || []).some(d => d.entries.some(e => (e.item || '').trim().toLowerCase() === n || mine(e)));
 }
 // recurring bills not logged yet that fall due from today up to the day before payday
 // bills that log themselves (r.auto): the due date still to be logged this cycle, or null.
@@ -2274,7 +2327,7 @@ async function delDebt(id){
   if(!d) return;
   const ok = await showConfirm('Delete the debt record "' + d.name + '" (' + fmt(d.amt) + ')?');
   if(!ok) return;
-  state.debts = list.filter(x=>x.id !== id);
+  state.debts = state.debts.filter(x=>x.id !== id);
   saveState(); render();
 }
 
@@ -2378,9 +2431,10 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
   const leftover = monthBalance(cur()) + moved;
   const keep = carriedSavings(leftover, cur());
   const bills = (state.recurring || []).filter(r => !(r.auto && r.dueDay) && !recurPaid(r, late)), billSum = bills.reduce((s,r)=> s + r.amt, 0);
-  const early = cur().endDate && nmDate < cur().endDate ? daysBetweenInclusive(nmDate, cur().endDate) - 1 : 0;
+  const asked = state, early = cur().endDate && nmDate < cur().endDate ? daysBetweenInclusive(nmDate, cur().endDate) - 1 : 0;
   // the sheet already shows the sums; only starting before the known payday asks first
   if(early && !(await showConfirm(newCycleSummary({ num: state.monthNum + 1, start: nmDate, pay: nmAmt, leftover, keep, bills, billSum, early, current: state.monthNum }), 'Start early', 'caution'))) return;
+  if(state !== asked) return $('#confirmNewMonth').click(); // a sync changed the figures while the question was up: ask with the new ones
   const before = snapshot();
   // archive current month
   state.history.unshift({
@@ -2447,6 +2501,28 @@ function showConfirm(msg, okLabel, tone){
     cancelBtn.addEventListener('click', onCancel);
     modal.addEventListener('click', onBackdrop);
   });
+}
+// what someone owes for an expense you logged (paid for them, or a split bill), while it is not paid back yet.
+// Debts from before `entry` are recognised by everything they took from the expense
+function owedAmt(e, d){ return d.split ? splitShare(e.amt, d.split).others : e.amt; }
+function owedName(e, d){ return e.item || (d.split ? 'Split bill' : 'Someone'); }
+function owedFor(e, date){
+  return (state.debts || []).find(d => d.dir === 'owed' && !d.paid && (d.entry ? d.entry === e.id
+    : (d.split || d.note === 'paid for them') && d.date === date && d.name === owedName(e, d) && Math.abs(d.amt - owedAmt(e, d)) < 0.005));
+}
+// the expense is gone, so nothing is owed for it: takes the debt out and returns how to put it back
+function dropOwed(e, date){
+  const d = owedFor(e, date); if(!d) return null;
+  const i = state.debts.indexOf(d); state.debts.splice(i, 1);
+  return { amt: d.amt, back: ()=>{ if(!state.debts.some(x => x.id === d.id)) state.debts.splice(Math.min(i, state.debts.length), 0, d); } };
+}
+// the expense was corrected (was: as it stood before): what is owed follows
+function fixOwed(was, e, date){
+  const d = owedFor(was, date); if(!d) return null;
+  const old = Object.assign({}, d);
+  if(d.name === owedName(was, d)) d.name = owedName(e, d);
+  d.amt = owedAmt(e, d); d.entry = e.id;
+  return ()=>{ const x = state.debts.find(x => x.id === d.id); if(x) Object.assign(x, { name: old.name, amt: old.amt }); };
 }
 // take an expense out again, wherever it is by now
 function dropEntry(entry){
@@ -2579,17 +2655,17 @@ const FORMS = {
     find: k => (state.recurring||[]).find(x => x.id === k), del: k => delRecur(k),
     fields: r => ({ recurItem: r ? r.item : '', recurAmt: r ? moneyStr(r.amt) : '', recurDay: r && r.dueDay ? r.dueDay : '', recurCat: r ? r.cat : 'Bills' }) },
   topup: { panel:'topupForm', add:'Add extra income', edit:'Edit income', btn:'confirmTopup', label:'Add income',
-    find: k => (cur().extraIncome||[])[k], del: k => delTopup(k),
+    list: () => cur().extraIncome || [], find: k => (cur().extraIncome||[])[k], del: k => delTopup(k),
     fields: t => ({ topupNote: t ? t.note : '', topupAmt: t ? moneyStr(t.amt) : '' }) },
   goal: { panel:'goalForm', add:'Set a savings goal', edit:'Edit goal', btn:'confirmGoal', label:'Save goal',
     find: () => state.goal, del: () => delGoal(),
     fields: g => ({ goalName: g ? g.name : '', goalAmt: g ? moneyStr(g.amt) : '', goalDate: g ? g.date || '' : '' }) },
   tpl: { panel:'templateForm', add:'Add a shortcut', edit:'Edit shortcut', btn:'confirmTemplate', label:'Save shortcut',
-    find: k => (state.templates||[])[k], del: k => delTemplate(k),
+    list: () => state.templates || [], find: k => (state.templates||[])[k], del: k => delTemplate(k),
     fields: t => ({ tplItem: t ? t.item : '', tplAmt: t ? moneyStr(t.amt) : '', tplCat: t ? t.cat : CATEGORIES[0], tplMasa: t && t.masa ? t.masa : MASA[0] }) },
 };
 FORMS.cat = { panel:'catForm', add:'New category', edit:'Edit category', btn:'confirmCat', label:'Add category',
-  find: k => (state.cats || [])[k], del: k => delCat(k),
+  list: () => state.cats || [], find: k => (state.cats || [])[k], del: k => delCat(k),
   fields: c => { const used = (state.cats || []).map(x => x.color); // a new one starts on a colour not taken yet
     return { catName: c ? c.name : '', catIconV: c ? c.icon : 'people', catColorV: c ? c.color : Object.keys(OWN_COLORS).find(x => !used.includes(x)) || '#b384e0' }; } };
 let formEdit = null;
@@ -2619,7 +2695,7 @@ document.querySelectorAll('[data-pick]').forEach(box => box.addEventListener('cl
 function tintIcons(){ $('#catForm [data-kind="icon"]').style.setProperty('--pick', $('#catColorV').value); }
 function openListForm(kind, key){
   const F = FORMS[kind], item = key == null ? null : F.find(key);
-  formEdit = item ? { kind, key } : null;
+  formEdit = item ? { kind, key, was: JSON.stringify(item), n: F.list && F.list().length } : null;
   const fields = F.fields(item);
   // the category lists are filled each time: your own come and go
   ['recurCat', 'tplCat'].forEach(id => { if(id in fields) $('#' + id).innerHTML = catNames(fields[id]).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join(''); });
@@ -2686,10 +2762,16 @@ function renderCats(){
   $('#catsList').innerHTML = !own.length ? emptyState('i-box', 'None of your own yet', 'The 7 built-in ones are always there. Add up to 5, like Family, Cats or Hobby.', 'cat', 'New category')
     : own.map(c => { const n = catUse(c.name); return listRow('cat:' + state.cats.indexOf(c), catTile(c.name), esc(c.name), n ? 'Used ' + n + ' time' + (n === 1 ? '' : 's') : 'Not used yet', '', esc(c.name)); }).join('');
 }
-function editing(kind){ return formEdit && formEdit.kind === kind ? FORMS[kind].find(formEdit.key) : null; }
+// what the open form edits. Income, shortcuts and categories have no id, only a place, and a sync can move them
+function editing(kind){
+  if(!formEdit || formEdit.kind !== kind) return null;
+  const F = FORMS[kind], x = F.find(formEdit.key), l = F.list && F.list();
+  if(!l || (x && JSON.stringify(x) === formEdit.was)) return x;
+  return l.find(y => JSON.stringify(y) === formEdit.was) || (l.length === formEdit.n ? x : null);
+}
 document.querySelectorAll('[data-fsdel]').forEach(b => b.addEventListener('click', ()=>{
-  const e = formEdit; formEdit = null; closeSheet();
-  if(e) FORMS[e.kind].del(e.key); // asks first, then deletes
+  const e = formEdit, F = e && FORMS[e.kind], x = e && editing(e.kind); formEdit = null; closeSheet();
+  if(x) F.del(F.list ? F.list().indexOf(x) : e.key); // asks first, then deletes
 }));
 // ---- savings goal: one at a time, measured against all the savings you keep
 function longDate(d){ return new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' }); }
@@ -2942,7 +3024,8 @@ function logEntry(entry, tick){
   state.lastCat = entry.cat; state.lastMasa = entry.masa;
   let msg = 'Saved ' + fmt(entry.amt) + (target !== todayStr() ? ' to ' + formatDateMY(target) : '');
   const owedBack = sheetForOther ? entry.amt : splitShare(entry.amt, sheetSplit).others;
-  const debt = owedBack > 0 ? { id: Date.now(), dir:'owed', name: entry.item || (sheetForOther ? 'Someone' : 'Split bill'), amt: owedBack,
+  if(owedBack > 0) entry.id = newId(); // the debt remembers which expense it is for
+  const debt = owedBack > 0 ? { id: Date.now(), entry: entry.id, dir:'owed', name: entry.item || (sheetForOther ? 'Someone' : 'Split bill'), amt: owedBack,
     note: sheetForOther ? 'paid for them' : 'split ' + sheetSplit + ' ways', split: sheetForOther ? undefined : sheetSplit,
     date: target, paid:false, paidDate:null } : null;
   if(debt){ state.debts.push(debt); msg += ' · ' + fmt(owedBack) + ' to Owed to me'; }
@@ -2999,7 +3082,8 @@ function savePast(amt){
   if(!h || (sheetEdit && !old)){ closeSheet(); toast('This expense was updated on another device. Open it again to edit.'); return; }
   if(date < h.startDate || date > lastDayOf(h)){ toast('Pick a day inside ' + h.label); return; }
   changePast(h, (old ? 'Updated ' : 'Saved ') + fmt(amt), date, ()=>{
-    const e = Object.assign(old || {}, { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
+    const was = Object.assign({}, old), e = Object.assign(old || {}, { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
+    if(old) fixOwed(was, e, sheetDate);
     if(old && date === sheetDate) return;
     if(old) from.entries.splice(from.entries.indexOf(old), 1);
     const to = pastDay(h, date);
@@ -3016,11 +3100,13 @@ function saveEdit(amt){
   if(!to){ toast('Pick a day inside this cycle'); return; }
   const before = Object.assign({}, entry);
   Object.assign(entry, { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
+  const unfix = fixOwed(before, entry, date);
   const moved = nd !== date, at = from.entries.indexOf(entry);
   if(moved){ from.entries.splice(at, 1); to.entries.push(entry); }
   saveState(); closeSheet(); render();
   toast(moved ? 'Moved to ' + formatDateMY(nd) : 'Updated ' + fmt(amt), 'Undo', ()=>{
     const back = dayById(date); if(!back) return;
+    if(unfix) unfix();
     dropEntry(entry); back.entries.splice(Math.min(at, back.entries.length), 0, before);
     saveState(); render();
   });
@@ -3088,7 +3174,7 @@ $('#sDelete').addEventListener('click', ()=>{
   if(sheetPast){
     const h = pastNow(), d = h && pastDay(h, sheetEdit.date), k = d ? d.entries.findIndex(e => e.id === sheetEdit.entry.id) : -1, gone = sheetEdit.entry;
     if(k < 0){ closeSheet(); return; }
-    changePast(h, 'Deleted ' + (gone.item || gone.cat || 'entry') + ' · ' + fmt(gone.amt), sheetEdit.date, ()=> d.entries.splice(k, 1));
+    changePast(h, 'Deleted ' + (gone.item || gone.cat || 'entry') + ' · ' + fmt(gone.amt), sheetEdit.date, ()=> dropOwed(d.entries.splice(k, 1)[0], sheetEdit.date));
     return;
   }
   const { date, entry } = sheetEdit, i = (dayById(date) || { entries: [] }).entries.findIndex(e => e.id === entry.id);
@@ -3162,11 +3248,12 @@ $('#sSplit').addEventListener('click', e=>{
 function delEntry(dateStr, entryIdx, row){
   const day = dayById(dateStr);
   if(!day || !day.entries[entryIdx]) return;
-  const gone = day.entries.splice(entryIdx,1)[0];
+  const gone = day.entries.splice(entryIdx,1)[0], owed = dropOwed(gone, dateStr);
   saveState(); slideOut(row);
-  toast('Deleted ' + (gone.item || gone.cat || 'entry') + ' · ' + fmt(gone.amt), 'Undo', ()=>{
+  toast('Deleted ' + (gone.item || gone.cat || 'entry') + ' · ' + fmt(gone.amt) + (owed ? ' and the ' + fmt(owed.amt) + ' owed for it' : ''), 'Undo', ()=>{
     const d2 = dayById(dateStr);
     if(!d2) return;
+    if(owed) owed.back();
     d2.entries.splice(Math.min(entryIdx, d2.entries.length), 0, gone);
     saveState(); render();
   });
@@ -3179,16 +3266,18 @@ function lastRevealedFuture(m){
 }
 // a day belongs to the cycle's calendar, so it is cleared rather than removed
 async function delWholeDay(dateStr){
-  const m = cur();
   const day = dayById(dateStr);
   if(!day) return;
-  const n = day.entries.length;
+  const n = day.entries.length, shown = new Set(day.entries.map(e => e.id)), owed = day.entries.map(e => owedFor(e, dateStr)).filter(Boolean).reduce((s, d) => s + d.amt, 0);
   if(n > 0){
-    const ok = await showConfirm('Clear all ' + n + ' entr' + (n===1?'y':'ies') + ' on ' + formatDateMY(dateStr) + '?', 'Clear');
+    const ok = await showConfirm('Clear all ' + n + ' entr' + (n===1?'y':'ies') + ' on ' + formatDateMY(dateStr) + '?' + (owed ? ' The ' + fmt(owed) + ' owed to you for ' + (n === 1 ? 'it' : 'them') + ' goes too.' : ''), 'Clear');
     if(!ok) return;
   }
+  // a sync may have replaced everything while the question was up: clear what was asked about, where it is now
+  const now = dayById(dateStr), m = cur(); if(!now) return;
   const hide = dateStr === lastRevealedFuture(m);
-  day.entries = [];
+  now.entries.forEach(e => { if(shown.has(e.id)) dropOwed(e, dateStr); });
+  now.entries = now.entries.filter(e => !shown.has(e.id));
   if(hide) m.manualExtra = Math.max((m.manualExtra||0) - 1, 0);
   saveState(); render();
 }
@@ -4630,8 +4719,7 @@ document.getElementById('importFile').addEventListener('change', (e)=>{
   const reader = new FileReader();
   reader.onload = ()=>{
     try{
-      const parsed = JSON.parse(reader.result);
-      if(!parsed.current){ throw new Error('bad format'); }
+      const parsed = readBackup(reader.result); // throws before anything here is touched
       // snapshot current state before overwriting, so Restore can be undone
       try{ localStorage.setItem(AUTOBACKUP_KEY, JSON.stringify(state)); }catch(err){}
       state = parsed; delete state.unsynced;
@@ -4732,7 +4820,15 @@ document.getElementById('addDayBtn').addEventListener('click', (e)=>{
 if(!cur().endDate && !isFresh()) showTab('settings');
 
 // a home-screen app is resumed, not reloaded: when the date has changed since the last draw, draw the new day
-function newDay(){ if(!document.hidden && shownDay !== todayStr()){ weekBack = 0; render(); celebrateYesterday(); autoLogBills(); } }
+function newDay(){
+  if(document.hidden || shownDay === todayStr()) return;
+  const was = shownDay, t = todayStr();
+  weekBack = 0; render(); celebrateYesterday(); autoLogBills();
+  // the add sheet was left open on "today": it follows, or says which day it still adds to
+  if(!$('#sheet').classList.contains('show') || sheetEdit || sheetPast || sheetDate !== was) return;
+  if(dayById(t)){ sheetDate = t; sheetMasa = masaNow(); $('#sDay').hidden = !dayById(addDaysStr(t, -1)); renderSheetChoices(); }
+  else $('#sheetTitle').textContent = 'Add to ' + formatDateMY(was);
+}
 document.addEventListener('visibilitychange', newDay);
 ['focus', 'pageshow'].forEach(ev => window.addEventListener(ev, newDay));
 setInterval(newDay, 60000);
