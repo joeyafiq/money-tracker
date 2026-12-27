@@ -241,6 +241,31 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('goalPlan reached', gp({ amt:500, date:'2027-03-25' }, 620, '2026-12-25', 200), [0, 100, 0, 0, null]);
   eq('goalPlan one sen short is not 100%', gp({ amt:500 }, 499.99, '2026-12-25', 0), [0.01, 99, 0, 0, null]);
 
+  // two devices that both changed since the copy they last shared
+  const E = (id, amt, item) => ({ id, cat:'Food', masa:'-', item: item || id, amt });
+  const S = (at, days, more) => ({ monthNum:2, savedAt:at, debts:[], recurring:[], templates:[],
+    history:[{ label:'Cycle 1', startDate:'2026-11-01', numDays:30, income:100, carriedIn:0, spent:10, endingBalance:90, days:[{ date:'2026-11-05', entries:[E('p', 10)] }] }],
+    current:{ startAmt:1000, startDate:'2026-12-01', endDate:'2027-01-01', numDays:2, carriedIn:90, savingsTarget:0, savingsCarried:0, extraIncome:[], categoryTargets:{},
+      days:[{ date:'2026-12-01', entries:days[0] }, { date:'2026-12-02', entries:days[1] || [] }] }, ...more });
+  const seen = m => m.history.concat(m.current).map(c => c.days.map(d => d.entries.map(e => e.item + e.amt).sort().join('+')).join('/')).join(' | ');
+  const base = S(1, [[E('a', 5), E('b', 6)]]);
+  const mg = (m, t) => [seen(w.mergeStates(base, m, t)), seen(w.mergeStates(base, t, m))];
+  eq('merge keeps what each device added', mg(S(2, [[E('a', 5), E('b', 6), E('c', 7)]]), S(3, [[E('a', 5), E('b', 6), E('d', 8)]])), Array(2).fill('p10 | a5+b6+c7+d8/'));
+  eq('merge deletes what one device deleted', mg(S(2, [[E('a', 5)]]), S(3, [[E('a', 5), E('b', 6), E('d', 8)]])), Array(2).fill('p10 | a5+d8/'));
+  eq('merge keeps one edited here and deleted there', mg(S(2, [[E('a', 9), E('b', 6)]]), S(3, [[E('b', 6)]])), Array(2).fill('p10 | a9+b6/'));
+  eq('merge follows one moved to another day', mg(S(2, [[E('b', 6)], [E('a', 5)]]), S(3, [[E('a', 5), E('b', 6), E('d', 8)]])), Array(2).fill('p10 | b6+d8/a5'));
+  const past = S(2, [[E('a', 5), E('b', 6)]]); past.history[0].days[0].entries.push(E('q', 4)); past.history[0].spent = 14; past.history[0].endingBalance = 86; past.current.carriedIn = 86;
+  const m1 = w.mergeStates(base, past, S(3, [[E('a', 5), E('b', 6), E('d', 8)]]));
+  eq('merge moves the money with an expense added to a finished cycle', [seen(m1), m1.history[0].spent, m1.history[0].endingBalance, m1.current.carriedIn], ['p10+q4 | a5+b6+d8/', 14, 86, 86]);
+  const next = S(2, [[], []]); next.monthNum = 3; next.current = { ...next.current, startDate:'2027-01-01', endDate:'2027-02-01', carriedIn:1079, days:[{ date:'2027-01-01', entries:[] }] };
+  next.history.unshift({ label:'Cycle 2', startDate:'2026-12-01', numDays:31, income:1000, carriedIn:90, spent:11, endingBalance:1079, days:[{ date:'2026-12-01', entries:[E('a', 5), E('b', 6)] }] });
+  const m2 = w.mergeStates(base, next, S(3, [[E('a', 5), E('b', 6)], [E('late', 20)]]));
+  eq('merge puts a late expense in the cycle the other device closed', [m2.monthNum, m2.history[0].spent, m2.history[0].endingBalance, m2.current.carriedIn, m2.history[0].days.map(d => d.date)], [3, 31, 1059, 1059, ['2026-12-01', '2026-12-02']]);
+  const one = w.mergeStates(base, S(2, [[E('a', 5), E('b', 6)]], { debts:[{ id:1, name:'x' }] }), S(3, [[E('a', 5), E('b', 6)]], { debts:[{ id:2, name:'y' }], goal:{ name:'Raya', amt:5 } }));
+  eq('merge keeps debts and the goal from both', [one.debts.map(d => d.id).sort(), one.goal], [[1, 2], { name:'Raya', amt:5 }]);
+  const s1 = w.stamp(), s2 = w.stamp();
+  eq('two saves never share a stamp', s1 === s2, false);
+
   const h = document.createElement('h2');
   h.className = failed ? 'fail' : 'pass';
   h.textContent = failed ? failed + ' failed' : 'All passed';
