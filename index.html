@@ -160,7 +160,6 @@
     border:1px solid var(--line); color:var(--accent); box-shadow:none;
   }
   .hdr-btn + .arrow{margin-left:10px !important;}
-  #addDayBtn{display:none;}
   .month-title{font-weight:700; font-size:16px;}
   .modal-overlay{
     position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center;
@@ -510,6 +509,7 @@
   .df-body{padding:0 16px 12px;}
   .df-acts{display:flex; align-items:center; gap:8px;}
   .df-acts .add-day{flex:1;}
+  .plan-note{margin:8px 0 14px;}
   .dp-head{display:flex; justify-content:flex-start; padding:4px 0 4px;}
   .add-day{width:100%; margin-top:4px; background:transparent; color:var(--muted); border:1px dashed var(--line); border-radius:12px;}
 
@@ -723,7 +723,6 @@
   .entry-item .ename[role=button]{min-height:44px; display:flex; flex-direction:column; justify-content:center;}
   .del, .del-x, .paybtn{display:inline-grid; place-items:center;}
   .del svg.i, .del-x svg.i, .paybtn svg.i{width:16px; height:16px;}
-  .hdr-btn.hdr-text{width:auto; height:32px; padding:0 12px; border-radius:20px; font-size:13px; font-weight:600; white-space:nowrap;}
   /* amounts and their buttons never wrap under the label */
   .entry-item > span:last-child:not(:first-child):not(.ename){flex-shrink:0; white-space:nowrap; display:flex; align-items:center; gap:2px;}
   .sub, .hero-sub, .afford{text-wrap:pretty;}
@@ -764,11 +763,13 @@
   .heat.over{background:var(--warn-soft); color:var(--warn);}
   .heat.over::after{content:""; position:absolute; bottom:5px; width:4px; height:4px; border-radius:50%; background:currentColor;}
   .heat.future{background:none; color:var(--muted); box-shadow:inset 0 0 0 1px var(--line);}
+  .heat.plan{background:none; color:var(--ink); box-shadow:inset 0 0 0 1.5px var(--muted);}
+  .heat.plan::after{content:""; position:absolute; bottom:5px; width:4px; height:4px; border-radius:50%; background:currentColor;}
   .heat.today{box-shadow:inset 0 0 0 2px var(--accent);}
   .heat.today:not(.over){background:none; color:var(--ink);}
   .heat-legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:14px;}
   .heat-legend i.heat{display:inline-block; width:12px; height:12px; margin-right:5px; vertical-align:-1px;}
-  .heat-legend i.heat.over::after{display:none;}
+  .heat-legend i.heat::after{display:none;}
   .entry-item[data-key]{-webkit-user-select:none; user-select:none; -webkit-touch-callout:none;}
   .list-row.danger{color:var(--warn);}
   .entry-item[data-key], .swipe-list .debt-item{touch-action:pan-y; position:relative; transition:transform .2s ease;}
@@ -971,7 +972,7 @@
     <div id="todayBox"></div>
 
     <details class="week-block top-section" id="monthAccordion">
-      <summary><span id="monthAccLabel"></span><button class="hdr-btn hdr-text" id="addDayBtn">Log a future day</button><span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
+      <summary><span id="monthAccLabel"></span><span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div class="week-days"><div id="days"></div></div>
     </details>
   </section>
@@ -996,7 +997,7 @@
     <div class="card" id="heatCard" data-hview="cal" hidden>
       <div class="month-title card-title">This cycle, day by day</div>
       <div class="heat-grid" id="heatGrid"></div>
-      <div class="heat-legend"><span><i class="heat l2"></i>Under budget</span><span><i class="heat over"></i>Over budget</span><span><i class="heat future"></i>To come</span></div>
+      <div class="heat-legend"><span><i class="heat l2"></i>Under budget</span><span><i class="heat over"></i>Over budget</span><span id="comeKey"><i class="heat future"></i>To come</span><span id="planKey" hidden><i class="heat plan"></i>Planned</span></div>
     </div>
     <div class="card" id="dayChartCard" data-hview="daily" hidden>
       <div class="month-title card-title dc-head"><span>Spending per day</span><span class="dc-read" id="dcRead" aria-hidden="true"></span></div>
@@ -1410,6 +1411,8 @@ function catLine(c, amt, pct, extra){
   return `${catTile(c)}<span class="cat-main"><span class="cat-top"><span>${esc(c)}</span><b>${fmt(amt)}</b></span>
     <span class="cat-track"><i style="background:${catColor(c)}; width:${pct}%"></i></span><span class="cat-meta"><span>${pct}%</span>${extra || ''}</span></span>`;
 }
+// the days that have come: a later day holds only planned expenses
+function soFar(days){ const t = todayStr(); return days.filter(d => d.date <= t); }
 function dayTotalOf(d){ return d.entries.reduce((s, e) => s + e.amt, 0); }
 // [category, amount] of some days, biggest first
 function catTotalsOf(days){
@@ -2503,7 +2506,8 @@ $('#confirmNewMonth').addEventListener('click', async ()=>{
 
   if(cur().startDate && nmDate <= cur().startDate){ fieldErr('#nmDate', 'Cycle ' + state.monthNum + ' began on ' + formatDateMY(cur().startDate) + '. Pick a later day.', false); return; }
   const late = lateDays(nmDate), moved = late.reduce((s, d) => s + dayTotalOf(d), 0);
-  if(late.length && nmEndDate <= todayStr()){ fieldErr('#nmEndDate', 'Pick a day after today'); return; }
+  const lastLate = late.length ? late[late.length - 1].date : '';
+  if(nmEndDate <= lastLate){ fieldErr('#nmEndDate', 'You have an expense on ' + formatDateMY(lastLate) + '. Pick a later day, or move it first.'); return; }
 
   const leftover = monthBalance(cur()) + moved;
   const keep = carriedSavings(leftover, cur());
@@ -2679,14 +2683,14 @@ function openSheet(dateStr, j, past){
   sheetEdit = editing ? { date: sheetDate, j, entry: editing } : null;
   const usable = c => catNames().includes(c) ? c : null; // never start on a category that was removed
   sheetCat = editing ? editing.cat : (usable(likelyCat(allEntries(), sheetDate === t ? masaNow() : state.lastMasa, t)) || usable(state.lastCat) || CATEGORIES[0]);
-  sheetMasa = editing ? (editing.masa || '-') : sheetDate === t ? masaNow() : (state.lastMasa || '-');
+  sheetMasa = editing ? (editing.masa || '-') : sheetDate === t ? masaNow() : sheetDate > t ? '-' : (state.lastMasa || '-');
   sheetForOther = false; sheetSplit = 1;
   $('#sDay').hidden = !!editing || !!past || !(sheetDate === t && dayById(addDaysStr(t, -1)));
   $('#sDay').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.day === '0'));
-  // editing can move an entry to any day of this cycle up to today
+  // editing can move an entry to any day of its cycle; a later one makes it planned
   const m = cur();
   $('#sDate').hidden = !editing;
-  if(editing){ const last = past ? lastDayOf(past) : addDaysStr(m.endDate, -1); $('#sDate').value = sheetDate; $('#sDate').min = (past || m).startDate; $('#sDate').max = last < t ? last : t; }
+  if(editing){ $('#sDate').value = sheetDate; $('#sDate').min = (past || m).startDate; $('#sDate').max = past ? lastDayOf(past) : addDaysStr(m.endDate, -1); }
   $('#sheetTitle').textContent = editing ? 'Edit expense' : sheetDate === t ? 'Add expense' : 'Add to ' + formatDateMY(sheetDate);
   sheetParts = []; quickKey = null; pickedName = '';
   sheetCents = editing ? String(Math.round(editing.amt * 100)) : ''; $('#sNote').value = editing ? (editing.item || '') : '';
@@ -2694,8 +2698,9 @@ function openSheet(dateStr, j, past){
   // a note being edited stays in view; the paid-for-someone switch is only for new expenses
   $('#sMore').hidden = !(editing && editing.item); $('#sMoreToggle').setAttribute('aria-expanded', String(!$('#sMore').hidden)); $('#sPad').hidden = false;
   $('#sForOther').setAttribute('aria-checked', 'false');
-  $('#sForOther').closest('.switch-row').hidden = !!editing || !!past;
-  $('#sSplitRow').hidden = !!editing || !!past; showSplit();
+  const noOwe = !!editing || !!past || sheetDate > t; // nothing is owed for what is not bought yet
+  $('#sForOther').closest('.switch-row').hidden = noOwe;
+  $('#sSplitRow').hidden = noOwe; showSplit();
   $('#sDelete').hidden = !editing;
   renderSheetChoices();
   raiseSheet($('#sheet'));
@@ -2935,7 +2940,7 @@ let limitCat = null;
 function openLimit(c){
   limitCat = c;
   const m = cur(), t = (m.categoryTargets || {})[c] || 0;
-  const used = m.days.reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
+  const used = soFar(m.days).reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
   $('#limitInfo').innerHTML = `${catTile(c)}<span>Spent this cycle: <b>${fmt(used)}</b></span>`;
   $('#limitAmt').value = moneyStr(t);
   $('#limitRemove').hidden = !t;
@@ -3038,7 +3043,7 @@ function renderMoneyNav(){
   const owe = debts.filter(d => d.dir === 'owe').reduce((s,d)=> s + debtBaki(d), 0);
   const recurs = state.recurring || [], m = cur(), inc = m.extraIncome || [], tg = m.categoryTargets || {};
   const limited = catNames().filter(c => tg[c] > 0);
-  const spentOn = c => m.days.reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
+  const spentOn = c => soFar(m.days).reduce((s,d)=> s + d.entries.filter(e => (e.cat || e.name || 'Other') === c).reduce((a,e)=> a + e.amt, 0), 0);
   const over = limited.filter(c => spentOn(c) > tg[c]).length, close = limited.filter(c => spentOn(c) <= tg[c] && spentOn(c) >= tg[c] * 0.8).length;
   const row = (list, icon, title, sub, val, cls, ring) => `<button class="list-row nav-row" data-list="${list}"><span class="ico${ring == null ? '' : ' goal-ico'}" aria-hidden="true">${ring == null ? '' : `<svg class="mini" viewBox="0 0 36 36"><circle cx="18" cy="18" r="16"/>${ring > 0 ? `<circle class="on" cx="18" cy="18" r="16" pathLength="100" stroke-dasharray="${ring} 100"/>` : ''}</svg>`}<svg class="i"><use href="#${icon}"/></svg></span><span class="nr-main">${title}<span class="sub${cls ? ' ' + cls : ''}">${sub}</span></span>${val ? `<span class="nr-val">${val}</span>` : ''}<svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>`;
   const g = state.goal, gp = g && goalPlan(g, savedNow(), m.endDate, 0);
@@ -3231,7 +3236,6 @@ function saveEdit(amt){
   const from = dayById(date), entry = from && from.entries.find(e => e.id === sheetEdit.entry.id), nd = $('#sDate').value || date, to = dayById(nd);
   // another device's copy came in while this was open: the expense on screen is no longer the saved one
   if(!entry){ closeSheet(); toast('This expense was updated on another device. Open it again to edit.'); return; }
-  if(nd > todayStr() && nd !== date){ toast('Pick a day up to today'); return; } // iOS lets you pick past the field's max
   if(!to){ toast('Pick a day inside this cycle'); return; }
   const before = Object.assign({}, entry);
   Object.assign(entry, { cat: sheetCat, masa: sheetMasa, item: $('#sNote').value.trim(), amt });
@@ -3401,12 +3405,6 @@ function delEntry(dateStr, entryIdx, row){
     saveState(); render();
   });
 }
-// the last future day shown early via "+": the only one that can be hidden again
-function lastRevealedFuture(m){
-  const t = todayStr();
-  const fut = m.days.filter(d=>d.date > t).sort((a,b)=> a.date < b.date ? -1 : 1).slice(0, m.manualExtra||0);
-  return fut.length ? fut[fut.length-1].date : null;
-}
 // a day belongs to the cycle's calendar, so it is cleared rather than removed
 async function delWholeDay(dateStr){
   const day = dayById(dateStr);
@@ -3417,13 +3415,13 @@ async function delWholeDay(dateStr){
     if(!ok) return;
   }
   // a sync may have replaced everything while the question was up: clear what was asked about, where it is now
-  const now = dayById(dateStr), m = cur(); if(!now) return;
-  const hide = dateStr === lastRevealedFuture(m);
+  const now = dayById(dateStr); if(!now) return;
   now.entries.forEach(e => { if(shown.has(e.id)) dropOwed(e, dateStr); });
   now.entries = now.entries.filter(e => !shown.has(e.id));
-  if(hide) m.manualExtra = Math.max((m.manualExtra||0) - 1, 0);
   saveState(); render();
 }
+
+function clearDayBtn(date){ return `<button class="del-x" data-delwholeday="${date}" title="Clear this day" aria-label="Clear this day"><svg class="i"><use href="#i-bin"/></svg></button>`; }
 
 let openWeeks = {}, openDays = {};
 // each past day's badge and body, kept by render() for the day sheet
@@ -3466,15 +3464,12 @@ function render(){
   const weekTotals = {}; // mondayKey -> sum of day totals
   const weekBills = {}; // mondayKey -> bills that logged themselves that week
   const weekDayCount = {}; // mondayKey -> number of days contributing
-  // split into days that have arrived, vs future ones manually revealed on request
+  // days that have arrived; an expense on a later one is planned: not spent yet, but its money is spoken for
   const todayS = todayStr();
   const sortedDays = m.days.slice().sort((a,b)=> a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
   const withinCutoff = sortedDays.filter(d=> d.date <= todayS);
   const future = sortedDays.filter(d=> d.date > todayS);
-  const manualExtra = Math.min(m.manualExtra||0, future.length);
-  if(manualExtra !== (m.manualExtra||0)) m.manualExtra = manualExtra;
-  const visibleFuture = future.slice(0, manualExtra);
-  const visibleDays = withinCutoff.concat(visibleFuture);
+  const planned = future.reduce((sum, d) => sum + dayTotalOf(d), 0);
 
   const billsHeld = autoHeld(state.recurring, m), billsPending = autoPending(state.recurring, m);
   const availForTarget = totalAvailable(m) - plannedReserve(m) - billsHeld;
@@ -3482,9 +3477,8 @@ function render(){
   let carryAllowance = 0; // rolls forward: saved yesterday = more today, overspent yesterday = less today
   let todayLeft = null;   // today's budget (base + carry) minus what's logged today
   let todayCarry = 0;     // the part of today's budget that earlier days left behind
-  const lastFuture = visibleFuture.length ? visibleFuture[visibleFuture.length-1].date : null;
 
-  visibleDays.forEach(day=>{
+  withinCutoff.forEach(day=>{
     const dayTotal = day.entries.reduce((s,e)=>s+e.amt,0);
     totalSpent += dayTotal;
     carryAllowance -= movedOn(m, day.date); // moved to savings: no longer there to spend
@@ -3501,9 +3495,7 @@ function render(){
 
     const isToday = dateStr === todayS;
     if(isToday){ todayLeft = dayBudget - dayTotal; todayCarry = carryIn; }
-    const canHide = dateStr === lastFuture;
-    const dayX = (canHide || day.entries.length)
-      ? `<button class="del-x" data-delwholeday="${dateStr}" title="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}" aria-label="${canHide && !day.entries.length ? 'Hide this day' : 'Clear this day'}"><svg class="i"><use href="#${canHide && !day.entries.length ? 'i-x' : 'i-bin'}"/></svg></button>` : '';
+    const dayX = day.entries.length ? clearDayBtn(dateStr) : '';
     const badge = `<span class="day-badge${isOver ? ' over' : ''}" title="Daily budget ${fmt(idealPerDayTarget)}${Math.abs(carryIn) >= 0.005 ? (carryIn > 0 ? ' plus ' + fmt(carryIn) + ' saved on earlier days' : ' minus ' + fmt(-carryIn) + ' overspent earlier') : ''}">${isToday ? fmt(dayTotal) + ' spent · ' + (dayBudget - dayTotal >= 0 ? fmt(dayBudget - dayTotal) + ' left' : fmt(dayTotal - dayBudget) + ' over') : fmt(dayTotal) + ' of ' + fmt(Math.max(dayBudget, 0))}</span>`;
     // today's card keeps its newest expense; the sheet (and every other day) gets them all
     const entriesOf = todayFull => `<div class="entry-list">
@@ -3516,7 +3508,7 @@ function render(){
         </div>`;
     const entriesHtml = entriesOf(false);
     const n = day.entries.length;
-    // a past (or revealed future) day is one row until it is opened: date, what was bought, its badge
+    // a past day is one row until it is opened: date, what was bought, its badge
     dayBodies[dateStr] = { title: isToday ? 'Today' : dateLabel, html: `<div class="dp-head">${badge}</div>${entriesOf(true)}${n && state.swipeTipDone !== 2 ? '<div class="swipe-tip">Swipe right to delete, left to log again today. Hold for more</div>' : ''}<div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${dateStr}">+ Add expense</button>${dayX}</div>` };
     const foldHtml = `
       <details class="card day-fold" data-day="${dateStr}"${openDays[dateStr] ? ' open' : ''}>
@@ -3545,10 +3537,12 @@ function render(){
     if(isToday) todayHtml = cardHtml; else weekCards[wk].push(cardHtml);
   });
 
-  // revealing the next day lives as a small + in the month header, not as a
-  // full-width block in the middle of the list
-  const addDayBtn = document.getElementById('addDayBtn');
-  if(addDayBtn) addDayBtn.style.display = (visibleFuture.length < future.length) ? 'flex' : 'none';
+  future.forEach(d => {
+    const n = d.entries.length;
+    dayBodies[d.date] = { title: formatDateMY(d.date), html: (n ? `<div class="dp-head"><span class="day-badge">${fmt(dayTotalOf(d))} planned</span></div><div class="entry-list">${d.entries.map((e, j) => entryRow(d.date, j, e, e.cat)).join('')}</div>` : '')
+      + `<p class="sub plan-note">${n ? 'Already taken off what you can spend until payday. It counts as spent on the day.' : 'Know you will spend on this day? Add it now and it comes off what you can spend until payday.'}</p>
+      <div class="df-acts"><button class="btn-ghost btn-sm add-day" data-addfor="${d.date}">+ Add expense</button>${n ? clearDayBtn(d.date) : ''}</div>` };
+  });
 
   weekOrder.forEach((wk, idx)=>{
     if(!weekCards[wk].length) return; // a week whose only shown day is today
@@ -3590,7 +3584,7 @@ function render(){
 
   const avail = totalAvailable(m);
   const balance = avail - totalSpent;
-  const spendableBalance = balance - reserved(m) - billsPending;
+  const spendableBalance = balance - reserved(m) - billsPending - planned;
   const daysLogged = m.startDate ? withinCutoff.length : m.days.length;
   const daysLeft = Math.max(m.numDays - daysLogged, 0);
   const idealPerDay = idealPerDayTarget;
@@ -3648,7 +3642,7 @@ function render(){
   // category breakdown (all entries logged so far this month)
   const catTotals = {};
   let catGrand = 0;
-  m.days.forEach(d=> d.entries.forEach(e=>{
+  withinCutoff.forEach(d=> d.entries.forEach(e=>{
     const c = e.cat || e.name || 'Other';
     catTotals[c] = (catTotals[c]||0) + e.amt;
     catGrand += e.amt;
@@ -3749,9 +3743,9 @@ function render(){
   const carryLine = Math.abs(todayCarry) < 0.005 ? ''
     : todayCarry > 0 ? `, plus <b>${fmt(todayCarry)}</b> saved on earlier days` : `, minus <b>${fmt(-todayCarry)}</b> overspent earlier`;
   // a late instalment comes before saving: no offer while anything is overdue
-  const billsSoon = dueBeforePayday(state.debts, todayS, m.endDate) + recurBeforePayday((state.recurring || []).filter(r => !autoDue(r, m)), m.days, m.startDate, todayS, m.endDate);
+  const billsSoon = dueBeforePayday(state.debts, todayS, m.endDate) + recurBeforePayday((state.recurring || []).filter(r => !autoDue(r, m)), m.days, m.startDate, todayS, m.endDate) + planned;
   const offer = todayLeft === null || anyOverdue() ? 0 : surplusOffer(todayCarry - billsSoon, idealPerDay);
-  const offerHtml = offer ? `<button class="hero-act soft" id="moveSurplus" data-amt="${offer}" aria-label="Move ${fmt(offer)} to savings. ${billsSoon > 0 ? 'Leaves ' + fmt(billsSoon) + ' for bills.' : 'Kept out of daily spending.'} Undo anytime."><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button>` : '';
+  const offerHtml = offer ? `<button class="hero-act soft" id="moveSurplus" data-amt="${offer}" aria-label="Move ${fmt(offer)} to savings. ${billsSoon > 0 ? 'Leaves ' + fmt(billsSoon) + ' for what is still to pay.' : 'Kept out of daily spending.'} Undo anytime."><svg class="i"><use href="#i-down"/></svg>Move ${fmt(offer)} to savings</button>` : '';
   const hero = todayLeft === null ? null
     : heroMode(todayLeft, todayCarry, idealPerDay, budgetCtx.days) === 'perday' ? `
     <div class="hero-label">You can spend, every day until payday</div>
@@ -3788,7 +3782,8 @@ function render(){
       stat('Left until payday', fmt(spendableBalance), spendableBalance >= 0 ? '' : 'neg'),
       stat('A day until payday', budgetCtx.days > 0 ? fmt(perDay) : '—', perDay >= 0 ? '' : 'neg'),
       stat('Starting daily budget', fmt(idealPerDay)),
-      billsPending > 0 && stat('Set aside for bills to come', fmt(billsPending))])
+      billsPending > 0 && stat('Set aside for bills to come', fmt(billsPending)),
+      planned > 0 && stat('Planned for later days', fmt(planned))])
     + statGroup('Savings', [
       reserve > 0 && stat('Saved in total', fmt(reserve), 'pos'),
       m.savingsTarget > 0 && stat('Set aside this cycle', fmt(m.savingsTarget)),
@@ -3926,7 +3921,7 @@ function nameTotalsOf(days){
   return [...by.values()].sort((a, b) => b.amt - a.amt);
 }
 function renderCategoryCard(){
-  const days = cur().days, prev = state.history[0] && state.history[0].days, cats = catTotalsOf(days), all = cats.reduce((s, x) => s + x[1], 0);
+  const days = soFar(cur().days), prev = state.history[0] && state.history[0].days, cats = catTotalsOf(days), all = cats.reduce((s, x) => s + x[1], 0);
   // spending more than last cycle is information, not a fault; spending less is the good news
   const vs = (now, then) => { const d = now - then; return Math.abs(d) < 0.005 ? '' : `<span${d > 0 ? '' : ' class="less"'}>${fmt(Math.abs(d))} ${d > 0 ? 'more' : 'less'} than last</span>`; };
   const tab = (by, label) => `<button type="button" data-by="${by}" aria-pressed="${catBy === by}">${label}</button>`;
@@ -4265,14 +4260,14 @@ function entryRow(date, j, e, first){
 let catOpen = null;
 function openCat(key, by){
   catOpen = { key, by: by || 'cat' }; renderCat();
-  const g = by === 'name' && nameTotalsOf(cur().days).find(x => x.key === key);
+  const g = by === 'name' && nameTotalsOf(soFar(cur().days)).find(x => x.key === key);
   openForm('catPanel', by !== 'name' ? key : key ? (g ? g.name : key) : 'Without a note');
 }
 function renderCat(){
   if(!catOpen) return;
   const rows = [], { key, by } = catOpen, of = e => by === 'name' ? (e.item || '').trim().toLowerCase() : e.cat || e.name || 'Other';
   let all = 0;
-  cur().days.forEach(d => d.entries.forEach((e, j) => { all += e.amt; if(of(e) === key) rows.push({ d: d.date, j, e }); }));
+  soFar(cur().days).forEach(d => d.entries.forEach((e, j) => { all += e.amt; if(of(e) === key) rows.push({ d: d.date, j, e }); }));
   rows.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.j - a.j);
   const sum = rows.reduce((s, x) => s + x.e.amt, 0);
   $('#catPanel').innerHTML = `<div class="dd-num"><small>RM</small>${bare(sum)}</div>`
@@ -4366,17 +4361,17 @@ function renderStreakAndRecap(streak){
 function renderHistHead(){
   const m = cur(), today = todayStr(), hh = $('#histHead'), view = $('section[data-screen="history"]').dataset.view;
   hh.hidden = !m.startDate || !m.days.length; if(hh.hidden) return;
-  const past = m.days.filter(d => d.date <= today), gone = past.length, ended = m.endDate && today >= m.endDate;
-  const spent = m.days.reduce((s, d) => s + dayTotalOf(d), 0), name = 'Cycle ' + state.monthNum;
+  const past = soFar(m.days), gone = past.length, ended = m.endDate && today >= m.endDate;
+  const spent = past.reduce((s, d) => s + dayTotalOf(d), 0), name = 'Cycle ' + state.monthNum;
   const show = (label, n, sub, word) => `<div class="hero-label">${label}</div><div class="hero-num${bare(n).length > 7 ? ' long' : ''}"><small>RM</small><span data-n="${n}">${bare(n)}</span>${word || ''}</div><div class="hero-sub">${sub}</div>`;
   const total = () => show(name + (ended ? '' : ' so far'), spent, `${ended ? m.days.length + ' days' : 'Day ' + gone + ' of ' + m.days.length}${gone ? ` · <b>${fmt(spent / gone)}</b> a day on average` : ''}`);
-  const cats = catTotalsOf(m.days), h = state.history[0];
+  const cats = catTotalsOf(past), h = state.history[0];
   const own = past.reduce((s, d) => s + daySpend(d.entries), 0), avg = own / (gone || 1), base = budgetCtx.base;
   // bills that log themselves have their own money, so the average leaves them out like the budget does
   if(view === 'daily' && own > 0) hh.innerHTML = show('A day on average' + (spent - own > 0.005 ? ', without automatic bills' : ''), avg,
     base > 0 ? `<b>${fmt(Math.abs(base - avg))}</b> ${avg <= base ? 'under' : 'over'} your daily budget` : `over ${gone} day${gone === 1 ? '' : 's'}`);
-  else if(view === 'cat' && catBy === 'name' && nameTotalsOf(m.days).some(g => g.key)){
-    const g = nameTotalsOf(m.days).find(x => x.key);
+  else if(view === 'cat' && catBy === 'name' && nameTotalsOf(past).some(g => g.key)){
+    const g = nameTotalsOf(past).find(x => x.key);
     hh.innerHTML = show('Most on ' + esc(g.name), g.amt, `<b>${times(g.n)}</b> · ${fmt(g.amt / g.n)} each on average`);
   }
   else if(view === 'cat' && cats.length){
@@ -4454,9 +4449,10 @@ function renderHeat(){
   m.days.forEach(d => {
     const spent = d.entries.reduce((s,e)=> s + e.amt, 0);
     const lvl = d.date > today ? 'future' : heatLevel(daySpend(d.entries), budgetCtx.base);
-    cells.push(`<button type="button" class="heat ${lvl}${d.date === today ? ' today' : ''}" data-heat="${d.date}" data-spent="${spent}" aria-label="${formatDateMY(d.date)}: ${lvl === 'future' ? 'still to come' : fmt(spent) + ' of ' + fmt(budgetCtx.base + autoSpent(d.entries)) + (lvl === 'over' ? ', over budget' : lvl === 'none' ? ', nothing spent' : ', within budget')}">${Number(d.date.slice(8))}</button>`);
+    cells.push(`<button type="button" class="heat ${lvl}${lvl === 'future' && spent ? ' plan' : ''}${d.date === today ? ' today' : ''}" data-heat="${d.date}" data-spent="${spent}" aria-label="${formatDateMY(d.date)}: ${lvl === 'future' ? (spent ? fmt(spent) + ' planned' : 'still to come') : fmt(spent) + ' of ' + fmt(budgetCtx.base + autoSpent(d.entries)) + (lvl === 'over' ? ', over budget' : lvl === 'none' ? ', nothing spent' : ', within budget')}">${Number(d.date.slice(8))}</button>`);
   });
   $('#heatGrid').innerHTML = ['M','T','W','T','F','S','S'].map(x => `<span class="heat-dow">${x}</span>`).join('') + cells.join('');
+  $('#comeKey').hidden = m.days.some(d => d.date > today && d.entries.length); $('#planKey').hidden = !$('#comeKey').hidden; // one or the other, so the key stays on one line
   renderDayChart(m, today);
 }
 // one bar per day of the cycle, coloured by the day's biggest category; the dashed line is the starting daily budget
@@ -4488,7 +4484,7 @@ function renderDayChart(m, today){
     return { date: d.date, total: d.entries.reduce((s,e)=> s + e.amt, 0), cat: top ? top[0] : null };
   });
   chartRows = rows.filter(r => r.date <= today); clearScrub();
-  const max = Math.max(base, ...rows.map(r => r.total), 1);
+  const max = Math.max(base, ...chartRows.map(r => r.total), 1);
   $('#dayChart').innerHTML = rows.map(r => r.date > today ? '<span class="bar future" style="height:2px"></span>'
       : r.total <= 0 ? '<span class="bar zero" style="height:2px"></span>'
       : `<span class="bar" style="height:${Math.max(r.total / max * 100, 3).toFixed(1)}%; background:${catColor(r.cat)}"></span>`).join('')
@@ -4508,7 +4504,6 @@ function renderDayChart(m, today){
 $('#topDays').addEventListener('click', e => { const b = e.target.closest('[data-topday]'); if(b) openDay(b.dataset.topday, true); });
 $('#heatGrid').addEventListener('click', e=>{
   const b = e.target.closest('[data-heat]'); if(!b) return;
-  if(b.dataset.heat > todayStr()){ toast(formatDateMY(b.dataset.heat) + ' is still to come'); return; }
   if(b.dataset.heat === todayStr()){ showTab('today'); requestAnimationFrame(()=> jumpToDay(b.dataset.heat)); }
   else openDay(b.dataset.heat);
 });
@@ -5071,14 +5066,6 @@ setTimeout(()=>{
   const sk = document.getElementById('skeleton');
   if(sk){ sk.classList.add('hide'); setTimeout(()=> sk.remove(), 300); }
 }, 150);
-
-document.getElementById('addDayBtn').addEventListener('click', (e)=>{
-  // inside <summary>, so stop the click from toggling the accordion shut
-  e.preventDefault(); e.stopPropagation();
-  const m = cur();
-  m.manualExtra = (m.manualExtra||0) + 1;
-  saveState(); render();
-});
 
 // a cycle without an end date isn't set up yet: a brand-new user gets the welcome card on
 // Today, anyone else lands on Settings to fix the dates

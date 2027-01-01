@@ -217,6 +217,9 @@ document.getElementById('app').addEventListener('load', ()=>{
   const wk = w.weekSummary(rows, '2026-11-16');
   eq('weekSummary total, top category and count', [wk.total, wk.topCat, wk.count], [72, 'Transport', 6]);
 
+  // an expense on a later day is planned, not spent yet
+  eq('soFar leaves later days out', w.soFar([-1, 0, 1].map(n => ({ date: w.addDaysStr(w.todayStr(), n) }))).length, 2);
+
   // heatmap steps against a RM75 day
   eq('heatLevel steps', [0, 20, 60, 90].map(v => w.heatLevel(v, 75)), ['none', 'l1', 'l2', 'over']);
 
