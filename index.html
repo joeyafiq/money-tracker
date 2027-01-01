@@ -280,11 +280,11 @@
   select{width:100%; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink);}
   .del:active, .ename:active{background:var(--line);}
   .eamt{font-weight:600; margin-right:4px;}
-  .entry-item.fresh{animation:fadeInEntry .3s ease;}
+  .entry-item.fresh{animation:riseIn .45s .15s cubic-bezier(.16,1,.3,1) backwards;}
   #toast{position:fixed; left:50%; transform:translate(-50%, 20px); bottom:calc(76px + env(safe-area-inset-bottom,0px) + var(--hide-b, 0px));
     background:var(--ink); color:var(--bg); border-radius:12px; padding:10px 14px; font-size:13px; font-weight:600;
     display:flex; align-items:center; gap:12px; width:max-content; max-width:calc(100% - 28px); box-shadow:0 6px 20px rgba(0,0,0,.3);
-    opacity:0; pointer-events:none; transition:opacity .2s, transform .2s; z-index:150;}
+    opacity:0; pointer-events:none; transition:opacity .2s, transform .35s cubic-bezier(.16,1,.3,1); z-index:150;}
   /* over the expense sheet it moves to the top, or it would cover the keys and Save */
   html:has(#sheet.show) #toast{max-width:calc(100% - 128px); bottom:auto; top:calc(14px + env(safe-area-inset-top,0px) + var(--hide-t, 0px));}
   #toast.show{opacity:1; transform:translate(-50%, 0); pointer-events:auto;}
@@ -390,12 +390,16 @@
   #summaryCard .eye{position:absolute; top:12px; right:12px; color:var(--muted); background:none;}
   #summaryCard .slab .hero-label{padding-right:34px;}
   .hero-label{font-size:13px; color:var(--muted); font-weight:500;}
-  .hero-num{font-size:56px; font-weight:800; letter-spacing:-.04em; line-height:1; margin:6px 0 8px; color:var(--ink);}
+  .hero-num{position:relative; font-size:56px; font-weight:800; letter-spacing:-.04em; line-height:1; margin:6px 0 8px; color:var(--ink);}
   .hero-num small{font-size:24px; font-weight:600; letter-spacing:0; color:var(--muted); margin-right:5px;}
   .hero-num.neg{color:var(--warn);}
   /* the eye: the screen cross-fades and the big figure blurs from digits to dots and back */
   html.hiding .hero-val{display:inline-block; view-transition-name:hero-val;}
   html.hiding::view-transition-group(*), html.hiding::view-transition-old(root), html.hiding::view-transition-new(root){animation-duration:.35s;}
+  /* what a change took off (or gave back) floats up beside the figure while it counts */
+  .hero-delta{position:absolute; right:0; top:14px; font-size:17px; font-style:normal; letter-spacing:0; color:var(--ink); pointer-events:none; animation:floatUp 1.5s .25s cubic-bezier(.16,1,.3,1) both;}
+  .hero-delta::before{content:attr(data-d);} .hero-delta.up{color:var(--good);}
+  @keyframes floatUp{0%{opacity:0; transform:translateY(16px);} 25%,60%{opacity:1; transform:none;} 100%{opacity:0; transform:translateY(-14px);}}
   html.hiding::view-transition-old(hero-val){animation:amtOut .35s ease both;}
   html.hiding::view-transition-new(hero-val){animation:amtOut .35s ease reverse both;}
   @keyframes amtOut{to{opacity:0; filter:blur(10px);}}
@@ -436,7 +440,7 @@
   @keyframes cardFlash{0%,40%{box-shadow:0 0 0 2px var(--accent);} 100%{box-shadow:0 0 0 2px transparent;}}
   .card.flash{animation:cardFlash 1.2s ease-out;}
   @keyframes segIn{from{transform:scaleX(0);}}
-  .cat-bar span.new{animation:segIn .4s cubic-bezier(.16,1,.3,1) both; transform-origin:left center;}
+  .cat-bar span.new{animation:segIn .5s .25s cubic-bezier(.16,1,.3,1) both; transform-origin:left center;}
   @media (prefers-reduced-motion: reduce){ .card.flash, .cat-bar span.new{animation:none;} }
   .empty-today{display:flex; align-items:center; justify-content:center; gap:8px;}
   .empty-today svg.i{width:20px; height:20px; color:var(--muted);}
@@ -591,7 +595,11 @@
   @keyframes popIn{from{opacity:0; transform:scale(.5);}}
   @keyframes riseIn{from{opacity:0; transform:translateY(10px);}}
   .enter .heat-grid .heat{animation:popIn .32s calc(var(--i,0) * 13ms) cubic-bezier(.16,1,.3,1) backwards;}
-  .enter .nav-row, .enter #topDays > *{animation:riseIn .36s calc(var(--i,0) * 35ms) cubic-bezier(.16,1,.3,1) backwards;}
+  .enter .nav-row, .enter #topDays > *, .enter .list-card, .enter #categoryCard > .cat-row, .enter #trendList > *, .enter .story-row, .enter #todayBox, .enter #dueList{animation:riseIn .36s calc(var(--i,0) * 35ms) cubic-bezier(.16,1,.3,1) backwards;}
+  .enter .chip-row > *{animation:chipIn .4s calc(.12s + var(--i,0) * 60ms) cubic-bezier(.16,1,.3,1) backwards;}
+  @keyframes chipIn{from{opacity:0; transform:translateX(18px);}}
+  /* real wins only: a few dots fly out of the check */
+  .spark{position:fixed; z-index:160; width:7px; height:7px; margin:-3.5px; border-radius:50%; pointer-events:none;}
   .enter .donut circle, .enter .goal-ico .on{animation:ringIn .8s cubic-bezier(.16,1,.3,1);}
   .enter .ms-bar .slide{animation:barRight .6s cubic-bezier(.16,1,.3,1); transform-origin:left;}
   .tab[aria-current] svg.i{animation:tabPop .35s cubic-bezier(.16,1,.3,1);}
@@ -2376,7 +2384,7 @@ function toggleDebtPaid(id){
     }
     toast(d.paid ? fmt(d.amt) + ' back in this cycle' : 'Marked as not paid back');
   }
-  if(d.paid) cheer(d.dir === 'owe' ? `<b>${esc(d.name)} cleared</b><br>${fmt(d.amt)} paid off` : `<b>${esc(d.name)} paid you back</b><br>${fmt(d.amt)}`);
+  if(d.paid) cheer(d.dir === 'owe' ? `<b>${esc(d.name)} cleared</b><br>${fmt(d.amt)} paid off` : `<b>${esc(d.name)} paid you back</b><br>${fmt(d.amt)}`, true);
   saveState(); render();
 }
 // paying early just means tapping Bayar before the due date, or more than once
@@ -2390,7 +2398,7 @@ function payInstalment(id){
   let amt = input ? parseFloat(input.value) : debtNext(d);
   if(!amt || amt <= 0) amt = debtNext(d);
   d.payments.push({ date: todayStr(), amt: Math.min(amt, left) });
-  if(debtIsPaid(d)){ d.paidDate = todayStr(); cheer(`<b>${esc(d.name)} cleared</b><br>${fmt(d.amt)} paid off`); }
+  if(debtIsPaid(d)){ d.paidDate = todayStr(); cheer(`<b>${esc(d.name)} cleared</b><br>${fmt(d.amt)} paid off`, true); }
   saveState(); render();
 }
 function paidText(d, amt){ return d.dir === 'owe' ? 'Paid ' + fmt(amt) + ' to ' + d.name : d.name + ' paid you ' + fmt(amt); }
@@ -2705,6 +2713,7 @@ function openSheet(dateStr, j, past){
   renderSheetChoices();
   raiseSheet($('#sheet'));
   $('#sheet').scrollTop = 0;
+  riseRows($('#sCats'));
 }
 // Android's Back (button or gesture) closes what is open instead of leaving the app. Chrome only; elsewhere nothing changes
 let backWatch = null;
@@ -3033,7 +3042,7 @@ function openForm(id, title){
   const fs = $('#fsheet'), up = fs.classList.contains('show'), now = up && fs.querySelector('.fs-panel:not([hidden])');
   fsBack = now && now.id !== id && now.classList.contains('fs-list') ? { id: now.id, title: $('#fsTitle').textContent } : up ? fsBack : null;
   showPanel(id, title);
-  if(!up) raiseSheet(fs);
+  if(!up){ raiseSheet(fs); riseRows($('#' + id)); }
 }
 function openList(id){ openForm(id, LIST_TITLE[id]); }
 $('#fsAdd').addEventListener('click', ()=>{ const p = $('#fsheet .fs-panel:not([hidden])'); if(p && LIST_ADD[p.id]) LIST_ADD[p.id](); });
@@ -3170,7 +3179,11 @@ function logEntry(entry, tick){
     date: target, paid:false, paidDate:null } : null;
   if(debt){ state.debts.push(debt); msg += ' · ' + fmt(owedBack) + ' to Owed to me'; }
   saveState();
-  const finish = ()=>{ $('#sSave').classList.remove('done'); closeSheet(); render(); };
+  const finish = ()=>{
+    $('#sSave').classList.remove('done'); closeSheet(); render();
+    const c = $(`#heatGrid [data-heat="${target}"]`); // logged from the calendar: its day pops
+    if(c && c.offsetWidth && !calm()) c.animate([{ transform:'none' }, { transform:'scale(1.25)' }, { transform:'none' }], { duration:450, delay:220, easing:'ease-in-out' });
+  };
   if(tick && !matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(finish, 260); else finish();
   // like delete, any money written can be taken back for a few seconds
   toast(msg, 'Undo', ()=>{
@@ -3377,6 +3390,7 @@ $('#sMasa').addEventListener('click', e=>{
 $('#sMoreToggle').addEventListener('click', ()=>{
   const open = $('#sMore').hidden;
   $('#sMore').hidden = !open;
+  if(open && !calm()) $('#sMore').animate([{ opacity:0, transform:'translateY(-8px)' }, { opacity:1, transform:'none' }], { duration:260, easing:EASE });
   $('#sMoreToggle').setAttribute('aria-expanded', open);
   showNote();
 });
@@ -3402,6 +3416,7 @@ function delEntry(dateStr, entryIdx, row){
     if(!d2) return;
     if(owed) owed.back();
     d2.entries.splice(Math.min(entryIdx, d2.entries.length), 0, gone);
+    freshKey = dateStr + '_' + d2.entries.indexOf(gone); // it comes back in
     saveState(); render();
   });
 }
@@ -3954,18 +3969,47 @@ var heroShown = null, debtPctShown = {}, countShown = {};
 function countHero(el, val, kind){
   const from = heroShown && heroShown.kind === kind ? heroShown.val : null;
   heroShown = { kind, val };
-  if(from != null && Math.abs(from - val) >= 0.005) el.closest('.slab').classList.add('beat');
-  countNum(el, from, val, n => fmt(Math.abs(n)).replace('RM', ''));
+  const d = from == null ? 0 : val - from, behind = $('#sheet').classList.contains('show') || !$('#scrim').hidden; // a sheet is still on its way down
+  if(Math.abs(d) >= 0.005){
+    el.closest('.slab').classList.add('beat');
+    if(!hideAmt && !calm() && bare(val).length < 7) el.parentElement.insertAdjacentHTML('beforeend', `<i class="hero-delta${d > 0 ? ' up' : ''}" aria-hidden="true" data-d="${d > 0 ? '+' : '−'}${bare(Math.abs(d))}"></i>`);
+  }
+  countNum(el, from, val, n => fmt(Math.abs(n)).replace('RM', ''), 600, behind ? 260 : 0);
 }
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, EASE = 'cubic-bezier(.16,1,.3,1)';
 // a screen that just opened (or History's next view) draws itself: figures count up, circles pop in, bars and rings fill
 var enterTimer = 0;
 function enterScreen(sec){
-  sec.querySelectorAll('.heat-grid, #moneyNav, #topDays').forEach(box => [...box.children].forEach((el, i) => el.style.setProperty('--i', i)));
+  sec.querySelectorAll('.heat-grid, #moneyNav, #topDays, #categoryCard, #trendList, .chip-row, .story-rows').forEach(box => [...box.children].forEach((el, i) => el.style.setProperty('--i', i)));
+  sec.querySelectorAll('.list-card').forEach((el, i) => el.style.setProperty('--i', i * 2));
   sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter');
   clearTimeout(enterTimer);
   enterTimer = setTimeout(()=> document.querySelectorAll('.enter').forEach(s => s.classList.remove('enter')), 1000);
   sec.querySelectorAll('[data-n]').forEach(el => countNum(el, 0, Number(el.dataset.n), bare, 650));
+}
+// a sheet that just came up: its rows follow one after the other, and their bars fill
+function riseRows(box){
+  if(calm()) return;
+  [...box.querySelectorAll('.entry-item, .debt-item, .cat-row, .cu-row, .stat-row, .dd-pay, .fg, .chip')].filter(el => el.offsetWidth).slice(0, 14).forEach((el, i) => {
+    const o = { duration:360, delay:60 + i * 24, easing:EASE, fill:'backwards' };
+    el.animate([{ opacity:0, transform:'translateY(14px)' }, { opacity:1, transform:'none' }], o);
+    const bar = el.querySelector('.debt-prog div'); if(bar) bar.animate([{ transform:'scaleX(0)', transformOrigin:'left' }, { transform:'none', transformOrigin:'left' }], { ...o, duration:600 });
+  });
+}
+// a debt cleared, money paid back, a streak milestone: dots fly out of the check, or of the sheet that is up
+function burst(){
+  if(calm()) return;
+  requestAnimationFrame(()=>{
+    const at = $('#fsheet').classList.contains('show') ? $('#fsTitle') : $('#cheer .cheer-check'), b = at.getBoundingClientRect(); if(!b.width) return;
+    const x = b.left + Math.min(b.width / 2, 60), y = b.top + b.height / 2;
+    for(let i = 0; i < 16; i++){
+      const s = document.createElement('i'), a = i / 16 * 2 * Math.PI, far = 50 + Math.random() * 60;
+      s.className = 'spark'; s.style.cssText = `left:${x}px; top:${y}px; background:var(--${i % 3 ? 'good' : 'ink'})`;
+      document.body.append(s);
+      s.animate([{ transform:'none', opacity:1 }, { transform:`translate(${Math.cos(a) * far}px, ${Math.sin(a) * far}px)`, opacity:1, offset:.5 }, { transform:`translate(${Math.cos(a) * far * 1.1}px, ${Math.sin(a) * far + 50}px) scale(.2)`, opacity:0 }],
+        { duration:900 + Math.random() * 300, easing:EASE, fill:'both' }).onfinish = ()=> s.remove();
+    }
+  });
 }
 // the chosen segment slides over from the last one; a chosen category's icon pops
 document.addEventListener('click', e => {
@@ -3985,6 +4029,7 @@ $('#summaryCard').addEventListener('click', e => {
 });
 // opening the app, or coming back to it after a while: today's figure counts up, the pace bar fills and the week lights up day by day
 function greetHero(){
+  const sec = $('section[data-screen="today"]'); if(!sec.hidden) enterScreen(sec);
   if(!calm()){
     document.querySelectorAll('#weekDots .dot').forEach((d, i) => d.animate([{ opacity:0, transform:'scale(.5)' }, { opacity:1, transform:'none' }], { duration:380, delay:i * 45, easing:EASE, fill:'backwards' }));
     const flame = $('#streak svg'); if(flame) flame.animate([{ transform:'none' }, { transform:'scale(1.3) rotate(-6deg)' }, { transform:'none' }], { duration:600, delay:350, easing:'ease-in-out' });
@@ -3994,17 +4039,17 @@ function greetHero(){
   if(bar){ bar.classList.remove('slide'); void bar.offsetWidth; bar.style.setProperty('--from', '0%'); bar.classList.add('slide'); }
 }
 // count a number on screen from what it showed to its new value; nothing on first show, with reduced motion or while amounts are hidden
-function countNum(el, from, val, show, dur = 450){
+function countNum(el, from, val, show, dur = 450, wait = 0){
   if(hideAmt || from == null || Math.abs(from - val) < 0.005 || calm()) return;
-  const t0 = performance.now(), whole = Math.abs(val - Math.round(val)) < 0.005; // no sen flashing by on the way to a whole amount
+  const t0 = performance.now() + wait, whole = Math.abs(val - Math.round(val)) < 0.005; // no sen flashing by on the way to a whole amount
   const step = now => {
-    const p = Math.min((now - t0) / dur, 1), v = from + (val - from) * (1 - Math.pow(1 - p, 3));
+    const p = Math.max(0, Math.min((now - t0) / dur, 1)), v = from + (val - from) * (1 - Math.pow(1 - p, 3));
     el.textContent = show(whole ? Math.round(v) : v);
     if(p < 1 && el.isConnected) requestAnimationFrame(step);
   };
   el.textContent = show(from);
   requestAnimationFrame(step);
-  setTimeout(()=>{ if(el.isConnected) el.textContent = show(val); }, dur + 150); // frames pause when the app is in the background
+  setTimeout(()=>{ if(el.isConnected) el.textContent = show(val); }, wait + dur + 150); // frames pause when the app is in the background
 }
 // what is left at payday if every remaining day costs what past days averaged
 // (today counts only what it has not spent yet of that average); null before one full day has passed
@@ -4339,7 +4384,7 @@ function renderStreakAndRecap(streak){
   const mile = [30, 14, 7].find(n => streak >= n) || 0;
   if(mile > (state.streakCelebrated || 0)){
     state.streakCelebrated = mile; saveLocal();
-    cheer(`<b>${streak} days under budget in a row</b><br>Keep it going`);
+    cheer(`<b>${streak} days under budget in a row</b><br>Keep it going`, true);
     const s = $('#streak'); s.classList.add('milestone');
     setTimeout(()=> s.classList.remove('milestone'), 1300);
   } else if(streak < 7 && state.streakCelebrated){ state.streakCelebrated = 0; saveLocal(); }
@@ -4544,7 +4589,8 @@ function celebrateYesterday(){
   cheer(`<b>Yesterday: ${fmt(budgetCtx.base - spent)} under budget</b><br>${fmt(spent)} of ${fmt(budgetCtx.base)}`);
 }
 // a short good-news card with a popping check, gone after 6s
-function cheer(html){
+function cheer(html, win){
+  if(win) burst();
   const box = $('#cheer');
   box.innerHTML = `<span class="cheer-check"><svg class="i"><use href="#i-check"/></svg></span><span>${html}</span>`;
   box.classList.remove('fade'); box.hidden = false;
@@ -5019,7 +5065,7 @@ $('#themeSeg').addEventListener('click', e => {
   const b = e.target.closest('[data-theme-pick]'); if(!b) return;
   theme = b.dataset.themePick;
   try{ localStorage.setItem(THEME_KEY, theme); }catch(e){}
-  applyTheme();
+  if(document.startViewTransition && !calm()) document.startViewTransition(applyTheme).ready.catch(()=>{}); else applyTheme(); // light and dark melt into each other
 });
 
 // tab bar: the four screens are sections of this one page, shown one at a time
