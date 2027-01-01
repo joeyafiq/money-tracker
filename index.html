@@ -379,7 +379,15 @@
   .slab{background:var(--slab); border-radius:20px; padding:20px; box-shadow:var(--slab-edge, none);
     --ink:var(--on-slab); --muted:var(--on-slab-muted); --good:#6cc28f; --warn:#f08a80;
     --surface-2:rgba(242,242,244,.16); color:var(--ink);}
-  #summaryCard .slab{position:relative;}
+  /* lit from inside in the colour of today's state; the light drifts slowly and flares once when the figure changes */
+  #summaryCard .slab{position:relative; isolation:isolate; overflow:hidden; --tone:#6cc28f; --muted:#c6c6cb; box-shadow:inset 0 0 0 1.5px color-mix(in srgb, var(--tone) 42%, transparent);}
+  #summaryCard .slab.near{--tone:#f0c060;} #summaryCard .slab.over{--tone:#f08a80;}
+  #summaryCard .slab::before{content:''; position:absolute; z-index:-1; top:0; margin-top:-50%; right:-38%; width:120%; aspect-ratio:1; border-radius:50%; pointer-events:none;
+    background:radial-gradient(closest-side, color-mix(in srgb, var(--tone) 28%, transparent), transparent); animation:drift 9s var(--at,0s) ease-in-out infinite alternate;}
+  #summaryCard .slab.beat::before{animation:drift 9s var(--at,0s) ease-in-out infinite alternate, flare 1s cubic-bezier(.16,1,.3,1);}
+  @keyframes drift{to{transform:translate(-36%,6%) scale(1.15);}}
+  @keyframes flare{from{filter:brightness(2.2);}}
+  @media (prefers-reduced-motion: reduce){ #summaryCard .slab::before, #summaryCard .slab.beat::before{animation:none;} }
   #summaryCard .eye{position:absolute; top:12px; right:12px; color:var(--muted); background:none;}
   #summaryCard .slab .hero-label{padding-right:34px;}
   .hero-label{font-size:13px; color:var(--muted); font-weight:500;}
@@ -3708,7 +3716,7 @@ function render(){
   const pace = (spendable>0 && m.numDays>0) ? `
     <div class="pace">
       <div class="pace-track">
-        <div class="pace-fill${paceDiff<0?' behind':''}" style="width:${spentPct}%"></div>
+        <div class="pace-fill slide${paceDiff<0?' behind':''}" style="--from:${debtPctShown.pace ?? spentPct}%; width:${spentPct}%"></div>
         <div class="pace-mark" style="left:calc(${timePct}% - 1px)" title="Even pace for today"></div>
       </div>
       <div class="pace-note">
@@ -3776,8 +3784,12 @@ function render(){
       streak > 0 && stat('Under budget in a row', streak, 'pos'),
       mostDay && stat('Biggest day', formatDateMY(mostDay.date) + ' · ' + fmt(mostDay.total)),
       leastDay && mostDay && leastDay.date !== mostDay.date && stat('Lightest day', formatDateMY(leastDay.date) + ' · ' + fmt(leastDay.total))]);
+  debtPctShown.pace = spentPct;
+  const spentToday = todayDay ? daySpend(todayDay.entries) : 0;
+  const tone = (todayLeft === null || ended ? spendableBalance : todayLeft) < 0 ? ' over'
+    : !ended && todayLeft !== null && spentToday > 0 && todayLeft <= spentToday / 4 ? ' near' : ''; // a fifth or less of today's money is left
   $('#summaryCard').innerHTML = `
-    <div class="slab"><button type="button" class="icon-btn eye" id="eyeBtn" aria-pressed="${hideAmt}" aria-label="Hide amounts"><svg class="i"><use href="#i-eye${hideAmt ? 'off' : ''}"/></svg></button>${ended ? storyHtml : heroOrCycle + pace}</div>
+    <div class="slab${tone}" style="--at:-${Math.round(performance.now() % 18000)}ms"><button type="button" class="icon-btn eye" id="eyeBtn" aria-pressed="${hideAmt}" aria-label="Hide amounts"><svg class="i"><use href="#i-eye${hideAmt ? 'off' : ''}"/></svg></button>${ended ? storyHtml : heroOrCycle + pace}</div>
     <details class="more-stats"${moreStatsOpen ? ' open' : ''}>
       <summary>More stats<span class="arrow" aria-hidden="true"><svg class="i"><use href="#i-chev"/></svg></span></summary>
       <div class="stat-groups">${statGroups}</div>
@@ -3932,12 +3944,19 @@ var heroShown = null, debtPctShown = {}, countShown = {};
 function countHero(el, val, kind){
   const from = heroShown && heroShown.kind === kind ? heroShown.val : null;
   heroShown = { kind, val };
+  if(from != null && Math.abs(from - val) >= 0.005) el.closest('.slab').classList.add('beat');
   countNum(el, from, val, n => fmt(Math.abs(n)).replace('RM', ''));
 }
-// count a number on screen from what it showed to its new value; nothing on first show or with reduced motion
-function countNum(el, from, val, show){
-  if(from == null || Math.abs(from - val) < 0.005 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const t0 = performance.now(), dur = 450;
+// opening the app, or coming back to it after a while: today's figure counts up and the pace bar fills
+function greetHero(){
+  const el = $('#summaryCard .hero-val'), bar = $('#summaryCard .pace-fill');
+  if(el) countNum(el, 0, heroShown.val, n => bare(Math.abs(n)), 900);
+  if(bar){ bar.classList.remove('slide'); void bar.offsetWidth; bar.style.setProperty('--from', '0%'); bar.classList.add('slide'); }
+}
+// count a number on screen from what it showed to its new value; nothing on first show, with reduced motion or while amounts are hidden
+function countNum(el, from, val, show, dur = 450){
+  if(hideAmt || from == null || Math.abs(from - val) < 0.005 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t0 = performance.now();
   const step = now => {
     const p = Math.min((now - t0) / dur, 1);
     el.textContent = show(from + (val - from) * (1 - Math.pow(1 - p, 3)));
@@ -5003,7 +5022,7 @@ document.addEventListener('toggle', (e)=>{
 
 // if the first render fails, still drop the loading screen so Backup,
 // Restore and Undo stay reachable instead of a grey page forever
-try{ render(); }catch(e){ console.error(e); toast('Could not show your data. Try Restore or Undo.'); }
+try{ render(); greetHero(); }catch(e){ console.error(e); toast('Could not show your data. Try Restore or Undo.'); }
 
 setTimeout(()=>{
   const sk = document.getElementById('skeleton');
@@ -5033,6 +5052,11 @@ function newDay(){
   else $('#sheetTitle').textContent = 'Add to ' + formatDateMY(was);
 }
 document.addEventListener('visibilitychange', newDay);
+var awaySince = 0;
+document.addEventListener('visibilitychange', ()=>{
+  if(document.hidden) awaySince = Date.now();
+  else if(awaySince && Date.now() - awaySince > 60000) greetHero();
+});
 ['focus', 'pageshow'].forEach(ev => window.addEventListener(ev, newDay));
 setInterval(newDay, 60000);
 

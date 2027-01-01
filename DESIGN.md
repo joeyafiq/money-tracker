@@ -326,7 +326,7 @@ Today reads top to bottom: date and "N days left incl. today · payday Wed", the
 
 ## Elevation & Depth
 
-Flat by default. Surfaces separate by tone: Kabus, then Kertas, then Tray. The slab is the only strong contrast. Shadows exist only on things that float over the page, and they are always neutral (no coloured glows).
+Flat by default. Surfaces separate by tone: Kabus, then Kertas, then Tray. The slab is the only strong contrast. Shadows exist only on things that float over the page, and they are always neutral (no coloured glows). The one exception is light inside Today's hero slab: a soft wash and a thin ring in Pandan, Kunyit or Sambal for how today is going. It never spills outside the card.
 
 ### Shadow Vocabulary
 - **Sheet lift** (`0 -10px 40px rgba(0,0,0,.18)`): the add sheet over the dimmed page.
@@ -403,7 +403,7 @@ Inline SVG line icons (1.7px stroke, round caps and joins), coloured by category
 - **Don't** use Dakwat for good news, or Pandan for a button.
 - **Don't** put Kunyit or Sambal on a screen where nothing is close, late or over.
 - **Don't** colour chrome with category hues.
-- **Don't** add coloured glows, gradients on controls, or shadows on things that scroll.
+- **Don't** add coloured glows (other than the light inside Today's hero), gradients on controls, or shadows on things that scroll.
 - **Don't** use a web font, emoji, or a stripe down the side of a card.
 - **Don't** open the iOS keyboard for an amount; money comes from the sheet's keypad.
 
