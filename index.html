@@ -4827,6 +4827,7 @@ const TOUR = [
 var tourAt = -1, tourSteps = TOUR;
 function startTour(){
   showTab('today');
+  $('section[data-screen="today"]').classList.remove('tab-in'); // still sliding in, it would be measured 22px off
   if(isFresh()) return;
   tourSteps = TOUR.filter(t => { const el = document.querySelector(t[0]); return el && el.offsetWidth; }); // only what is on screen now
   tourAt = 0; $('#tour').hidden = false;
