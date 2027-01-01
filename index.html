@@ -541,6 +541,16 @@
   .add-btn{justify-self:center; width:56px; height:56px; padding:0; border-radius:50%; background:var(--accent); color:var(--accent-ink); display:grid; place-items:center; box-shadow:0 8px 24px -12px rgba(0,0,0,.45);}
   .add-btn svg.i{width:26px; height:26px; stroke-width:2.2;}
 
+  /* asks for feedback once: in the corner above the tab bar, on Today, until it is tapped or closed */
+  .fb-note{position:absolute; right:max(14px, env(safe-area-inset-right,0px)); bottom:calc(100% + 10px); display:flex; align-items:center; border-radius:999px;
+    background:var(--surface); color:var(--ink); box-shadow:0 0 0 1px var(--line), 0 10px 28px -8px rgba(0,0,0,.45); animation:fbIn .35s .8s cubic-bezier(.2,.9,.2,1) both;}
+  .fb-note a{display:flex; align-items:center; gap:8px; min-height:48px; padding:0 2px 0 16px; color:inherit; font-size:15px; font-weight:600; text-decoration:none;}
+  .fb-note button{width:44px; height:48px; padding:0; display:grid; place-items:center; background:none; color:var(--muted);} .fb-note button svg.i{width:18px; height:18px;}
+  @keyframes fbIn{from{opacity:0; transform:translateX(24px);} to{opacity:1; transform:none;}}
+  @media (prefers-reduced-motion: reduce){ .fb-note{animation:none;} }
+  html:has(section[data-screen="today"][hidden]) .fb-note{display:none;}
+  html:has(.fb-note:not([hidden])) section[data-screen="today"]{padding-bottom:52px;} /* so it never covers the last row for good */
+
   .scrim{position:fixed; inset:0; background:var(--scrim); z-index:80; opacity:0; transition:opacity .25s;}
   .scrim.show{opacity:1;}
   .sheet{
@@ -1017,6 +1027,7 @@
 
 <div class="mini-title" id="miniTitle" aria-hidden="true"></div>
 <nav class="tabbar" aria-label="Sections">
+  <div class="fb-note" id="fbNote" hidden><a><svg class="i" aria-hidden="true"><use href="#i-chat"/></svg>Send feedback</a><button type="button" aria-label="Close, don't ask again"><svg class="i"><use href="#i-x"/></svg></button></div>
   <div class="tabbar-inner">
     <button class="tab" data-tab="today" aria-current="page"><svg class="i"><use href="#i-home"/></svg>Today</button>
     <button class="tab" data-tab="history"><svg class="i"><use href="#i-clock"/></svg>History</button>
@@ -3852,6 +3863,7 @@ function render(){
   renderStreakAndRecap(streak);
   renderHeat();
   renderWelcome();
+  renderFbNote();
   renderMoneyNav();
   renderGoal();
   $('#cyclesEmpty').hidden = state.history.length > 0;
@@ -4722,6 +4734,17 @@ $('#wStart').addEventListener('click', ()=>{
   render(); $('#scroller').scrollTop = 0;
   setTimeout(startTour, 500);
 });
+
+// asks for feedback once, from the second day of use; tapping the form link anywhere or closing it ends it on this device
+var fbDone = false;
+try{ fbDone = localStorage.getItem('duit_feedback') === '1'; }catch(e){}
+function renderFbNote(){ $('#fbNote').hidden = fbDone || !allEntries().some(x => x.date < todayStr()); }
+function endFbNote(){
+  fbDone = true; try{ localStorage.setItem('duit_feedback', '1'); }catch(e){}
+  renderFbNote();
+}
+$('#fbNote a').href = $('#feedbackLink').href;
+[$('#fbNote a'), $('#fbNote button'), $('#feedbackLink')].forEach(el => el.addEventListener('click', endFbNote));
 
 // ---- the tour: points at the real parts of Today, one at a time ----
 const TOUR = [
