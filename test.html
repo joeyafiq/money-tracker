@@ -31,6 +31,7 @@ document.getElementById('app').addEventListener('load', ()=>{
   }
 
   // dates stay local: toISOString() once shifted every date back a day in UTC+8
+  w.hideAmt = false; // the eye may be closed on this device
   eq('addDaysStr crosses month end', w.addDaysStr('2026-01-31', 1), '2026-02-01');
   eq('daysBetweenInclusive counts both ends', w.daysBetweenInclusive('2026-11-15', '2026-11-30'), 16);
   eq('daysBetweenInclusive end before start is 0', w.daysBetweenInclusive('2026-11-30', '2026-11-15'), 0);
@@ -45,6 +46,7 @@ document.getElementById('app').addEventListener('load', ()=>{
   eq('shiftCarry caps savings at what was left', carry(50, 20), [220, 10, 10, 30, 30, 30]);
   // money taken back out of a finished cycle was never spent: only what was left over changes
   { const st = { history:[{ spent:100, endingBalance:50, carriedIn:0 }], current:{ carriedIn:50, savingsCarried:0 } }; w.shiftCarry(st, 0, 20, true); eq('shiftCarry income', [st.history[0].spent, st.history[0].endingBalance, st.current.carriedIn], [100, 30, 30]); }
+  { const was = w.hideAmt; w.hideAmt = true; eq('hidden amounts keep their shape', [w.fmt(12.5), w.fmt(100), w.fmt(-7.25), w.bare(1030.4), w.fmt(12.5, true)], ['RM••.••', 'RM•••', 'RM•.••', '••••.••', 'RM12.50']); w.hideAmt = was; }
   eq('nextPayday same day', w.nextPayday('2026-12-25'), '2027-01-25');
   eq('nextPayday clamps to a short month', w.nextPayday('2026-01-31'), '2026-02-28');
   eq('shiftCarry leaves savings set by hand', carry(300, 20)[5], 300);

@@ -386,6 +386,12 @@
   .hero-num{font-size:56px; font-weight:800; letter-spacing:-.04em; line-height:1; margin:6px 0 8px; color:var(--ink);}
   .hero-num small{font-size:24px; font-weight:600; letter-spacing:0; color:var(--muted); margin-right:5px;}
   .hero-num.neg{color:var(--warn);}
+  /* the eye: the screen cross-fades and the big figure blurs from digits to dots and back */
+  html.hiding .hero-val{display:inline-block; view-transition-name:hero-val;}
+  html.hiding::view-transition-group(*), html.hiding::view-transition-old(root), html.hiding::view-transition-new(root){animation-duration:.35s;}
+  html.hiding::view-transition-old(hero-val){animation:amtOut .35s ease both;}
+  html.hiding::view-transition-new(hero-val){animation:amtOut .35s ease reverse both;}
+  @keyframes amtOut{to{opacity:0; filter:blur(10px);}}
   .hero-sub{font-size:15px; color:var(--muted); line-height:1.45;}
   .hero-sub b{color:var(--ink); font-weight:600;}
   .hero-act{margin-top:14px; display:inline-flex; align-items:center; gap:6px; min-height:44px; padding:0 16px 0 12px; border-radius:999px;
@@ -1279,12 +1285,12 @@ const SENT_KEY = 'duit_tracker_sent';   // a copy on its way: iOS may close the 
 
 // whole amounts lose the trailing .00; only show cents when there are cents
 // amounts hidden with the eye on Today, for when someone is looking; kept on this device only
-var hideAmt = false;
+var hideAmt = false, eyeFade = null;
 try{ hideAmt = localStorage.getItem('duit_hide') === '1'; }catch(e){}
 function fmt(n, show){
-  if(hideAmt && !show) return 'RM••';
-  const v = Math.round(n*100)/100, a = Math.abs(v);
-  return (v < 0 ? '−' : '') + 'RM' + (a % 1 < 0.005 ? a.toFixed(0) : a.toFixed(2));
+  const v = Math.round(n*100)/100, a = Math.abs(v), s = 'RM' + (a % 1 < 0.005 ? a.toFixed(0) : a.toFixed(2));
+  if(hideAmt && !show) return s.replace(/\d/g, '•'); // a dot per digit, so a figure keeps its shape
+  return (v < 0 ? '−' : '') + s;
 }
 // the same figure for big numbers that draw their own small RM
 function bare(n){ return fmt(n).replace('RM', ''); }
@@ -3783,7 +3789,13 @@ function render(){
   if(heroVal) countHero(heroVal, heroKind === 'perday' ? perDay : heroKind === 'today' ? todayLeft : spendableBalance, heroKind);
   $('#eyeBtn').addEventListener('click', ()=>{
     hideAmt = !hideAmt; try{ localStorage.setItem('duit_hide', hideAmt ? '1' : ''); }catch(e){}
-    render(); $('#eyeBtn').focus({ preventScroll:true });
+    const html = document.documentElement, flip = ()=>{ render(); $('#eyeBtn').focus({ preventScroll:true }); };
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches) flip();
+    else if(document.startViewTransition){
+      html.classList.add('hiding');
+      const v = eyeFade = document.startViewTransition(flip);
+      v.ready.catch(()=>{}); v.finished.catch(()=>{}).then(()=>{ if(eyeFade === v) html.classList.remove('hiding'); }); // a second quick tap keeps its own fade
+    } else { flip(); $('#scroller').animate([{ opacity:.4 }, { opacity:1 }], { duration:300, easing:'ease-out' }); } // iOS before 18
     if(hideAmt) toast('Amounts hidden. Tap the eye to show them');
   });
   const ms = document.getElementById('moveSurplus');
