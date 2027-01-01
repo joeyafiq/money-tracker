@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Money Tracker</title>
+<meta name="claude:search" content="Budget app that runs from payday to payday. Shows how much is left to spend today, logs expenses quickly, and keeps bills, debts, category limits and a savings goal, with history charts and backup. Made for a phone Home Screen. Other names: budget tracker, expense tracker, bajet.">
 <link rel="apple-touch-icon" sizes="180x180" href="icon180.png">
 <link rel="icon" href="icon180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -503,6 +504,7 @@
   #themeLabel{flex:none; white-space:nowrap;}
   .list-row .theme-seg{margin:-4px 0 -4px auto; flex:0 1 192px; min-width:0;} .theme-seg button{min-height:38px; padding:0; font-size:13px;}
   .list-row + .list-row{border-top:1px solid var(--line);}
+  a.list-row{text-decoration:none;}
   .list-row svg.i{color:var(--accent);}
   .list-row .sub{display:block; font-size:12px; margin-top:1px;}
   .list-row:active{transform:none; opacity:.6;}
@@ -852,6 +854,7 @@
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/></symbol>
     <symbol id="i-sunrise" viewBox="0 0 24 24"><path d="M7 17a5 5 0 0 1 10 0M3 17h18M12 5v4M5.6 10.6 7 12M18.4 10.6 17 12M3 20h18"/></symbol>
     <symbol id="i-cal" viewBox="0 0 24 24"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M6.5 4.5h11a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H12l-4.5 3.5v-3.5h-1a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3zM8 9h8M8 12.2h5"/></symbol>
     <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M9.6 9.7a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8M12 16.6v.1"/></symbol>
     <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0M15.5 5.8a3 3 0 0 1 0 5.4M17 14.2a5.5 5.5 0 0 1 3.5 4.8"/></symbol>
     <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 19.5S4.5 15 4.5 9.6A4.1 4.1 0 0 1 12 7.3a4.1 4.1 0 0 1 7.5 2.3C19.5 15 12 19.5 12 19.5z"/></symbol>
@@ -1006,6 +1009,7 @@
     <div class="card list-card">
       <div class="list-row"><svg class="i"><use href="#i-moon"/></svg><span id="themeLabel">Appearance</span><div class="seg seg-3 theme-seg" id="themeSeg" role="group" aria-labelledby="themeLabel"><button type="button" data-theme-pick="auto">Auto</button><button type="button" data-theme-pick="light">Light</button><button type="button" data-theme-pick="dark">Dark</button></div></div>
       <button class="list-row" id="tourBtn"><svg class="i"><use href="#i-help"/></svg><span>How the app works<span class="sub">A short tour of Today</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>
+      <a class="list-row" id="feedbackLink" href="https://docs.google.com/forms/d/e/1FAIpQLSeYdPLFYNlxZ5A9tLldfNJDNLffNmomDNYffqtafO-_svC2AQ/viewform"><svg class="i"><use href="#i-chat"/></svg><span>Send feedback<span class="sub">A short form, opens in your browser</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></a>
     </div>
   </section>
 </div>
