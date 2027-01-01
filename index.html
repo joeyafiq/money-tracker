@@ -585,9 +585,21 @@
     border-bottom:1px solid var(--line); opacity:0; transform:translateY(-8px); transition:opacity .2s, transform .2s;}
   .mini-title.show{opacity:1; transform:none;}
   /* switching tabs fades the new screen in instead of a hard cut */
-  @keyframes screenIn{from{opacity:0; transform:translateY(6px);}}
-  section[data-screen].tab-in{animation:screenIn .22s cubic-bezier(.16,1,.3,1);}
-  @media (prefers-reduced-motion: reduce){ section[data-screen].tab-in{animation:none;} .mini-title{transition:none;} }
+  /* a tab comes in from its own side of the tab bar; its figures, rings and calendar then draw themselves once (.enter, enterScreen) */
+  @keyframes screenIn{from{opacity:0; transform:translateX(var(--dx,0px));}}
+  section[data-screen].tab-in{animation:screenIn .32s cubic-bezier(.16,1,.3,1);}
+  @keyframes popIn{from{opacity:0; transform:scale(.5);}}
+  @keyframes riseIn{from{opacity:0; transform:translateY(10px);}}
+  .enter .heat-grid .heat{animation:popIn .32s calc(var(--i,0) * 13ms) cubic-bezier(.16,1,.3,1) backwards;}
+  .enter .nav-row, .enter #topDays > *{animation:riseIn .36s calc(var(--i,0) * 35ms) cubic-bezier(.16,1,.3,1) backwards;}
+  .enter .donut circle, .enter .goal-ico .on{animation:ringIn .8s cubic-bezier(.16,1,.3,1);}
+  .enter .ms-bar .slide{animation:barRight .6s cubic-bezier(.16,1,.3,1); transform-origin:left;}
+  .tab[aria-current] svg.i{animation:tabPop .35s cubic-bezier(.16,1,.3,1);}
+  @keyframes tabPop{from{transform:scale(.72);}}
+  .add-btn svg.i{transition:transform .35s cubic-bezier(.16,1,.3,1);} html.sheet-open .add-btn svg.i{transform:rotate(90deg);}
+  .modal-box{animation:modalIn .25s cubic-bezier(.16,1,.3,1);}
+  @keyframes modalIn{from{opacity:0; transform:scale(.94);}}
+  @media (prefers-reduced-motion: reduce){ section[data-screen].tab-in, .enter *, .tab[aria-current] svg.i, .modal-box{animation:none !important;} .mini-title, .add-btn svg.i{transition:none;} }
   .title-row{display:flex; align-items:center; justify-content:space-between; gap:12px;}
   .title-row .icon-btn{margin-top:-10px;}
   .title-row .icon-btn[aria-expanded="true"]{background:var(--accent-wash);}
@@ -630,7 +642,8 @@
   .seg button{padding:8px 0; border-radius:12px; background:none; color:var(--muted);}
   #copyNote{margin-bottom:12px;} textarea.copy-box{height:132px; padding:12px 14px; line-height:1.4; resize:none; overflow-wrap:anywhere;} .copy-box + .btn-primary{margin-top:16px;}
   .fs-seg{margin:12px 0 0;} .fs-seg button{min-height:42px; padding:0;} .seg-3{grid-template-columns:repeat(3, 1fr);} .seg-4{grid-template-columns:repeat(4, 1fr);}
-  .seg button[aria-pressed="true"]{background:var(--surface); color:var(--ink); box-shadow:0 1px 3px rgba(0,0,0,.12);}
+  .seg{isolation:isolate;} .seg button[aria-pressed="true"]{color:var(--ink);}
+  .seg button[aria-pressed="true"]::after{content:''; position:absolute; inset:0; z-index:-1; border-radius:12px; background:var(--surface); box-shadow:0 1px 3px rgba(0,0,0,.12); transform-origin:left;} /* the thumb: slides to the next choice */
   .chips{display:flex; gap:8px; overflow-x:auto; padding:2px 0 12px; scrollbar-width:none;}
   .chips::-webkit-scrollbar{display:none;}
   .chip{flex-shrink:0; display:flex; align-items:center; gap:7px; padding:9px 12px 9px 10px; border-radius:16px; background:var(--surface-2); border:1.5px solid transparent;}
@@ -2717,7 +2730,7 @@ function raiseSheet(sh){
 // full: the scrim, a drag or Escape closes the whole sheet; otherwise a form opened from a list goes back to it
 function closeSheet(full){
   const sh = document.querySelector('.sheet.show'); if(!sh) return;
-  if(full !== true && sh.id === 'fsheet' && fsBack){ const b = fsBack; fsBack = null; showPanel(b.id, b.title); settleSoon(); return; }
+  if(full !== true && sh.id === 'fsheet' && fsBack){ const b = fsBack; fsBack = null; showPanel(b.id, b.title, true); settleSoon(); return; }
   fsBack = null;
   const then = sh.id === 'fsheet' ? afterForm : null; if(then) afterForm = null;
   $('#scrim').classList.remove('show'); sh.classList.remove('show');
@@ -2998,13 +3011,16 @@ const LIST_TITLE = { debtsList:'Debts', recurPanel:'Recurring bills', topupPanel
 const LIST_ADD = { debtsList: ()=> openForm('debtForm', 'Add a debt'), recurPanel: ()=> openListForm('recur'), topupPanel: ()=> openListForm('topup'), tplPanel: ()=> openListForm('tpl'), catsPanel: ()=> openListForm('cat') };
 let afterForm = null; // runs once the form sheet has fully closed, saved or not
 let fsBack = null; // the list a form was opened from: Save and the close button go back to it
-function showPanel(id, title){
+function showPanel(id, title, back){
   const fs = $('#fsheet');
   if(document.activeElement && fs.contains(document.activeElement) && document.activeElement !== fs) fs.focus({ preventScroll:true });
   clearErr();
   $('#fsTitle').textContent = title;
   $('#' + id).dataset.title = title;
+  const was = fs.querySelector('.fs-panel:not([hidden])');
   fs.querySelectorAll('.fs-panel').forEach(p => p.hidden = p.id !== id);
+  if(fs.classList.contains('show') && was && was.id !== id && !calm()) // one step in comes from the right, back from the left
+    $('#' + id).animate([{ opacity:0, transform:`translateX(${back ? -32 : 32}px)` }, { opacity:1, transform:'none' }], { duration:280, easing:EASE });
   $('#fsAdd').hidden = !LIST_ADD[id];
   fs.scrollTop = 0;
 }
@@ -3040,8 +3056,7 @@ function setHistView(v){
   const h = $('section[data-screen="history"]');
   h.dataset.view = v; renderHistHead();
   $('#histSeg').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === v)));
-  h.classList.remove('enter'); void h.offsetWidth; h.classList.add('enter');
-  setTimeout(()=> h.classList.remove('enter'), 900);
+  enterScreen(h);
 }
 $('#histSeg').addEventListener('click', e=>{ const b = e.target.closest('[data-view]'); if(b) setHistView(b.dataset.view); });
 // The page never scrolls (#scroller does), but iOS scrolls it, and the Claude app scrolls this frame,
@@ -3824,7 +3839,7 @@ function render(){
   const owePaid = oweDebts.reduce((s,d)=>s+paidSoFar(d),0), oweTotal = oweDebts.reduce((s,d)=>s+d.amt,0);
   const owedPaid = owedDebts.reduce((s,d)=>s+paidSoFar(d),0), owedTotal = owedDebts.reduce((s,d)=>s+d.amt,0);
   const pctPaid = oweTotal > 0 ? Math.round(owePaid/oweTotal*100) : 0;
-  const msNum = (v, cls) => `<div class="ms-num${v <= 0 ? ' zero' : cls}"><small>RM</small>${bare(v)}</div>`;
+  const msNum = (v, cls) => `<div class="ms-num${v <= 0 ? ' zero' : cls}"><small>RM</small><span data-n="${v}">${bare(v)}</span></div>`;
   $('#debtSummary').innerHTML = debts.length === 0 ? '' : `
     <div class="slab money-slab">
       <div class="ms-cols">
@@ -3947,19 +3962,49 @@ function countHero(el, val, kind){
   if(from != null && Math.abs(from - val) >= 0.005) el.closest('.slab').classList.add('beat');
   countNum(el, from, val, n => fmt(Math.abs(n)).replace('RM', ''));
 }
-// opening the app, or coming back to it after a while: today's figure counts up and the pace bar fills
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, EASE = 'cubic-bezier(.16,1,.3,1)';
+// a screen that just opened (or History's next view) draws itself: figures count up, circles pop in, bars and rings fill
+var enterTimer = 0;
+function enterScreen(sec){
+  sec.querySelectorAll('.heat-grid, #moneyNav, #topDays').forEach(box => [...box.children].forEach((el, i) => el.style.setProperty('--i', i)));
+  sec.classList.remove('enter'); void sec.offsetWidth; sec.classList.add('enter');
+  clearTimeout(enterTimer);
+  enterTimer = setTimeout(()=> document.querySelectorAll('.enter').forEach(s => s.classList.remove('enter')), 1000);
+  sec.querySelectorAll('[data-n]').forEach(el => countNum(el, 0, Number(el.dataset.n), bare, 650));
+}
+// the chosen segment slides over from the last one; a chosen category's icon pops
+document.addEventListener('click', e => {
+  const b = e.target.closest('.seg button, .chip[aria-pressed]'); if(!b || calm()) return;
+  const box = b.parentElement, on = () => box.querySelector('[aria-pressed="true"]'), was = on(), from = was && was.getBoundingClientRect();
+  requestAnimationFrame(()=>{
+    const now = on(); if(!now) return;
+    const r = now.getBoundingClientRect(); if(!r.width || (from && Math.abs(from.left - r.left) < 1 && Math.abs(from.top - r.top) < 1)) return;
+    if(!box.matches('.seg')){ const i = now.querySelector('svg'); if(i) i.animate([{ transform:'scale(.6)' }, { transform:'scale(1.2)', offset:.5 }, { transform:'none' }], { duration:320, easing:'ease-out' }); }
+    else if(from) now.animate([{ transform:`translateX(${from.left - r.left}px) scaleX(${from.width / r.width})` }, { transform:'none' }], { duration:280, easing:EASE, pseudoElement:'::after' });
+  });
+}, true);
+// More stats: its cards settle in when it is opened by hand, not each time render() draws it open
+$('#summaryCard').addEventListener('click', e => {
+  if(!e.target.closest('.more-stats > summary') || calm()) return;
+  requestAnimationFrame(()=>{ const g = $('#summaryCard .more-stats[open] .stat-groups'); if(g) g.animate([{ opacity:0, transform:'translateY(-8px)' }, { opacity:1, transform:'none' }], { duration:280, easing:EASE }); });
+});
+// opening the app, or coming back to it after a while: today's figure counts up, the pace bar fills and the week lights up day by day
 function greetHero(){
+  if(!calm()){
+    document.querySelectorAll('#weekDots .dot').forEach((d, i) => d.animate([{ opacity:0, transform:'scale(.5)' }, { opacity:1, transform:'none' }], { duration:380, delay:i * 45, easing:EASE, fill:'backwards' }));
+    const flame = $('#streak svg'); if(flame) flame.animate([{ transform:'none' }, { transform:'scale(1.3) rotate(-6deg)' }, { transform:'none' }], { duration:600, delay:350, easing:'ease-in-out' });
+  }
   const el = $('#summaryCard .hero-val'), bar = $('#summaryCard .pace-fill');
   if(el) countNum(el, 0, heroShown.val, n => bare(Math.abs(n)), 900);
   if(bar){ bar.classList.remove('slide'); void bar.offsetWidth; bar.style.setProperty('--from', '0%'); bar.classList.add('slide'); }
 }
 // count a number on screen from what it showed to its new value; nothing on first show, with reduced motion or while amounts are hidden
 function countNum(el, from, val, show, dur = 450){
-  if(hideAmt || from == null || Math.abs(from - val) < 0.005 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const t0 = performance.now();
+  if(hideAmt || from == null || Math.abs(from - val) < 0.005 || calm()) return;
+  const t0 = performance.now(), whole = Math.abs(val - Math.round(val)) < 0.005; // no sen flashing by on the way to a whole amount
   const step = now => {
-    const p = Math.min((now - t0) / dur, 1);
-    el.textContent = show(from + (val - from) * (1 - Math.pow(1 - p, 3)));
+    const p = Math.min((now - t0) / dur, 1), v = from + (val - from) * (1 - Math.pow(1 - p, 3));
+    el.textContent = show(whole ? Math.round(v) : v);
     if(p < 1 && el.isConnected) requestAnimationFrame(step);
   };
   el.textContent = show(from);
@@ -4323,7 +4368,7 @@ function renderHistHead(){
   hh.hidden = !m.startDate || !m.days.length; if(hh.hidden) return;
   const past = m.days.filter(d => d.date <= today), gone = past.length, ended = m.endDate && today >= m.endDate;
   const spent = m.days.reduce((s, d) => s + dayTotalOf(d), 0), name = 'Cycle ' + state.monthNum;
-  const show = (label, n, sub, word) => `<div class="hero-label">${label}</div><div class="hero-num${bare(n).length > 7 ? ' long' : ''}"><small>RM</small>${bare(n)}${word || ''}</div><div class="hero-sub">${sub}</div>`;
+  const show = (label, n, sub, word) => `<div class="hero-label">${label}</div><div class="hero-num${bare(n).length > 7 ? ' long' : ''}"><small>RM</small><span data-n="${n}">${bare(n)}</span>${word || ''}</div><div class="hero-sub">${sub}</div>`;
   const total = () => show(name + (ended ? '' : ' so far'), spent, `${ended ? m.days.length + ' days' : 'Day ' + gone + ' of ' + m.days.length}${gone ? ` · <b>${fmt(spent / gone)}</b> a day on average` : ''}`);
   const cats = catTotalsOf(m.days), h = state.history[0];
   const own = past.reduce((s, d) => s + daySpend(d.entries), 0), avg = own / (gone || 1), base = budgetCtx.base;
@@ -4983,18 +5028,16 @@ $('#themeSeg').addEventListener('click', e => {
 
 // tab bar: the four screens are sections of this one page, shown one at a time
 function showTab(name){
+  const order = ['today', 'history', 'money', 'settings'], was = (document.querySelector('section[data-screen]:not([hidden])') || { dataset:{} }).dataset.screen;
   document.querySelectorAll('[data-screen]').forEach(s => s.hidden = s.dataset.screen !== name);
   document.querySelectorAll('.tab').forEach(t => t.toggleAttribute('aria-current', t.dataset.tab === name));
   document.querySelectorAll('.tab[aria-current]').forEach(t => t.setAttribute('aria-current', 'page'));
   syncOnboard(); setWeek(0);
   $('#scroller').scrollTop = 0; $('#miniTitle').classList.remove('show');
   const sec = document.querySelector(`[data-screen="${name}"]`);
+  sec.style.setProperty('--dx', Math.sign(order.indexOf(name) - order.indexOf(was)) * 22 + 'px');
   sec.classList.remove('tab-in'); void sec.offsetWidth; sec.classList.add('tab-in');
-  if(name === 'history'){
-    const h = $('section[data-screen="history"]');
-    h.classList.remove('enter'); void h.offsetWidth; h.classList.add('enter');
-    setTimeout(()=> h.classList.remove('enter'), 900);
-  }
+  enterScreen(sec);
 }
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', ()=> showTab(t.dataset.tab)));
 // the compact title shows once the screen's big title (or Today's date line) has scrolled under the top
